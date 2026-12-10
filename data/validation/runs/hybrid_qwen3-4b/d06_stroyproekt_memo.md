@@ -25,9 +25,9 @@
 | Показатель (код) | Период | Документ заёмщика | ГИР БО ФНС | Разница | Статус | Ссылки |
 |---|---:|---:|---:|---:|---|---|
 | Выручка (`2110`) | 2025 | 239.038 млн ₽ | 239.038 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
-| Выручка (`2110`) | 2024 | н/д | 392.591 млн ₽ | missing_in_document | `not_comparable` | [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
+| Выручка (`2110`) | 2024 | 392.591 млн ₽ | 392.591 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
 | Чистая прибыль (убыток) (`2400`) | 2025 | 4.918 млн ₽ | 4.918 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
-| Чистая прибыль (убыток) (`2400`) | 2024 | н/д | 10.417 млн ₽ | missing_in_document | `not_comparable` | [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
+| Чистая прибыль (убыток) (`2400`) | 2024 | 10.417 млн ₽ | 10.417 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
 | Активы всего (Баланс) (`1600`) | 2025 | 124.932 млн ₽ | 124.932 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=2), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
 | Активы всего (Баланс) (`1600`) | 2024 | 131.658 млн ₽ | 131.658 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=2), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
 | Капитал и резервы (`1300`) | 2025 | 24.872 млн ₽ | 24.872 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/1940025#page=2), [реестр](https://bo.nalog.gov.ru/organizations-card/1940025) |
@@ -45,10 +45,5 @@
 
 ## 7. Финальная проверка результата (контролёр)
 - Раунд 1: замечаний 4 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE`)
-  - Перезапуск извлечения показателей: 1300/2024: filled, 1600/2024: filled, 2110/2024: not_returned, 2400/2024: not_returned
-- Раунд 2: замечаний 2 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE`)
-  - Перезапуск извлечения показателей: 2110/2024: not_returned, 2400/2024: not_returned
-- Раунд 3: замечаний 2 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE`)
-- **Требует решения аналитика:**
-  - `MISSING_PRESENT_VALUE`: Не снято после 2 перезапусков: Строка 2110 за 2024 есть в документе (стр. [3]), но не извлечена.
-  - `MISSING_PRESENT_VALUE`: Не снято после 2 перезапусков: Строка 2400 за 2024 есть в документе (стр. [3]), но не извлечена.
+  - Резервный табличный парсер: 1300/2024: filled, 1600/2024: filled, 2110/2024: filled, 2400/2024: filled
+- Раунд 2: замечаний 0 — результат принят

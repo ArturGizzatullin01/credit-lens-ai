@@ -218,7 +218,10 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         for rnd in result.get("review_trace") or []:
             codes = ", ".join(i["code"] for i in rnd.get("issues") or []) or "замечаний нет"
             acts = "; ".join(
-                a["step"] + (f" (пропущен: {a['skipped']})" if a.get("skipped") else "") for a in rnd.get("actions") or []
+                a["step"]
+                + (" (парсер)" if a.get("extractor") == "deterministic_fallback" else "")
+                + (f" (пропущен: {a['skipped']})" if a.get("skipped") else "")
+                for a in rnd.get("actions") or []
             ) or "—"
             review_rows.append(f"<tr><td>#{rnd['round']}</td><td>{html.escape(codes)}</td><td>{html.escape(acts)}</td></tr>")
         esc_html = "".join(

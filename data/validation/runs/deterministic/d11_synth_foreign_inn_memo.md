@@ -38,9 +38,6 @@
 - Попытка 1 (`deterministic`): статус `RETRY`, замечания: `missing_present_line:2110, missing_present_line:2400`
 
 ## 7. Финальная проверка результата (контролёр)
-- Раунд 1: замечаний 4 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE`)
+- Раунд 1: замечаний 1 (`FOREIGN_INN_DOCUMENT`)
 - **Требует решения аналитика:**
-  - `MISSING_PRESENT_VALUE`: Строка 2110 за 2025 есть в документе (стр. [2]), но не извлечена.
-  - `MISSING_PRESENT_VALUE`: Строка 2110 за 2024 есть в документе (стр. [2]), но не извлечена.
-  - `MISSING_PRESENT_VALUE`: Строка 2400 за 2025 есть в документе (стр. [2]), но не извлечена.
-  - `MISSING_PRESENT_VALUE`: Строка 2400 за 2024 есть в документе (стр. [2]), но не извлечена.
+  - `FOREIGN_INN_DOCUMENT`: Документ принадлежит ИНН 5499999911, а не 6600000011: запросить у заёмщика его отчётность.

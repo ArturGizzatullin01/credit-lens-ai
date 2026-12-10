@@ -1,15 +1,15 @@
 {
   "dossiers_count": 12,
   "extraction": {
-    "text_pdf_correct": 80,
+    "text_pdf_correct": 83,
     "text_pdf_total": 83,
-    "text_pdf_accuracy_pct": 96.39,
+    "text_pdf_accuracy_pct": 100.0,
     "scan_pdf_correct": 0,
     "scan_pdf_total": 4,
     "scan_pdf_accuracy_pct": 0.0,
-    "overall_correct": 80,
+    "overall_correct": 83,
     "overall_total": 87,
-    "overall_accuracy_pct": 91.95,
+    "overall_accuracy_pct": 95.4,
     "missing_slots_checked": 1,
     "hallucinated_on_missing": 0,
     "target_threshold_pct": 95.0
@@ -42,9 +42,9 @@
     "identity_accuracy_pct": 100.0
   },
   "claim_verifiability": {
-    "verified_claims": 186,
-    "total_claims": 190,
-    "verifiability_pct": 97.89,
+    "verified_claims": 189,
+    "total_claims": 193,
+    "verifiability_pct": 97.93,
     "target_threshold_pct": 95.0
   },
   "memo_completeness": {
@@ -54,77 +54,61 @@
     "target_threshold_pct": 90.0
   },
   "critical_errors": {
-    "count": 3,
+    "count": 0,
     "target_max": 0,
-    "items": [
-      {
-        "dossier_id": "d06_stroyproekt",
-        "type": "key_metric_extraction_error",
-        "detail": "Строка 2110 (2024): ожидалось 392591000 руб. (verified), получено None (None)"
-      },
-      {
-        "dossier_id": "d06_stroyproekt",
-        "type": "key_metric_extraction_error",
-        "detail": "Строка 2400 (2024): ожидалось 10417000 руб. (verified), получено None (None)"
-      },
-      {
-        "dossier_id": "d10_synth_units_and_court_defendant",
-        "type": "key_metric_extraction_error",
-        "detail": "Строка 2110 (2024): ожидалось 165000000 руб. (verified), получено None (None)"
-      }
-    ]
+    "items": []
   },
   "efficiency": {
-    "llm_calls": 26,
+    "llm_calls": 22,
     "llm_calls_live": 0,
     "tokens_sources": [
       "cached_measured"
     ],
-    "prompt_tokens": 79320,
-    "completion_tokens": 3350,
-    "total_tokens": 82670,
+    "prompt_tokens": 71749,
+    "completion_tokens": 2651,
+    "total_tokens": 74400,
     "tokens_per_dossier": {
-      "mean": 6889.167,
-      "median": 7412.5,
+      "mean": 6200.0,
+      "median": 5521.5,
       "p95": 12048.0,
       "max": 12048.0,
-      "sum": 82670.0
+      "sum": 74400.0
     },
     "llm_calls_per_dossier": {
-      "mean": 2.167,
+      "mean": 1.833,
       "median": 2.0,
-      "p95": 4.0,
-      "max": 4.0,
-      "sum": 26.0
+      "p95": 3.0,
+      "max": 3.0,
+      "sum": 22.0
     },
     "verifier_retry_tokens": 35126,
-    "verifier_retry_share_pct": 42.49,
-    "review_rerun_tokens": 8270,
-    "review_rerun_share_pct": 10.0,
+    "verifier_retry_share_pct": 47.21,
+    "review_rerun_tokens": 0,
+    "review_rerun_share_pct": 0.0,
     "thinking_share_of_reply_chars_pct": 0.0,
     "context_truncated_calls": 0,
     "schema_dropped_items": {},
     "pipeline_wall_seconds_per_dossier": {
-      "mean": 0.046,
-      "median": 0.054,
-      "p95": 0.08,
-      "max": 0.08,
-      "sum": 0.552
+      "mean": 0.045,
+      "median": 0.051,
+      "p95": 0.097,
+      "max": 0.097,
+      "sum": 0.545
     },
     "llm_seconds_per_dossier": {
-      "mean": 59.24,
-      "median": 68.945,
-      "p95": 88.148,
-      "max": 88.148,
-      "sum": 651.637
+      "mean": 50.964,
+      "median": 42.245,
+      "p95": 88.035,
+      "max": 88.035,
+      "sum": 560.599
     },
     "llm_seconds_known_for_dossiers": 11,
     "review_status_counts": {
       "accepted": 8,
-      "unresolved": 2,
+      "fixed_by_rerun": 2,
       "accepted_with_escalations": 2
     },
-    "review_actions_total": 4
+    "review_actions_total": 2
   },
   "per_dossier": [
     {
@@ -133,7 +117,7 @@
       "total_tokens": 12048,
       "prompt_tokens": 11812,
       "completion_tokens": 236,
-      "wall_seconds": 0.0773,
+      "wall_seconds": 0.0969,
       "llm_seconds": 62.227,
       "review_status": "accepted",
       "target_inn": "7714426397",
@@ -158,7 +142,7 @@
       "total_tokens": 5683,
       "prompt_tokens": 5401,
       "completion_tokens": 282,
-      "wall_seconds": 0.0505,
+      "wall_seconds": 0.053,
       "llm_seconds": 31.493,
       "review_status": "accepted",
       "target_inn": "3812006989",
@@ -177,7 +161,7 @@
       "total_tokens": 10059,
       "prompt_tokens": 9811,
       "completion_tokens": 248,
-      "wall_seconds": 0.0654,
+      "wall_seconds": 0.0638,
       "llm_seconds": 68.945,
       "review_status": "accepted",
       "target_inn": "1651077855",
@@ -196,7 +180,7 @@
       "total_tokens": 11081,
       "prompt_tokens": 10913,
       "completion_tokens": 168,
-      "wall_seconds": 0.0751,
+      "wall_seconds": 0.0721,
       "llm_seconds": 71.297,
       "review_status": "accepted",
       "target_inn": "7727739580",
@@ -215,7 +199,7 @@
       "total_tokens": 10615,
       "prompt_tokens": 10461,
       "completion_tokens": 154,
-      "wall_seconds": 0.0803,
+      "wall_seconds": 0.0755,
       "llm_seconds": 77.324,
       "review_status": "accepted",
       "target_inn": "2501005797",
@@ -238,17 +222,17 @@
     },
     {
       "dossier_id": "d06_stroyproekt",
-      "llm_calls": 3,
-      "total_tokens": 9142,
-      "prompt_tokens": 8509,
-      "completion_tokens": 633,
-      "wall_seconds": 0.0549,
-      "llm_seconds": 88.148,
-      "review_status": "unresolved",
+      "llm_calls": 1,
+      "total_tokens": 2924,
+      "prompt_tokens": 2713,
+      "completion_tokens": 211,
+      "wall_seconds": 0.049,
+      "llm_seconds": 28.366,
+      "review_status": "fixed_by_rerun",
       "target_inn": "7805212917",
       "scenario": "Реальная проектная компания со снижением выручки > 39% г/г",
       "is_scan": false,
-      "doc_extraction": "6/8",
+      "doc_extraction": "8/8",
       "mismatches_expected": 0,
       "mismatches_found": 0,
       "risks_expected": [
@@ -265,7 +249,7 @@
       "total_tokens": 11105,
       "prompt_tokens": 10941,
       "completion_tokens": 164,
-      "wall_seconds": 0.0798,
+      "wall_seconds": 0.0723,
       "llm_seconds": 88.035,
       "review_status": "accepted",
       "target_inn": "6382059501",
@@ -284,7 +268,7 @@
       "total_tokens": 5360,
       "prompt_tokens": 5159,
       "completion_tokens": 201,
-      "wall_seconds": 0.0524,
+      "wall_seconds": 0.048,
       "llm_seconds": 42.245,
       "review_status": "accepted",
       "target_inn": "5032211229",
@@ -303,7 +287,7 @@
       "total_tokens": 2129,
       "prompt_tokens": 1713,
       "completion_tokens": 416,
-      "wall_seconds": 0.0016,
+      "wall_seconds": 0.0015,
       "llm_seconds": 20.991,
       "review_status": "accepted",
       "target_inn": "7700000009",
@@ -322,17 +306,17 @@
     },
     {
       "dossier_id": "d10_synth_units_and_court_defendant",
-      "llm_calls": 4,
-      "total_tokens": 3774,
-      "prompt_tokens": 3221,
-      "completion_tokens": 553,
-      "wall_seconds": 0.0021,
-      "llm_seconds": 70.758,
-      "review_status": "unresolved",
+      "llm_calls": 2,
+      "total_tokens": 1722,
+      "prompt_tokens": 1446,
+      "completion_tokens": 276,
+      "wall_seconds": 0.0015,
+      "llm_seconds": 39.502,
+      "review_status": "fixed_by_rerun",
       "target_inn": "7800000010",
       "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
       "is_scan": false,
-      "doc_extraction": "6/7",
+      "doc_extraction": "7/7",
       "mismatches_expected": 0,
       "mismatches_found": 0,
       "risks_expected": [
@@ -376,7 +360,7 @@
       "total_tokens": 0,
       "prompt_tokens": 0,
       "completion_tokens": 0,
-      "wall_seconds": 0.0116,
+      "wall_seconds": 0.0105,
       "llm_seconds": null,
       "review_status": "accepted_with_escalations",
       "target_inn": "5200000012",
@@ -397,6 +381,6 @@
   "mode": "hybrid",
   "run_name": "hybrid_qwen3-4b",
   "llm_model": "qwen3:4b",
-  "cache_only": false,
-  "elapsed_seconds": 0.56
+  "cache_only": true,
+  "elapsed_seconds": 0.55
 }

@@ -181,6 +181,27 @@ class ReviewerTest(unittest.TestCase):
         self.assertTrue(any(i["code"].startswith("UNGROUNDED_VALUE") for i in first_round["issues"]))
         self.assertIn("## 7. Финальная проверка результата", res["credit_memo_markdown"])
 
+    def test_hybrid_reviewer_fills_missed_prior_year_from_parser_without_llm_rerun(self) -> None:
+        """LLM пропускает выручку прошлого года; в hybrid контролёр берёт её у табличного парсера, не тратя токены."""
+        real = pipeline.extract_financial_facts_llm
+        calls: list[str] = []
+
+        def dispatch(digest, inn, periods, **kwargs):
+            calls.append(kwargs.get("trigger"))
+            facts, meta = real(digest, inn, periods, **kwargs)
+            return [f for f in facts if (f.line_code, f.period) != ("2110", 2024)], meta
+
+        with mock.patch.object(pipeline, "extract_financial_facts_llm", side_effect=dispatch):
+            res = pipeline.run_dossier_pipeline(D09, mode="hybrid", cache_dir=CACHE_DIR, allow_cache_only=True)
+
+        self.assertNotIn("review_rerun", calls)
+        self.assertEqual(res["review_status"], "fixed_by_rerun")
+        self.assertIn(("2110", 2024), {(f["line_code"], f["period"]) for f in res["document_facts"]})
+        action = res["review_trace"][0]["actions"][0]
+        self.assertEqual(action["extractor"], "deterministic_fallback")
+        self.assertEqual(action["outcomes"][0]["result"], "filled")
+        self.assertIn("Резервный табличный парсер", res["credit_memo_markdown"])
+
     def test_foreign_inn_and_scan_are_escalated_not_rerun(self) -> None:
         for did, code in (("d11_synth_foreign_inn", "FOREIGN_INN_DOCUMENT"), ("d12_synth_scan_no_ocr", "OCR_REQUIRED")):
             res = pipeline.run_dossier_pipeline(DOSSIERS_DIR / did, mode="llm", cache_dir=CACHE_DIR, allow_cache_only=True)

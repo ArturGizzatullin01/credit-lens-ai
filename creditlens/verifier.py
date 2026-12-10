@@ -218,7 +218,8 @@ def render_credit_memo_markdown(
                     lines.append(f"  - Перезапуск `{act['step']}` не выполнен: {act['skipped']}")
                 elif act["step"] == "financial_extraction":
                     res = ", ".join(f"{o['slot'][0]}/{o['slot'][1]}: {o['result']}" for o in act.get("outcomes") or [])
-                    lines.append(f"  - Перезапуск извлечения показателей: {res or 'без изменений'}")
+                    how = "Резервный табличный парсер" if act.get("extractor") == "deterministic_fallback" else "Перезапуск извлечения показателей"
+                    lines.append(f"  - {how}: {res or 'без изменений'}")
                 elif act["step"] == "court_extraction":
                     lines.append(f"  - Перезапуск разбора дела {act.get('case_number')}: {act.get('outcome')}")
                 else:

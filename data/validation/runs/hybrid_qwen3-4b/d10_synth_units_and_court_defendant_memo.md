@@ -19,7 +19,7 @@
 | Показатель (код) | Период | Документ заёмщика | ГИР БО ФНС | Разница | Статус | Ссылки |
 |---|---:|---:|---:|---:|---|---|
 | Выручка (`2110`) | 2025 | 180.000 млн ₽ | 180.000 млн ₽ | +0.000 млн ₽ | `match` | [док](local://d10_synth_units_and_court_defendant/borrower_report.txt#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
-| Выручка (`2110`) | 2024 | н/д | 165.000 млн ₽ | missing_in_document | `not_comparable` | [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
+| Выручка (`2110`) | 2024 | 165.000 млн ₽ | 165.000 млн ₽ | +0.000 млн ₽ | `match` | [док](local://d10_synth_units_and_court_defendant/borrower_report.txt#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
 | Чистая прибыль (убыток) (`2400`) | 2025 | -12.000 млн ₽ | -12.000 млн ₽ | +0.000 млн ₽ | `match` | [док](local://d10_synth_units_and_court_defendant/borrower_report.txt#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
 | Чистая прибыль (убыток) (`2400`) | 2024 | 5.000 млн ₽ | 5.000 млн ₽ | +0.000 млн ₽ | `match` | [док](local://d10_synth_units_and_court_defendant/borrower_report.txt#page=3), [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
 | Активы всего (Баланс) (`1600`) | 2025 | 120.000 млн ₽ | 120.000 млн ₽ | +0.000 млн ₽ | `match` | [док](local://d10_synth_units_and_court_defendant/borrower_report.txt#page=2), [реестр](https://bo.nalog.gov.ru/organizations-card/9000010) |
@@ -41,10 +41,6 @@
 
 ## 7. Финальная проверка результата (контролёр)
 - Раунд 1: замечаний 4 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, EMPTY_CELL_CONFIRMED`)
-  - Перезапуск извлечения показателей: 1600/2024: filled, 2110/2024: not_returned, 2400/2024: not_returned
-- Раунд 2: замечаний 3 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, EMPTY_CELL_CONFIRMED`)
-  - Перезапуск извлечения показателей: 2110/2024: not_returned, 2400/2024: filled
-- Раунд 3: замечаний 2 (`MISSING_PRESENT_VALUE, EMPTY_CELL_CONFIRMED`)
+  - Резервный табличный парсер: 1600/2024: filled, 2110/2024: filled, 2400/2024: filled
+- Раунд 2: замечаний 1 (`EMPTY_CELL_CONFIRMED`)
 - Подтверждено: Строка 1300 за 2024: в документе прочерк, значение не подставлено.
-- **Требует решения аналитика:**
-  - `MISSING_PRESENT_VALUE`: Не снято после 2 перезапусков: Строка 2110 за 2024 есть в документе (стр. [3]), но не извлечена.

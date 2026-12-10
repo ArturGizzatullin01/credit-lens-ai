@@ -372,12 +372,32 @@ def _apply_review_actions(
     any_action_ran = False
     tel: RunTelemetry = llm_kwargs["telemetry"]
 
-    # Перезапуск извлечения показателей — один вызов LLM на все замечания раунда
     fin_issues = [i for i in actionable if i.target_step == "financial_extraction"]
+
+    # В режиме hybrid сначала резервный табличный парсер: он бесплатный, а его значения
+    # проходят ту же проверку привязки к строке, году и странице, что и ответ LLM
+    if fin_issues and digest is not None and mode == "hybrid":
+        slots = {i.slot for i in fin_issues if i.slot is not None}
+        det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
+        doc_facts, outcomes = merge_rerun_facts(doc_facts, det_facts, slots, digest, target_periods)
+        closed = {tuple(o["slot"]) for o in outcomes if o["result"] in ("fixed", "filled")}
+        round_entry["actions"].append(
+            {
+                "step": "financial_extraction",
+                "extractor": "deterministic_fallback",
+                "slots": sorted([list(s) for s in slots]),
+                "outcomes": outcomes,
+            }
+        )
+        changed = changed or bool(closed)
+        any_action_ran = True
+        fin_issues = [i for i in fin_issues if i.slot not in closed]
+
+    # Перезапуск извлечения показателей — один вызов LLM на все оставшиеся замечания раунда
     if fin_issues and digest is not None:
         feedback = " ".join(i.feedback or i.detail for i in fin_issues)
         slots = {i.slot for i in fin_issues if i.slot is not None}
-        action: dict[str, Any] = {"step": "financial_extraction", "slots": sorted([list(s) for s in slots])}
+        action: dict[str, Any] = {"step": "financial_extraction", "extractor": "llm", "slots": sorted([list(s) for s in slots])}
         try:
             with tel.stage("financial_extraction"):
                 rerun_facts, _meta = extract_financial_facts_llm(

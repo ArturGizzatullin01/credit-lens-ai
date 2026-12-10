@@ -58,9 +58,69 @@
     "target_max": 0,
     "items": []
   },
+  "efficiency": {
+    "llm_calls": 15,
+    "llm_calls_live": 0,
+    "tokens_sources": [
+      "recounted"
+    ],
+    "prompt_tokens": 48942,
+    "completion_tokens": 40577,
+    "total_tokens": 89519,
+    "tokens_per_dossier": {
+      "mean": 7459.917,
+      "median": 6021.0,
+      "p95": 19372.0,
+      "max": 19372.0,
+      "sum": 89519.0
+    },
+    "llm_calls_per_dossier": {
+      "mean": 1.25,
+      "median": 1.0,
+      "p95": 3.0,
+      "max": 3.0,
+      "sum": 15.0
+    },
+    "verifier_retry_tokens": 14809,
+    "verifier_retry_share_pct": 16.54,
+    "review_rerun_tokens": 0,
+    "review_rerun_share_pct": 0.0,
+    "thinking_share_of_reply_chars_pct": 89.59,
+    "context_truncated_calls": 3,
+    "schema_dropped_items": {
+      "schema_keys": 12
+    },
+    "pipeline_wall_seconds_per_dossier": {
+      "mean": 0.041,
+      "median": 0.046,
+      "p95": 0.071,
+      "max": 0.071,
+      "sum": 0.49
+    },
+    "llm_seconds_per_dossier": {
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null,
+      "sum": null
+    },
+    "llm_seconds_known_for_dossiers": 0,
+    "review_status_counts": {
+      "accepted": 10,
+      "accepted_with_escalations": 2
+    },
+    "review_actions_total": 0
+  },
   "per_dossier": [
     {
       "dossier_id": "d01_cek",
+      "llm_calls": 3,
+      "total_tokens": 19372,
+      "prompt_tokens": 11854,
+      "completion_tokens": 7518,
+      "wall_seconds": 0.0706,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "7714426397",
       "scenario": "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
       "is_scan": false,
@@ -79,6 +139,13 @@
     },
     {
       "dossier_id": "d02_audit_garant",
+      "llm_calls": 1,
+      "total_tokens": 6794,
+      "prompt_tokens": 2639,
+      "completion_tokens": 4155,
+      "wall_seconds": 0.0459,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "3812006989",
       "scenario": "Реальная компания (аудит), выход из убытка в прибыль",
       "is_scan": false,
@@ -91,6 +158,13 @@
     },
     {
       "dossier_id": "d03_nk_eng",
+      "llm_calls": 1,
+      "total_tokens": 7492,
+      "prompt_tokens": 4844,
+      "completion_tokens": 2648,
+      "wall_seconds": 0.0608,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "1651077855",
       "scenario": "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
       "is_scan": false,
@@ -103,6 +177,13 @@
     },
     {
       "dossier_id": "d04_rt_logistics",
+      "llm_calls": 1,
+      "total_tokens": 9870,
+      "prompt_tokens": 5374,
+      "completion_tokens": 4496,
+      "wall_seconds": 0.0695,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "7727739580",
       "scenario": "Реальная логистическая компания (выручка 2.86 млрд ₽)",
       "is_scan": false,
@@ -115,6 +196,13 @@
     },
     {
       "dossier_id": "d05_elektroset",
+      "llm_calls": 1,
+      "total_tokens": 7756,
+      "prompt_tokens": 5148,
+      "completion_tokens": 2608,
+      "wall_seconds": 0.0706,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "2501005797",
       "scenario": "Реальная компания с падением выручки до 0 и чистым убытком",
       "is_scan": false,
@@ -135,6 +223,13 @@
     },
     {
       "dossier_id": "d06_stroyproekt",
+      "llm_calls": 1,
+      "total_tokens": 5248,
+      "prompt_tokens": 2713,
+      "completion_tokens": 2535,
+      "wall_seconds": 0.0454,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "7805212917",
       "scenario": "Реальная проектная компания со снижением выручки > 39% г/г",
       "is_scan": false,
@@ -151,6 +246,13 @@
     },
     {
       "dossier_id": "d07_agroprom",
+      "llm_calls": 2,
+      "total_tokens": 17762,
+      "prompt_tokens": 10983,
+      "completion_tokens": 6779,
+      "wall_seconds": 0.0699,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "6382059501",
       "scenario": "Реальная агрокомпания с ростом выручки и чистой прибыли",
       "is_scan": false,
@@ -163,6 +265,13 @@
     },
     {
       "dossier_id": "d08_farma_2024",
+      "llm_calls": 1,
+      "total_tokens": 4727,
+      "prompt_tokens": 2497,
+      "completion_tokens": 2230,
+      "wall_seconds": 0.0442,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "5032211229",
       "scenario": "Реальная компания с последним доступным отчётом за 2024 год",
       "is_scan": false,
@@ -175,6 +284,13 @@
     },
     {
       "dossier_id": "d09_synth_discrepancy",
+      "llm_calls": 1,
+      "total_tokens": 2559,
+      "prompt_tokens": 795,
+      "completion_tokens": 1764,
+      "wall_seconds": 0.0008,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "7700000009",
       "scenario": "Расхождение 2110 (+2 млн ₽) и 2400 (+1.6 млн ₽) за 2025 г. против ГИР БО",
       "is_scan": false,
@@ -191,6 +307,13 @@
     },
     {
       "dossier_id": "d10_synth_units_and_court_defendant",
+      "llm_calls": 2,
+      "total_tokens": 4242,
+      "prompt_tokens": 1446,
+      "completion_tokens": 2796,
+      "wall_seconds": 0.0011,
+      "llm_seconds": null,
+      "review_status": "accepted",
       "target_inn": "7800000010",
       "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
       "is_scan": false,
@@ -211,6 +334,13 @@
     },
     {
       "dossier_id": "d11_synth_foreign_inn",
+      "llm_calls": 1,
+      "total_tokens": 3697,
+      "prompt_tokens": 649,
+      "completion_tokens": 3048,
+      "wall_seconds": 0.0007,
+      "llm_seconds": null,
+      "review_status": "accepted_with_escalations",
       "target_inn": "6600000011",
       "scenario": "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке",
       "is_scan": false,
@@ -227,6 +357,13 @@
     },
     {
       "dossier_id": "d12_synth_scan_no_ocr",
+      "llm_calls": 0,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_seconds": 0.0103,
+      "llm_seconds": null,
+      "review_status": "accepted_with_escalations",
       "target_inn": "5200000012",
       "scenario": "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 галлюцинаций, флаг OCR_REQUIRED)",
       "is_scan": true,
@@ -243,5 +380,8 @@
     }
   ],
   "mode": "hybrid",
-  "elapsed_seconds": 0.49
+  "run_name": "hybrid",
+  "llm_model": "qwen3:30b-a3b",
+  "cache_only": true,
+  "elapsed_seconds": 0.5
 }

@@ -27,7 +27,7 @@
     {
       "source": "ГИР БО ФНС",
       "state": "found",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": "girbo_bfo.json",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "source_url": "https://bo.nalog.gov.ru/",
@@ -38,7 +38,7 @@
     {
       "source": "ЕГРЮЛ ФНС",
       "state": "found",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": "egrul_5032211229.pdf",
       "sha256": "8eef92556d010f255b0fb60de023f8033473c911df664b8fe9355941d74ae791",
       "source_url": "https://egrul.nalog.ru/",
@@ -49,7 +49,7 @@
     {
       "source": "КАД Арбитр",
       "state": "unavailable",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": null,
       "sha256": null,
       "source_url": null,
@@ -60,7 +60,7 @@
     {
       "source": "ФССП",
       "state": "unavailable",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": null,
       "sha256": null,
       "source_url": null,
@@ -71,7 +71,7 @@
     {
       "source": "ЕФРСБ / Федресурс",
       "state": "unavailable",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": null,
       "sha256": null,
       "source_url": null,
@@ -82,7 +82,7 @@
     {
       "source": "Реестр залогов ФНП",
       "state": "unavailable",
-      "checked_at": "2026-12-10T14:00:11.033154+00:00",
+      "checked_at": "2026-12-10T16:37:46.987912+00:00",
       "artifact_path": null,
       "sha256": null,
       "source_url": null,
@@ -106,7 +106,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1600",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -124,7 +124,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1600",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -142,7 +142,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1600",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -160,7 +160,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1300",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -178,7 +178,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1300",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -196,7 +196,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=2",
       "locator": "girbo_2024.pdf, стр. 2, строка 1300",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -214,7 +214,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=3",
       "locator": "girbo_2024.pdf, стр. 3, строка 2110",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -232,7 +232,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=3",
       "locator": "girbo_2024.pdf, стр. 3, строка 2110",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -250,7 +250,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=3",
       "locator": "girbo_2024.pdf, стр. 3, строка 2400",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     },
@@ -268,7 +268,7 @@
       "source_kind": "borrower_document_deterministic",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759#page=3",
       "locator": "girbo_2024.pdf, стр. 3, строка 2400",
-      "retrieved_at": "2026-12-10T14:00:11.083657+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.034312+00:00",
       "sha256": "8c4988da3df06669bd491e49be44746d0a52a8a472998bdf28b81c46f8e67685",
       "identity_status": "verified"
     }
@@ -288,7 +288,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, current2110",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -306,7 +306,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, previous2110",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -324,7 +324,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, current2400",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -342,7 +342,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, previous2400",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -360,7 +360,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, current1600",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -378,7 +378,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, previous1600",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -396,7 +396,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, current1300",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     },
@@ -414,7 +414,7 @@
       "source_kind": "registry_girbo_json",
       "source_url": "https://bo.nalog.gov.ru/organizations-card/3064759",
       "locator": "period=2024, correctionVersion=0, previous1300",
-      "retrieved_at": "2026-12-10T14:00:11.057051+00:00",
+      "retrieved_at": "2026-12-10T16:37:47.009952+00:00",
       "sha256": "f4ae7709aafe348ee3060737124353b4de5210f854ee94118b9eafadfca269b7",
       "identity_status": "verified"
     }
@@ -621,15 +621,15 @@
   ],
   "escalations": [],
   "telemetry": {
-    "wall_seconds": 0.0524,
+    "wall_seconds": 0.048,
     "stage_seconds": {
-      "ingest": 0.0009,
-      "registry_parse": 0.0233,
-      "preprocess": 0.0252,
-      "financial_extraction": 0.0021,
+      "ingest": 0.0008,
+      "registry_parse": 0.0214,
+      "preprocess": 0.023,
+      "financial_extraction": 0.002,
       "reconcile_and_risks": 0.0,
       "memo": 0.0,
-      "review": 0.0007
+      "review": 0.0006
     },
     "llm_calls": 2,
     "llm_calls_live": 0,
@@ -690,7 +690,7 @@
         "prompt_tokens": 2662,
         "completion_tokens": 80,
         "llm_seconds": 19.132,
-        "wall_seconds": 0.0003,
+        "wall_seconds": 0.0004,
         "prompt_chars": 9097,
         "reply_chars": 173,
         "thinking_chars": 0,
