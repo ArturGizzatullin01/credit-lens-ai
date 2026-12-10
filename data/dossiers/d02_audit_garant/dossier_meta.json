@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d02_audit_garant",
+  "target_inn": "3812006989",
+  "company_name": "ООО \"АУДИТ- ГАРАНТ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/1620622",
+  "scenario_short": "Реальная компания (аудит), выход из убытка в прибыль",
+  "is_synthetic": false
+}

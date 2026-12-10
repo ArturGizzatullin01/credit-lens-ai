@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d07_agroprom",
+  "target_inn": "6382059501",
+  "company_name": "АО \"АГРОПРОМ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+  "scenario_short": "Реальная агрокомпания с ростом выручки и чистой прибыли",
+  "is_synthetic": false
+}

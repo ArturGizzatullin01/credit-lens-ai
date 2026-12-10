@@ -1,0 +1,37 @@
+[
+  {
+    "id": 901,
+    "period": "2025",
+    "publishedCorrectionNumber": 0,
+    "organizationInfo": {
+      "inn": "7700000009",
+      "fullName": "ООО \"ТЕХНОТРЕЙД-СИНТЕЗ\""
+    },
+    "typeCorrections": [
+      {
+        "type": 12,
+        "correction": {
+          "id": 90101,
+          "correctionVersion": 0,
+          "bfoOrganizationInfo": {
+            "inn": "7700000009"
+          },
+          "balance": {
+            "okud": "0710001",
+            "current1600": 42000.0,
+            "previous1600": 38000.0,
+            "current1300": 14000.0,
+            "previous1300": 11500.0
+          },
+          "financialResult": {
+            "okud": "0710002",
+            "current2110": 48000.0,
+            "previous2110": 41000.0,
+            "current2400": 2500.0,
+            "previous2400": 1900.0
+          }
+        }
+      }
+    ]
+  }
+]

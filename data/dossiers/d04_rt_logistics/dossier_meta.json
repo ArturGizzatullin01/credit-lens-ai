@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d04_rt_logistics",
+  "target_inn": "7727739580",
+  "company_name": "АО \"РТ-ЛОГИСТИКА\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/3155075",
+  "scenario_short": "Реальная логистическая компания (выручка 2.86 млрд ₽)",
+  "is_synthetic": false
+}

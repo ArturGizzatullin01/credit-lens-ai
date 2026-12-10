@@ -1,0 +1,247 @@
+{
+  "dossiers_count": 12,
+  "extraction": {
+    "text_pdf_correct": 83,
+    "text_pdf_total": 83,
+    "text_pdf_accuracy_pct": 100.0,
+    "scan_pdf_correct": 0,
+    "scan_pdf_total": 4,
+    "scan_pdf_accuracy_pct": 0.0,
+    "overall_correct": 83,
+    "overall_total": 87,
+    "overall_accuracy_pct": 95.4,
+    "missing_slots_checked": 1,
+    "hallucinated_on_missing": 0,
+    "target_threshold_pct": 95.0
+  },
+  "discrepancy_detection": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "risk_detection": {
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "court_cases": {
+    "total": 2,
+    "role_correct": 2,
+    "role_accuracy_pct": 100.0,
+    "awarded_amount_correct": 2,
+    "awarded_amount_accuracy_pct": 100.0,
+    "identity_status_correct": 2,
+    "identity_accuracy_pct": 100.0
+  },
+  "claim_verifiability": {
+    "verified_claims": 175,
+    "total_claims": 179,
+    "verifiability_pct": 97.77,
+    "target_threshold_pct": 95.0
+  },
+  "memo_completeness": {
+    "present_items": 45,
+    "required_items": 45,
+    "completeness_pct": 100.0,
+    "target_threshold_pct": 90.0
+  },
+  "critical_errors": {
+    "count": 0,
+    "target_max": 0,
+    "items": []
+  },
+  "per_dossier": [
+    {
+      "dossier_id": "d01_cek",
+      "target_inn": "7714426397",
+      "scenario": "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "COURT_IDENTITY_UNVERIFIED",
+        "NET_LOSS"
+      ],
+      "risks_found": [
+        "COURT_IDENTITY_UNVERIFIED",
+        "NET_LOSS"
+      ],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d02_audit_garant",
+      "target_inn": "3812006989",
+      "scenario": "Реальная компания (аудит), выход из убытка в прибыль",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d03_nk_eng",
+      "target_inn": "1651077855",
+      "scenario": "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d04_rt_logistics",
+      "target_inn": "7727739580",
+      "scenario": "Реальная логистическая компания (выручка 2.86 млрд ₽)",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d05_elektroset",
+      "target_inn": "2501005797",
+      "scenario": "Реальная компания с падением выручки до 0 и чистым убытком",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "NEGATIVE_EQUITY",
+        "NET_LOSS",
+        "ZERO_REVENUE"
+      ],
+      "risks_found": [
+        "NEGATIVE_EQUITY",
+        "NET_LOSS",
+        "ZERO_REVENUE"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d06_stroyproekt",
+      "target_inn": "7805212917",
+      "scenario": "Реальная проектная компания со снижением выручки > 39% г/г",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "REVENUE_DROP"
+      ],
+      "risks_found": [
+        "REVENUE_DROP"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d07_agroprom",
+      "target_inn": "6382059501",
+      "scenario": "Реальная агрокомпания с ростом выручки и чистой прибыли",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d08_farma_2024",
+      "target_inn": "5032211229",
+      "scenario": "Реальная компания с последним доступным отчётом за 2024 год",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d09_synth_discrepancy",
+      "target_inn": "7700000009",
+      "scenario": "Расхождение 2110 (+2 млн ₽) и 2400 (+1.6 млн ₽) за 2025 г. против ГИР БО",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 2,
+      "mismatches_found": 2,
+      "risks_expected": [
+        "DATA_DISCREPANCY"
+      ],
+      "risks_found": [
+        "DATA_DISCREPANCY"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d10_synth_units_and_court_defendant",
+      "target_inn": "7800000010",
+      "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
+      "is_scan": false,
+      "doc_extraction": "7/7",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "COURT_DEFENDANT_LIABILITY",
+        "NEGATIVE_EQUITY",
+        "NET_LOSS"
+      ],
+      "risks_found": [
+        "COURT_DEFENDANT_LIABILITY",
+        "NEGATIVE_EQUITY",
+        "NET_LOSS"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d11_synth_foreign_inn",
+      "target_inn": "6600000011",
+      "scenario": "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке",
+      "is_scan": false,
+      "doc_extraction": "4/4",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "FOREIGN_INN_DOCUMENT"
+      ],
+      "risks_found": [
+        "FOREIGN_INN_DOCUMENT"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d12_synth_scan_no_ocr",
+      "target_inn": "5200000012",
+      "scenario": "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 галлюцинаций, флаг OCR_REQUIRED)",
+      "is_scan": true,
+      "doc_extraction": "0/4",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "OCR_REQUIRED"
+      ],
+      "risks_found": [
+        "OCR_REQUIRED"
+      ],
+      "verifier_attempts": 1
+    }
+  ],
+  "mode": "llm",
+  "elapsed_seconds": 0.51
+}

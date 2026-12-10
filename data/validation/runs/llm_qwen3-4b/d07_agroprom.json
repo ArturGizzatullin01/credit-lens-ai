@@ -1,0 +1,899 @@
+{
+  "dossier_id": "d07_agroprom",
+  "target_inn": "6382059501",
+  "company_name": "АО \"АГРОПРОМ\"",
+  "mode": "llm",
+  "llm_model": "qwen3:4b",
+  "is_scan_without_text": false,
+  "profile": {
+    "inn": "6382059501",
+    "ogrn": "1106382002209",
+    "full_name": "АКЦИОНЕРНОЕ ОБЩЕСТВО \"АГРОПРОМ\"",
+    "short_name": "АО \"АГРОПРОМ\"",
+    "status": "Действующее",
+    "registration_date": "09.07.2010",
+    "address": "445131, САМАРСКАЯ, ПОВОЛЖСКОЕ, 7",
+    "director_name": "Кутузов Александр Иванович",
+    "director_title": "ДИРЕКТОР",
+    "okved_code": "01.11.1",
+    "okved_name": "Выращивание зерновых культур",
+    "authorized_capital_rub": 100000000,
+    "source_id": "egrul_6382059501.pdf",
+    "source_locator": "egrul_6382059501.pdf#page=1-2",
+    "sha256": "85ba8ce2b5409a52f2b6a747b655703b326cfa760d020cc1c22e4ae478ffbf62",
+    "identity_status": "verified"
+  },
+  "source_statuses": [
+    {
+      "source": "ГИР БО ФНС",
+      "state": "found",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": "girbo_bfo.json",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "source_url": "https://bo.nalog.gov.ru/",
+      "error_code": null,
+      "last_error": null,
+      "details": {}
+    },
+    {
+      "source": "ЕГРЮЛ ФНС",
+      "state": "found",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": "egrul_6382059501.pdf",
+      "sha256": "85ba8ce2b5409a52f2b6a747b655703b326cfa760d020cc1c22e4ae478ffbf62",
+      "source_url": "https://egrul.nalog.ru/",
+      "error_code": null,
+      "last_error": null,
+      "details": {}
+    },
+    {
+      "source": "КАД Арбитр",
+      "state": "unavailable",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": null,
+      "sha256": null,
+      "source_url": null,
+      "error_code": "manual_act_only",
+      "last_error": "Автопоиск закрыт антибот-защитой; используются приложенные акты",
+      "details": {}
+    },
+    {
+      "source": "ФССП",
+      "state": "unavailable",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": null,
+      "sha256": null,
+      "source_url": null,
+      "error_code": "http_474",
+      "last_error": "Публичный контур недоступен (HTTP 474); не означает отсутствие ИП",
+      "details": {}
+    },
+    {
+      "source": "ЕФРСБ / Федресурс",
+      "state": "unavailable",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": null,
+      "sha256": null,
+      "source_url": null,
+      "error_code": "http_401",
+      "last_error": "Требуется авторизация API (HTTP 401)",
+      "details": {}
+    },
+    {
+      "source": "Реестр залогов ФНП",
+      "state": "unavailable",
+      "checked_at": "2026-12-10T13:53:13.986733+00:00",
+      "artifact_path": null,
+      "sha256": null,
+      "source_url": null,
+      "error_code": "http_403",
+      "last_error": "Доступ ограничен (HTTP 403); не означает отсутствие залогов",
+      "details": {}
+    }
+  ],
+  "document_facts": [
+    {
+      "fact_id": "doc_2110_2025",
+      "inn": "6382059501",
+      "metric": "Выручка",
+      "form": "0710002",
+      "line_code": "2110",
+      "period": 2025,
+      "value": 108247,
+      "unit": "тыс. руб.",
+      "value_rub": 108247000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=9",
+      "locator": "girbo_2025.pdf, стр. 9, строка 2110",
+      "retrieved_at": "2026-12-10T13:54:42.151058+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_1300_2024",
+      "inn": "6382059501",
+      "metric": "Капитал и резервы",
+      "form": "0710001",
+      "line_code": "1300",
+      "period": 2024,
+      "value": 163114,
+      "unit": "тыс. руб.",
+      "value_rub": 163114000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=6",
+      "locator": "girbo_2025.pdf, стр. 6, строка 1300",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_1300_2025",
+      "inn": "6382059501",
+      "metric": "Капитал и резервы",
+      "form": "0710001",
+      "line_code": "1300",
+      "period": 2025,
+      "value": 180237,
+      "unit": "тыс. руб.",
+      "value_rub": 180237000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=6",
+      "locator": "girbo_2025.pdf, стр. 6, строка 1300",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_1600_2024",
+      "inn": "6382059501",
+      "metric": "Активы всего (Баланс)",
+      "form": "0710001",
+      "line_code": "1600",
+      "period": 2024,
+      "value": 177681,
+      "unit": "тыс. руб.",
+      "value_rub": 177681000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=5",
+      "locator": "girbo_2025.pdf, стр. 5, строка 1600",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_1600_2025",
+      "inn": "6382059501",
+      "metric": "Активы всего (Баланс)",
+      "form": "0710001",
+      "line_code": "1600",
+      "period": 2025,
+      "value": 237188,
+      "unit": "тыс. руб.",
+      "value_rub": 237188000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=5",
+      "locator": "girbo_2025.pdf, стр. 5, строка 1600",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_2400_2024",
+      "inn": "6382059501",
+      "metric": "Чистая прибыль (убыток)",
+      "form": "0710002",
+      "line_code": "2400",
+      "period": 2024,
+      "value": 4413,
+      "unit": "тыс. руб.",
+      "value_rub": 4413000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=10",
+      "locator": "girbo_2025.pdf, стр. 10, строка 2400",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "doc_2400_2025",
+      "inn": "6382059501",
+      "metric": "Чистая прибыль (убыток)",
+      "form": "0710002",
+      "line_code": "2400",
+      "period": 2025,
+      "value": 17123,
+      "unit": "тыс. руб.",
+      "value_rub": 17123000,
+      "source_id": "girbo_2025.pdf",
+      "source_kind": "borrower_document_llm:qwen3:4b",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741#page=10",
+      "locator": "girbo_2025.pdf, стр. 10, строка 2400",
+      "retrieved_at": "2026-12-10T13:55:46.686719+00:00",
+      "sha256": "11e44dd579c5817f863b8ae663ac7f0c37d53c9562532afbba8b30c4492806c4",
+      "identity_status": "verified"
+    }
+  ],
+  "registry_facts": [
+    {
+      "fact_id": "reg_2110_2025",
+      "inn": "6382059501",
+      "metric": "Выручка",
+      "form": "0710002",
+      "line_code": "2110",
+      "period": 2025,
+      "value": 108247,
+      "unit": "тыс. руб.",
+      "value_rub": 108247000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, current2110",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_2110_2024",
+      "inn": "6382059501",
+      "metric": "Выручка",
+      "form": "0710002",
+      "line_code": "2110",
+      "period": 2024,
+      "value": 79156,
+      "unit": "тыс. руб.",
+      "value_rub": 79156000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, previous2110",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_2400_2025",
+      "inn": "6382059501",
+      "metric": "Чистая прибыль (убыток)",
+      "form": "0710002",
+      "line_code": "2400",
+      "period": 2025,
+      "value": 17123,
+      "unit": "тыс. руб.",
+      "value_rub": 17123000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, current2400",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_2400_2024",
+      "inn": "6382059501",
+      "metric": "Чистая прибыль (убыток)",
+      "form": "0710002",
+      "line_code": "2400",
+      "period": 2024,
+      "value": 4413,
+      "unit": "тыс. руб.",
+      "value_rub": 4413000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, previous2400",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_1600_2025",
+      "inn": "6382059501",
+      "metric": "Активы всего (Баланс)",
+      "form": "0710001",
+      "line_code": "1600",
+      "period": 2025,
+      "value": 237188,
+      "unit": "тыс. руб.",
+      "value_rub": 237188000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, current1600",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_1600_2024",
+      "inn": "6382059501",
+      "metric": "Активы всего (Баланс)",
+      "form": "0710001",
+      "line_code": "1600",
+      "period": 2024,
+      "value": 177681,
+      "unit": "тыс. руб.",
+      "value_rub": 177681000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, previous1600",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_1300_2025",
+      "inn": "6382059501",
+      "metric": "Капитал и резервы",
+      "form": "0710001",
+      "line_code": "1300",
+      "period": 2025,
+      "value": 180237,
+      "unit": "тыс. руб.",
+      "value_rub": 180237000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, current1300",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    },
+    {
+      "fact_id": "reg_1300_2024",
+      "inn": "6382059501",
+      "metric": "Капитал и резервы",
+      "form": "0710001",
+      "line_code": "1300",
+      "period": 2024,
+      "value": 163114,
+      "unit": "тыс. руб.",
+      "value_rub": 163114000,
+      "source_id": "girbo_bfo.json:bfo_id=53499349",
+      "source_kind": "registry_girbo_json",
+      "source_url": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "locator": "period=2025, correctionVersion=0, previous1300",
+      "retrieved_at": "2026-12-10T13:53:14.050058+00:00",
+      "sha256": "59df61f3aa2336340267f7b39da423d89a070e9d6de0ee2c5ece8f1e63a15836",
+      "identity_status": "verified"
+    }
+  ],
+  "reconciliation": [
+    {
+      "item_id": "rec_2110_2025",
+      "inn": "6382059501",
+      "period": 2025,
+      "line_code": "2110",
+      "metric": "Выручка",
+      "status": "match",
+      "document_value_rub": 108247000,
+      "registry_value_rub": 108247000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=9",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_2110_2024",
+      "inn": "6382059501",
+      "period": 2024,
+      "line_code": "2110",
+      "metric": "Выручка",
+      "status": "not_comparable",
+      "document_value_rub": null,
+      "registry_value_rub": 79156000,
+      "delta_rub": null,
+      "delta_pct": null,
+      "document_ref": null,
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": "missing_in_document"
+    },
+    {
+      "item_id": "rec_2400_2025",
+      "inn": "6382059501",
+      "period": 2025,
+      "line_code": "2400",
+      "metric": "Чистая прибыль (убыток)",
+      "status": "match",
+      "document_value_rub": 17123000,
+      "registry_value_rub": 17123000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=10",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_2400_2024",
+      "inn": "6382059501",
+      "period": 2024,
+      "line_code": "2400",
+      "metric": "Чистая прибыль (убыток)",
+      "status": "match",
+      "document_value_rub": 4413000,
+      "registry_value_rub": 4413000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=10",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_1600_2025",
+      "inn": "6382059501",
+      "period": 2025,
+      "line_code": "1600",
+      "metric": "Активы всего (Баланс)",
+      "status": "match",
+      "document_value_rub": 237188000,
+      "registry_value_rub": 237188000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=5",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_1600_2024",
+      "inn": "6382059501",
+      "period": 2024,
+      "line_code": "1600",
+      "metric": "Активы всего (Баланс)",
+      "status": "match",
+      "document_value_rub": 177681000,
+      "registry_value_rub": 177681000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=5",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_1300_2025",
+      "inn": "6382059501",
+      "period": 2025,
+      "line_code": "1300",
+      "metric": "Капитал и резервы",
+      "status": "match",
+      "document_value_rub": 180237000,
+      "registry_value_rub": 180237000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=6",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    },
+    {
+      "item_id": "rec_1300_2024",
+      "inn": "6382059501",
+      "period": 2024,
+      "line_code": "1300",
+      "metric": "Капитал и резервы",
+      "status": "match",
+      "document_value_rub": 163114000,
+      "registry_value_rub": 163114000,
+      "delta_rub": 0,
+      "delta_pct": 0.0,
+      "document_ref": "https://bo.nalog.gov.ru/organizations-card/2905741#page=6",
+      "registry_ref": "https://bo.nalog.gov.ru/organizations-card/2905741",
+      "reason": null
+    }
+  ],
+  "court_facts": [],
+  "risks": [],
+  "verification_trace": [
+    {
+      "attempt": 1,
+      "extractor": "llm:qwen3:4b",
+      "passed": false,
+      "issues": [
+        "missing_present_line:2400",
+        "missing_present_line:1600",
+        "missing_present_line:1300"
+      ],
+      "used_cache": false,
+      "raw_items": 1,
+      "dropped_items": {},
+      "prompt_tokens": 5388,
+      "completion_tokens": 82
+    },
+    {
+      "attempt": 2,
+      "extractor": "llm:qwen3:4b",
+      "passed": false,
+      "issues": [
+        "missing_present_line:2400",
+        "missing_present_line:1600",
+        "missing_present_line:1300"
+      ],
+      "used_cache": false,
+      "raw_items": 1,
+      "dropped_items": {},
+      "prompt_tokens": 5553,
+      "completion_tokens": 82
+    }
+  ],
+  "review_status": "unresolved",
+  "review_trace": [
+    {
+      "round": 1,
+      "issues": [
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 2110 за 2024 есть в документе (стр. [9]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "2110",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 2110 за 2024 год есть в таблице на стр. [9], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 2400 за 2025 есть в документе (стр. [10]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "2400",
+            2025
+          ],
+          "case_number": null,
+          "feedback": "Строка 2400 за 2025 год есть в таблице на стр. [10], но ты её не вернул. Извлеки значение из колонки 2025 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 2400 за 2024 есть в документе (стр. [10]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "2400",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 2400 за 2024 год есть в таблице на стр. [10], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 1600 за 2025 есть в документе (стр. [5]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "1600",
+            2025
+          ],
+          "case_number": null,
+          "feedback": "Строка 1600 за 2025 год есть в таблице на стр. [5], но ты её не вернул. Извлеки значение из колонки 2025 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 1600 за 2024 есть в документе (стр. [5]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "1600",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 1600 за 2024 год есть в таблице на стр. [5], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 1300 за 2025 есть в документе (стр. [6]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "1300",
+            2025
+          ],
+          "case_number": null,
+          "feedback": "Строка 1300 за 2025 год есть в таблице на стр. [6], но ты её не вернул. Извлеки значение из колонки 2025 года."
+        },
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 1300 за 2024 есть в документе (стр. [6]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "1300",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 1300 за 2024 год есть в таблице на стр. [6], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        }
+      ],
+      "actions": [
+        {
+          "step": "financial_extraction",
+          "slots": [
+            [
+              "1300",
+              2024
+            ],
+            [
+              "1300",
+              2025
+            ],
+            [
+              "1600",
+              2024
+            ],
+            [
+              "1600",
+              2025
+            ],
+            [
+              "2110",
+              2024
+            ],
+            [
+              "2400",
+              2024
+            ],
+            [
+              "2400",
+              2025
+            ]
+          ],
+          "outcomes": [
+            {
+              "slot": [
+                "1300",
+                2024
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 163114
+            },
+            {
+              "slot": [
+                "1300",
+                2025
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 180237
+            },
+            {
+              "slot": [
+                "1600",
+                2024
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 177681
+            },
+            {
+              "slot": [
+                "1600",
+                2025
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 237188
+            },
+            {
+              "slot": [
+                "2110",
+                2024
+              ],
+              "result": "not_returned"
+            },
+            {
+              "slot": [
+                "2400",
+                2024
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 4413
+            },
+            {
+              "slot": [
+                "2400",
+                2025
+              ],
+              "result": "filled",
+              "old_value": null,
+              "new_value": 17123
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "issues": [
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 2110 за 2024 есть в документе (стр. [9]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "2110",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 2110 за 2024 год есть в таблице на стр. [9], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        }
+      ],
+      "actions": [
+        {
+          "step": "financial_extraction",
+          "slots": [
+            [
+              "2110",
+              2024
+            ]
+          ],
+          "outcomes": [
+            {
+              "slot": [
+                "2110",
+                2024
+              ],
+              "result": "not_returned"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "issues": [
+        {
+          "code": "MISSING_PRESENT_VALUE",
+          "action": "rerun",
+          "detail": "Строка 2110 за 2024 есть в документе (стр. [9]), но не извлечена.",
+          "target_step": "financial_extraction",
+          "slot": [
+            "2110",
+            2024
+          ],
+          "case_number": null,
+          "feedback": "Строка 2110 за 2024 год есть в таблице на стр. [9], но ты её не вернул. Извлеки значение из колонки 2024 года."
+        }
+      ],
+      "actions": []
+    }
+  ],
+  "escalations": [
+    {
+      "code": "MISSING_PRESENT_VALUE",
+      "detail": "Не снято после 2 перезапусков: Строка 2110 за 2024 есть в документе (стр. [9]), но не извлечена."
+    }
+  ],
+  "telemetry": {
+    "wall_seconds": 200.247,
+    "stage_seconds": {
+      "ingest": 0.0028,
+      "registry_parse": 0.0617,
+      "preprocess": 0.0505,
+      "financial_extraction": 200.1147,
+      "reconcile_and_risks": 0.0005,
+      "memo": 0.0005,
+      "review": 0.0148
+    },
+    "llm_calls": 4,
+    "llm_calls_live": 4,
+    "llm_calls_cached": 0,
+    "prompt_tokens": 22187,
+    "completion_tokens": 723,
+    "total_tokens": 22910,
+    "llm_seconds": 200.084,
+    "thinking_chars": 0,
+    "reply_chars": 1608,
+    "context_truncated_calls": 0,
+    "tokens_sources": [
+      "measured"
+    ],
+    "by_trigger": {
+      "initial": {
+        "calls": 1,
+        "total_tokens": 5470
+      },
+      "verifier_retry": {
+        "calls": 1,
+        "total_tokens": 5635
+      },
+      "review_rerun": {
+        "calls": 2,
+        "total_tokens": 11805
+      }
+    },
+    "by_step": {
+      "financial_extraction": {
+        "calls": 4,
+        "total_tokens": 22910
+      }
+    },
+    "calls": [
+      {
+        "step": "financial_extraction",
+        "model": "qwen3:4b",
+        "attempt": 1,
+        "trigger": "initial",
+        "from_cache": false,
+        "tokens_source": "measured",
+        "prompt_tokens": 5388,
+        "completion_tokens": 82,
+        "llm_seconds": 41.643,
+        "wall_seconds": 41.6474,
+        "prompt_chars": 23099,
+        "reply_chars": 175,
+        "thinking_chars": 0,
+        "context_limit": 8192,
+        "context_truncated": false,
+        "error": null,
+        "total_tokens": 5470
+      },
+      {
+        "step": "financial_extraction",
+        "model": "qwen3:4b",
+        "attempt": 2,
+        "trigger": "verifier_retry",
+        "from_cache": false,
+        "tokens_source": "measured",
+        "prompt_tokens": 5553,
+        "completion_tokens": 82,
+        "llm_seconds": 46.392,
+        "wall_seconds": 46.401,
+        "prompt_chars": 23455,
+        "reply_chars": 175,
+        "thinking_chars": 0,
+        "context_limit": 8192,
+        "context_truncated": false,
+        "error": null,
+        "total_tokens": 5635
+      },
+      {
+        "step": "financial_extraction",
+        "model": "qwen3:4b",
+        "attempt": 3,
+        "trigger": "review_rerun",
+        "from_cache": false,
+        "tokens_source": "measured",
+        "prompt_tokens": 5771,
+        "completion_tokens": 345,
+        "llm_seconds": 64.518,
+        "wall_seconds": 64.5218,
+        "prompt_chars": 23937,
+        "reply_chars": 780,
+        "thinking_chars": 0,
+        "context_limit": 8192,
+        "context_truncated": false,
+        "error": null,
+        "total_tokens": 6116
+      },
+      {
+        "step": "financial_extraction",
+        "model": "qwen3:4b",
+        "attempt": 3,
+        "trigger": "review_rerun",
+        "from_cache": false,
+        "tokens_source": "measured",
+        "prompt_tokens": 5475,
+        "completion_tokens": 214,
+        "llm_seconds": 47.531,
+        "wall_seconds": 47.54,
+        "prompt_chars": 23269,
+        "reply_chars": 478,
+        "thinking_chars": 0,
+        "context_limit": 8192,
+        "context_truncated": false,
+        "error": null,
+        "total_tokens": 5689
+      }
+    ]
+  },
+  "credit_memo_markdown": "# Черновик кредитного заключения: АО \"АГРОПРОМ\" (ИНН 6382059501)\n\n> **Дисклеймер:** Документ сформирован учебным пайплайном CreditLens AI. Все выводы содержат ссылки на первоисточники. Кредитное решение остаётся за аналитиком.\n\n## 1. Регистрационный профиль (ЕГРЮЛ / ГИР БО)\n- **Полное наименование:** АКЦИОНЕРНОЕ ОБЩЕСТВО \"АГРОПРОМ\"\n- **Краткое наименование:** АО \"АГРОПРОМ\"\n- **ИНН / ОГРН:** `6382059501` / `1106382002209` (тождество: `verified`)\n- **Статус:** Действующее (дата регистрации: 09.07.2010)\n- **Единоличный исполнительный орган:** Кутузов Александр Иванович (ДИРЕКТОР)\n- **Основной ОКВЭД:** 01.11.1 — Выращивание зерновых культур\n- **Уставный капитал:** 100 000 000 ₽\n- **Источник профиля:** `egrul_6382059501.pdf#page=1-2` (`sha256:85ba8ce2b540…`)\n\n## 2. Статус проверки источников\n| Источник | Статус | Артефакт / Детали |\n|---|---|---|\n| ГИР БО ФНС | `found` | girbo_bfo.json (`59df61f3aa…`) |\n| ЕГРЮЛ ФНС | `found` | egrul_6382059501.pdf (`85ba8ce2b5…`) |\n| КАД Арбитр | `unavailable` | Автопоиск закрыт антибот-защитой; используются приложенные акты |\n| ФССП | `unavailable` | Публичный контур недоступен (HTTP 474); не означает отсутствие ИП |\n| ЕФРСБ / Федресурс | `unavailable` | Требуется авторизация API (HTTP 401) |\n| Реестр залогов ФНП | `unavailable` | Доступ ограничен (HTTP 403); не означает отсутствие залогов |\n\n## 3. Финансовые показатели и сверка с ГИР БО ФНС\n| Показатель (код) | Период | Документ заёмщика | ГИР БО ФНС | Разница | Статус | Ссылки |\n|---|---:|---:|---:|---:|---|---|\n| Выручка (`2110`) | 2025 | 108.247 млн ₽ | 108.247 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=9), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Выручка (`2110`) | 2024 | н/д | 79.156 млн ₽ | missing_in_document | `not_comparable` | [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Чистая прибыль (убыток) (`2400`) | 2025 | 17.123 млн ₽ | 17.123 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=10), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Чистая прибыль (убыток) (`2400`) | 2024 | 4.413 млн ₽ | 4.413 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=10), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Активы всего (Баланс) (`1600`) | 2025 | 237.188 млн ₽ | 237.188 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=5), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Активы всего (Баланс) (`1600`) | 2024 | 177.681 млн ₽ | 177.681 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=5), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Капитал и резервы (`1300`) | 2025 | 180.237 млн ₽ | 180.237 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=6), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n| Капитал и резервы (`1300`) | 2024 | 163.114 млн ₽ | 163.114 млн ₽ | +0.000 млн ₽ | `match` | [док](https://bo.nalog.gov.ru/organizations-card/2905741#page=6), [реестр](https://bo.nalog.gov.ru/organizations-card/2905741) |\n\n## 4. Правовые и судебные факты\n- Загруженных судебных актов в досье нет; автоматический поиск КАД имеет статус `unavailable` (требуется ручная проверка аналитиком).\n\n## 5. Выявленные маркеры риска и вопросы к заёмщику\n- По проверенным открытым отчётам критических финансовых расхождений и убытков не выявлено.\n- **Вопрос аналитику / запрос документов:** контуры (КАД Арбитр, ФССП, ЕФРСБ / Федресурс, Реестр залогов ФНП) вернули `unavailable`/`needs_review` — необходимо запросить справки об отсутствии исполнительных производств, залогов и проверить карточку КАД вручную.\n\n## 6. Журнал цикла самопроверки (Verifier Loop)\n- Попытка 1 (`llm:qwen3:4b`): статус `RETRY`, замечания: `missing_present_line:2400, missing_present_line:1600, missing_present_line:1300`\n- Попытка 2 (`llm:qwen3:4b`): статус `RETRY`, замечания: `missing_present_line:2400, missing_present_line:1600, missing_present_line:1300`\n\n## 7. Финальная проверка результата (контролёр)\n- Раунд 1: замечаний 7 (`MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE, MISSING_PRESENT_VALUE`)\n  - Перезапуск извлечения показателей: 1300/2024: filled, 1300/2025: filled, 1600/2024: filled, 1600/2025: filled, 2110/2024: not_returned, 2400/2024: filled, 2400/2025: filled\n- Раунд 2: замечаний 1 (`MISSING_PRESENT_VALUE`)\n  - Перезапуск извлечения показателей: 2110/2024: not_returned\n- Раунд 3: замечаний 1 (`MISSING_PRESENT_VALUE`)\n- **Требует решения аналитика:**\n  - `MISSING_PRESENT_VALUE`: Не снято после 2 перезапусков: Строка 2110 за 2024 есть в документе (стр. [9]), но не извлечена.\n"
+}

@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d10_synth_units_and_court_defendant",
+  "target_inn": "7800000010",
+  "company_name": "ООО \"БАЛТСТРОЙМАШ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "borrower_report.txt",
+  "borrower_document_url": "local://d10_synth_units_and_court_defendant/borrower_report.txt",
+  "scenario_short": "Синтетика: млн руб. vs тыс. руб. + прочерк без галлюцинации 0 + суд (ответчик 6.45 млн ₽)",
+  "is_synthetic": true
+}

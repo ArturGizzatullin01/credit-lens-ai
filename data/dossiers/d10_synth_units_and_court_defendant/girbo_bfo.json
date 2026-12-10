@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1001,
+    "period": "2025",
+    "publishedCorrectionNumber": 0,
+    "organizationInfo": {
+      "inn": "7800000010",
+      "fullName": "ООО \"БАЛТСТРОЙМАШ\""
+    },
+    "typeCorrections": [
+      {
+        "type": 12,
+        "correction": {
+          "id": 100101,
+          "correctionVersion": 0,
+          "bfoOrganizationInfo": {
+            "inn": "7800000010"
+          },
+          "balance": {
+            "okud": "0710001",
+            "current1600": 120000.0,
+            "previous1600": 95000.0,
+            "current1300": -4000.0,
+            "previous1300": 8000.0
+          },
+          "financialResult": {
+            "okud": "0710002",
+            "current2110": 180000.0,
+            "previous2110": 165000.0,
+            "current2400": -12000.0,
+            "previous2400": 5000.0
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d09_synth_discrepancy",
+  "target_inn": "7700000009",
+  "company_name": "ООО \"ТЕХНОТРЕЙД-СИНТЕЗ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "borrower_report.txt",
+  "borrower_document_url": "local://d09_synth_discrepancy/borrower_report.txt",
+  "scenario_short": "Синтетика: расхождение с ГИР БО (50 000 тыс. ₽ vs 48 млн ₽) + ИНН аудитора на стр. 1",
+  "is_synthetic": true
+}

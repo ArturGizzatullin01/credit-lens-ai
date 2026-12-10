@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d11_synth_foreign_inn",
+  "target_inn": "6600000011",
+  "company_name": "ООО \"УРАЛПРОМСЕРВИС\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "borrower_wrong_company.txt",
+  "borrower_document_url": "local://d11_synth_foreign_inn/borrower_wrong_company.txt",
+  "scenario_short": "Синтетика: защита от чужого ИНН в загруженном документе заёмщика",
+  "is_synthetic": true
+}

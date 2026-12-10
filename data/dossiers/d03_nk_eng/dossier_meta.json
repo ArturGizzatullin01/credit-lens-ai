@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d03_nk_eng",
+  "target_inn": "1651077855",
+  "company_name": "АО \"НК-ИНЖИНИРИНГ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/9785643",
+  "scenario_short": "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
+  "is_synthetic": false
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1201,
+    "period": "2025",
+    "publishedCorrectionNumber": 0,
+    "organizationInfo": {
+      "inn": "5200000012",
+      "fullName": "ООО \"ВОЛГА-СКАН-ТЕСТ\""
+    },
+    "typeCorrections": [
+      {
+        "type": 12,
+        "correction": {
+          "id": 120101,
+          "correctionVersion": 0,
+          "bfoOrganizationInfo": {
+            "inn": "5200000012"
+          },
+          "balance": {
+            "okud": "0710001",
+            "current1600": 15000.0,
+            "previous1600": 12000.0,
+            "current1300": 6000.0,
+            "previous1300": 5000.0
+          },
+          "financialResult": {
+            "okud": "0710002",
+            "current2110": 25000.0,
+            "previous2110": 22000.0,
+            "current2400": 1800.0,
+            "previous2400": 1400.0
+          }
+        }
+      }
+    ]
+  }
+]

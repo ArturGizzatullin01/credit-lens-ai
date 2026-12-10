@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d01_cek",
+  "target_inn": "7714426397",
+  "company_name": "ООО \"ЦЭК\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "cek_2025.pdf",
+  "borrower_document_url": "https://celscom.ru/doc/12/a/buhgalterskaya-otchetnost-za-2025",
+  "scenario_short": "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
+  "is_synthetic": false
+}

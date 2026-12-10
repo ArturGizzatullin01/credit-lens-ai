@@ -1,0 +1,65 @@
+{
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "created_at": "2026-12-10T13:57:56.696155+00:00",
+  "parsed": {
+    "company_inn": "5032211229",
+    "unit": "тыс. руб.",
+    "facts": [
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "value": 1116,
+        "page": 3
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "value": 65,
+        "page": 3
+      },
+      {
+        "line_code": "2400",
+        "period": 2023,
+        "value": -1097,
+        "page": 3
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "value": 332,
+        "page": 2
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "value": 150,
+        "page": 2
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "value": 215,
+        "page": 2
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "value": 150,
+        "page": 2
+      }
+    ]
+  },
+  "raw_reply": "{\n  \"company_inn\": \"5032211229\",\n  \"unit\": \"тыс. руб.\",\n  \"facts\": [\n    {\n      \"line_code\": \"2110\",\n      \"period\": 2024,\n      \"value\": 1116,\n      \"page\": 3\n    },\n    {\n      \"line_code\": \"2400\",\n      \"period\": 2024,\n      \"value\": 65,\n      \"page\": 3\n    },\n    {\n      \"line_code\": \"2400\",\n      \"period\": 2023,\n      \"value\": -1097,\n      \"page\": 3\n    },\n    {\n      \"line_code\": \"1600\",\n      \"period\": 2024,\n      \"value\": 332,\n      \"page\": 2\n    },\n    {\n      \"line_code\": \"1600\",\n      \"period\": 2023,\n      \"value\": 150,\n      \"page\": 2\n    },\n    {\n      \"line_code\": \"1300\",\n      \"period\": 2024,\n      \"value\": 215,\n      \"page\": 2\n    },\n    {\n      \"line_code\": \"1300\",\n      \"period\": 2023,\n      \"value\": 150,\n      \"page\": 2\n    }\n  ]\n}\n",
+  "usage": {
+    "prompt_tokens": 2878,
+    "completion_tokens": 326,
+    "llm_seconds": 40.087,
+    "wall_seconds": 40.095,
+    "load_seconds": 0.084,
+    "thinking_chars": 0,
+    "context_limit": 8192,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

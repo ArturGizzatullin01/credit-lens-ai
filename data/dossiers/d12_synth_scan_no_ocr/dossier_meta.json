@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d12_synth_scan_no_ocr",
+  "target_inn": "5200000012",
+  "company_name": "ООО \"ВОЛГА-СКАН-ТЕСТ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "borrower_scan_2025.pdf",
+  "borrower_document_url": "local://d12_synth_scan_no_ocr/borrower_scan_2025.pdf",
+  "scenario_short": "Синтетика: растровый скан PDF без текстового слоя (оценка ограничения без OCR)",
+  "is_synthetic": true
+}

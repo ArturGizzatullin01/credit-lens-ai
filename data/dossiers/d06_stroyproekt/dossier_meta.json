@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d06_stroyproekt",
+  "target_inn": "7805212917",
+  "company_name": "ООО \"СТРОЙПРОЕКТ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/1940025",
+  "scenario_short": "Реальная проектная компания со снижением выручки > 39% г/г",
+  "is_synthetic": false
+}

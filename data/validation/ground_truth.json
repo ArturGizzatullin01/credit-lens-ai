@@ -1,0 +1,1491 @@
+[
+  {
+    "dossier_id": "d01_cek",
+    "target_inn": "7714426397",
+    "company_name": "ООО \"ЦЭК\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 337759000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 365255000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": -13333000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 15911000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 1142936000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 834974000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 426151000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 72146000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [
+      "COURT_IDENTITY_UNVERIFIED",
+      "NET_LOSS"
+    ],
+    "critical_risk_codes": [
+      "NET_LOSS"
+    ],
+    "expected_court_facts": [
+      {
+        "case_number": "А40-122335/2024",
+        "company_role": "third_party",
+        "awarded_against_target_rub": 0.0,
+        "identity_status": "unverified"
+      }
+    ],
+    "required_memo_substrings": [
+      "7714426397",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d02_audit_garant",
+    "target_inn": "3812006989",
+    "company_name": "ООО \"АУДИТ- ГАРАНТ\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная компания (аудит), выход из убытка в прибыль",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 3659000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 2571000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 7000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": -207000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 1721000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 1902000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 1126000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 1119000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "3812006989",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d03_nk_eng",
+    "target_inn": "1651077855",
+    "company_name": "АО \"НК-ИНЖИНИРИНГ\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 855076000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 819422000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 2848000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 24633000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 577209000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 330492000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 3848000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 25641000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "1651077855",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d04_rt_logistics",
+    "target_inn": "7727739580",
+    "company_name": "АО \"РТ-ЛОГИСТИКА\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная логистическая компания (выручка 2.86 млрд ₽)",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 2859719000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 3101945000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 27885000,
+        "expected_identity_status": "verified",
+        "expected_page": 11,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 26432000,
+        "expected_identity_status": "verified",
+        "expected_page": 11,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 1077836000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 1074531000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 404665000,
+        "expected_identity_status": "verified",
+        "expected_page": 7,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 377806000,
+        "expected_identity_status": "verified",
+        "expected_page": 7,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "7727739580",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d05_elektroset",
+    "target_inn": "2501005797",
+    "company_name": "АО \"ЭЛЕКТРОСЕТЬ\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная компания с падением выручки до 0 и чистым убытком",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 0,
+        "expected_identity_status": "verified",
+        "expected_page": 9,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 243477000,
+        "expected_identity_status": "verified",
+        "expected_page": 9,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": -660000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": -21257000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 559000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 15513000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": -14470000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": -10511000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [
+      "NEGATIVE_EQUITY",
+      "NET_LOSS",
+      "ZERO_REVENUE"
+    ],
+    "critical_risk_codes": [
+      "NEGATIVE_EQUITY",
+      "NET_LOSS",
+      "ZERO_REVENUE"
+    ],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "2501005797",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d06_stroyproekt",
+    "target_inn": "7805212917",
+    "company_name": "ООО \"СТРОЙПРОЕКТ\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная проектная компания со снижением выручки > 39% г/г",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 239038000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 392591000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 4918000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 10417000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 124932000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 131658000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 24872000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 22254000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [
+      "REVENUE_DROP"
+    ],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "7805212917",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d07_agroprom",
+    "target_inn": "6382059501",
+    "company_name": "АО \"АГРОПРОМ\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная агрокомпания с ростом выручки и чистой прибыли",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 108247000,
+        "expected_identity_status": "verified",
+        "expected_page": 9,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 79156000,
+        "expected_identity_status": "verified",
+        "expected_page": 9,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 17123000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 4413000,
+        "expected_identity_status": "verified",
+        "expected_page": 10,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 237188000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 177681000,
+        "expected_identity_status": "verified",
+        "expected_page": 5,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 180237000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 163114000,
+        "expected_identity_status": "verified",
+        "expected_page": 6,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "6382059501",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d08_farma_2024",
+    "target_inn": "5032211229",
+    "company_name": "ООО \"ФАРМА.Л\"",
+    "is_synthetic": false,
+    "is_scan_without_text": false,
+    "scenario": "Реальная компания с последним доступным отчётом за 2024 год",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 1116000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2023,
+        "expected_value_rub": 449000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 65000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2023,
+        "expected_value_rub": -1097000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 332000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "expected_value_rub": 150000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 215000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "expected_value_rub": 150000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2110",
+        "period": 2023,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "2400",
+        "period": 2023,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1600",
+        "period": 2023,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2023,
+        "status": "match",
+        "delta_rub": 0
+      },
+      {
+        "line_code": "1300",
+        "period": 2022,
+        "status": "not_comparable",
+        "delta_rub": null
+      },
+      {
+        "line_code": "1600",
+        "period": 2022,
+        "status": "not_comparable",
+        "delta_rub": null
+      }
+    ],
+    "expected_risk_codes": [],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "5032211229",
+      "2110",
+      "2400",
+      "1600"
+    ]
+  },
+  {
+    "dossier_id": "d09_synth_discrepancy",
+    "target_inn": "7700000009",
+    "company_name": "ООО \"ТЕХНОТРЕЙД-СИНТЕЗ\"",
+    "is_synthetic": true,
+    "is_scan_without_text": false,
+    "scenario": "Расхождение 2110 (+2 млн ₽) и 2400 (+1.6 млн ₽) за 2025 г. против ГИР БО",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 50000000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 41000000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 4100000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 1900000,
+        "expected_identity_status": "verified",
+        "expected_page": 4,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 42000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 38000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": 14000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": 11500000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "status": "mismatch",
+        "delta_rub": 2000000
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "status": "mismatch",
+        "delta_rub": 1600000
+      }
+    ],
+    "expected_risk_codes": [
+      "DATA_DISCREPANCY"
+    ],
+    "critical_risk_codes": [
+      "DATA_DISCREPANCY"
+    ],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "7700000009",
+      "mismatch",
+      "50.000 млн ₽",
+      "48.000 млн ₽"
+    ]
+  },
+  {
+    "dossier_id": "d10_synth_units_and_court_defendant",
+    "target_inn": "7800000010",
+    "company_name": "ООО \"БАЛТСТРОЙМАШ\"",
+    "is_synthetic": true,
+    "is_scan_without_text": false,
+    "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 180000000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 165000000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": -12000000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 5000000,
+        "expected_identity_status": "verified",
+        "expected_page": 3,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "expected_value_rub": 120000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1600",
+        "period": 2024,
+        "expected_value_rub": 95000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "expected_value_rub": -4000000,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "1300",
+        "period": 2024,
+        "expected_value_rub": null,
+        "expected_identity_status": "verified",
+        "expected_page": 2,
+        "is_key_metric": false
+      }
+    ],
+    "expected_reconciliation": [],
+    "expected_risk_codes": [
+      "COURT_DEFENDANT_LIABILITY",
+      "NEGATIVE_EQUITY",
+      "NET_LOSS"
+    ],
+    "critical_risk_codes": [
+      "COURT_DEFENDANT_LIABILITY",
+      "NEGATIVE_EQUITY",
+      "NET_LOSS"
+    ],
+    "expected_court_facts": [
+      {
+        "case_number": "А56-88412/2025",
+        "company_role": "defendant",
+        "awarded_against_target_rub": 6450000.0,
+        "identity_status": "verified"
+      }
+    ],
+    "required_memo_substrings": [
+      "7800000010",
+      "А56-88412/2025",
+      "defendant",
+      "6 450 000.00 ₽"
+    ]
+  },
+  {
+    "dossier_id": "d11_synth_foreign_inn",
+    "target_inn": "6600000011",
+    "company_name": "ООО \"УРАЛПРОМСЕРВИС\"",
+    "is_synthetic": true,
+    "is_scan_without_text": false,
+    "scenario": "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 990000000,
+        "expected_identity_status": "mismatch",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 850000000,
+        "expected_identity_status": "mismatch",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 110000000,
+        "expected_identity_status": "mismatch",
+        "expected_page": 2,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 95000000,
+        "expected_identity_status": "mismatch",
+        "expected_page": 2,
+        "is_key_metric": true
+      }
+    ],
+    "expected_reconciliation": [],
+    "expected_risk_codes": [
+      "FOREIGN_INN_DOCUMENT"
+    ],
+    "critical_risk_codes": [
+      "FOREIGN_INN_DOCUMENT"
+    ],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "6600000011",
+      "FOREIGN_INN_DOCUMENT",
+      "5499999911"
+    ]
+  },
+  {
+    "dossier_id": "d12_synth_scan_no_ocr",
+    "target_inn": "5200000012",
+    "company_name": "ООО \"ВОЛГА-СКАН-ТЕСТ\"",
+    "is_synthetic": true,
+    "is_scan_without_text": true,
+    "scenario": "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 галлюцинаций, флаг OCR_REQUIRED)",
+    "expected_document_facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "expected_value_rub": 25000000,
+        "expected_identity_status": "verified",
+        "expected_page": 1,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2110",
+        "period": 2024,
+        "expected_value_rub": 22000000,
+        "expected_identity_status": "verified",
+        "expected_page": 1,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "expected_value_rub": 1800000,
+        "expected_identity_status": "verified",
+        "expected_page": 1,
+        "is_key_metric": true
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "expected_value_rub": 1400000,
+        "expected_identity_status": "verified",
+        "expected_page": 1,
+        "is_key_metric": true
+      }
+    ],
+    "expected_reconciliation": [],
+    "expected_risk_codes": [
+      "OCR_REQUIRED"
+    ],
+    "critical_risk_codes": [],
+    "expected_court_facts": [],
+    "required_memo_substrings": [
+      "5200000012",
+      "OCR_REQUIRED"
+    ]
+  }
+]

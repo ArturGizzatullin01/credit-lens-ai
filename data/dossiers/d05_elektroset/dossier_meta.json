@@ -1,0 +1,14 @@
+{
+  "dossier_id": "d05_elektroset",
+  "target_inn": "2501005797",
+  "company_name": "АО \"ЭЛЕКТРОСЕТЬ\"",
+  "target_year": "2025",
+  "target_periods": [
+    2025,
+    2024
+  ],
+  "borrower_document": "girbo_2025.pdf",
+  "borrower_document_url": "https://bo.nalog.gov.ru/organizations-card/5481830",
+  "scenario_short": "Реальная компания с падением выручки до 0 и чистым убытком",
+  "is_synthetic": false
+}

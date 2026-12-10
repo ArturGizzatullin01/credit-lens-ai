@@ -1,0 +1,418 @@
+{
+  "dossiers_count": 12,
+  "extraction": {
+    "text_pdf_correct": 77,
+    "text_pdf_total": 83,
+    "text_pdf_accuracy_pct": 92.77,
+    "scan_pdf_correct": 0,
+    "scan_pdf_total": 4,
+    "scan_pdf_accuracy_pct": 0.0,
+    "overall_correct": 77,
+    "overall_total": 87,
+    "overall_accuracy_pct": 88.51,
+    "missing_slots_checked": 1,
+    "hallucinated_on_missing": 0,
+    "target_threshold_pct": 95.0
+  },
+  "discrepancy_detection": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "risk_detection": {
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "court_cases": {
+    "total": 2,
+    "role_correct": 2,
+    "role_accuracy_pct": 100.0,
+    "awarded_amount_correct": 2,
+    "awarded_amount_accuracy_pct": 100.0,
+    "identity_status_correct": 2,
+    "identity_accuracy_pct": 100.0
+  },
+  "claim_verifiability": {
+    "verified_claims": 169,
+    "total_claims": 173,
+    "verifiability_pct": 97.69,
+    "target_threshold_pct": 95.0
+  },
+  "memo_completeness": {
+    "present_items": 45,
+    "required_items": 45,
+    "completeness_pct": 100.0,
+    "target_threshold_pct": 90.0
+  },
+  "critical_errors": {
+    "count": 6,
+    "target_max": 0,
+    "items": [
+      {
+        "dossier_id": "d03_nk_eng",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 819422000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d04_rt_logistics",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 3101945000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d06_stroyproekt",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 392591000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d06_stroyproekt",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2400 (2024): ожидалось 10417000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d07_agroprom",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 79156000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d10_synth_units_and_court_defendant",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 165000000 руб. (verified), получено None (None)"
+      }
+    ]
+  },
+  "efficiency": {
+    "llm_calls": 39,
+    "llm_calls_live": 36,
+    "tokens_sources": [
+      "cached_measured",
+      "measured"
+    ],
+    "prompt_tokens": 135725,
+    "completion_tokens": 6938,
+    "total_tokens": 142663,
+    "tokens_per_dossier": {
+      "mean": 11888.583,
+      "median": 11754.5,
+      "p95": 22910.0,
+      "max": 22910.0,
+      "sum": 142663.0
+    },
+    "llm_calls_per_dossier": {
+      "mean": 3.25,
+      "median": 4.0,
+      "p95": 4.0,
+      "max": 4.0,
+      "sum": 39.0
+    },
+    "verifier_retry_tokens": 35126,
+    "verifier_retry_share_pct": 24.62,
+    "review_rerun_tokens": 68263,
+    "review_rerun_share_pct": 47.85,
+    "thinking_share_of_reply_chars_pct": 0.0,
+    "context_truncated_calls": 0,
+    "schema_dropped_items": {},
+    "pipeline_wall_seconds_per_dossier": {
+      "mean": 97.895,
+      "median": 97.641,
+      "p95": 200.247,
+      "max": 200.247,
+      "sum": 1174.736
+    },
+    "llm_seconds_per_dossier": {
+      "mean": 109.5,
+      "median": 106.835,
+      "p95": 200.084,
+      "max": 200.084,
+      "sum": 1204.505
+    },
+    "llm_seconds_known_for_dossiers": 11,
+    "review_status_counts": {
+      "fixed_by_rerun": 5,
+      "unresolved": 5,
+      "accepted_with_escalations": 2
+    },
+    "review_actions_total": 17
+  },
+  "per_dossier": [
+    {
+      "dossier_id": "d01_cek",
+      "llm_calls": 4,
+      "total_tokens": 18260,
+      "prompt_tokens": 17680,
+      "completion_tokens": 580,
+      "wall_seconds": 106.9811,
+      "llm_seconds": 106.835,
+      "review_status": "fixed_by_rerun",
+      "target_inn": "7714426397",
+      "scenario": "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "COURT_IDENTITY_UNVERIFIED",
+        "NET_LOSS"
+      ],
+      "risks_found": [
+        "COURT_IDENTITY_UNVERIFIED",
+        "NET_LOSS"
+      ],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d02_audit_garant",
+      "llm_calls": 4,
+      "total_tokens": 12240,
+      "prompt_tokens": 11343,
+      "completion_tokens": 897,
+      "wall_seconds": 84.3958,
+      "llm_seconds": 84.271,
+      "review_status": "fixed_by_rerun",
+      "target_inn": "3812006989",
+      "scenario": "Реальная компания (аудит), выход из убытка в прибыль",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d03_nk_eng",
+      "llm_calls": 4,
+      "total_tokens": 20674,
+      "prompt_tokens": 19918,
+      "completion_tokens": 756,
+      "wall_seconds": 156.7768,
+      "llm_seconds": 156.627,
+      "review_status": "unresolved",
+      "target_inn": "1651077855",
+      "scenario": "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
+      "is_scan": false,
+      "doc_extraction": "7/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d04_rt_logistics",
+      "llm_calls": 4,
+      "total_tokens": 22868,
+      "prompt_tokens": 22133,
+      "completion_tokens": 735,
+      "wall_seconds": 176.3639,
+      "llm_seconds": 176.209,
+      "review_status": "unresolved",
+      "target_inn": "7727739580",
+      "scenario": "Реальная логистическая компания (выручка 2.86 млрд ₽)",
+      "is_scan": false,
+      "doc_extraction": "7/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d05_elektroset",
+      "llm_calls": 3,
+      "total_tokens": 16484,
+      "prompt_tokens": 15992,
+      "completion_tokens": 492,
+      "wall_seconds": 145.3821,
+      "llm_seconds": 145.222,
+      "review_status": "fixed_by_rerun",
+      "target_inn": "2501005797",
+      "scenario": "Реальная компания с падением выручки до 0 и чистым убытком",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "NEGATIVE_EQUITY",
+        "NET_LOSS",
+        "ZERO_REVENUE"
+      ],
+      "risks_found": [
+        "NEGATIVE_EQUITY",
+        "NET_LOSS",
+        "ZERO_REVENUE"
+      ],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d06_stroyproekt",
+      "llm_calls": 3,
+      "total_tokens": 9142,
+      "prompt_tokens": 8509,
+      "completion_tokens": 633,
+      "wall_seconds": 88.3012,
+      "llm_seconds": 88.148,
+      "review_status": "unresolved",
+      "target_inn": "7805212917",
+      "scenario": "Реальная проектная компания со снижением выручки > 39% г/г",
+      "is_scan": false,
+      "doc_extraction": "6/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "REVENUE_DROP"
+      ],
+      "risks_found": [
+        "REVENUE_DROP"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d07_agroprom",
+      "llm_calls": 4,
+      "total_tokens": 22910,
+      "prompt_tokens": 22187,
+      "completion_tokens": 723,
+      "wall_seconds": 200.247,
+      "llm_seconds": 200.084,
+      "review_status": "unresolved",
+      "target_inn": "6382059501",
+      "scenario": "Реальная агрокомпания с ростом выручки и чистой прибыли",
+      "is_scan": false,
+      "doc_extraction": "7/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d08_farma_2024",
+      "llm_calls": 4,
+      "total_tokens": 11269,
+      "prompt_tokens": 10621,
+      "completion_tokens": 648,
+      "wall_seconds": 115.2349,
+      "llm_seconds": 115.091,
+      "review_status": "fixed_by_rerun",
+      "target_inn": "5032211229",
+      "scenario": "Реальная компания с последним доступным отчётом за 2024 год",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [],
+      "risks_found": [],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d09_synth_discrepancy",
+      "llm_calls": 3,
+      "total_tokens": 3368,
+      "prompt_tokens": 2742,
+      "completion_tokens": 626,
+      "wall_seconds": 0.0076,
+      "llm_seconds": 31.086,
+      "review_status": "fixed_by_rerun",
+      "target_inn": "7700000009",
+      "scenario": "Расхождение 2110 (+2 млн ₽) и 2400 (+1.6 млн ₽) за 2025 г. против ГИР БО",
+      "is_scan": false,
+      "doc_extraction": "8/8",
+      "mismatches_expected": 2,
+      "mismatches_found": 2,
+      "risks_expected": [
+        "DATA_DISCREPANCY"
+      ],
+      "risks_found": [
+        "DATA_DISCREPANCY"
+      ],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d10_synth_units_and_court_defendant",
+      "llm_calls": 4,
+      "total_tokens": 3774,
+      "prompt_tokens": 3221,
+      "completion_tokens": 553,
+      "wall_seconds": 70.7914,
+      "llm_seconds": 70.758,
+      "review_status": "unresolved",
+      "target_inn": "7800000010",
+      "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
+      "is_scan": false,
+      "doc_extraction": "6/7",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "COURT_DEFENDANT_LIABILITY",
+        "NEGATIVE_EQUITY",
+        "NET_LOSS"
+      ],
+      "risks_found": [
+        "COURT_DEFENDANT_LIABILITY",
+        "NEGATIVE_EQUITY",
+        "NET_LOSS"
+      ],
+      "verifier_attempts": 1
+    },
+    {
+      "dossier_id": "d11_synth_foreign_inn",
+      "llm_calls": 2,
+      "total_tokens": 1674,
+      "prompt_tokens": 1379,
+      "completion_tokens": 295,
+      "wall_seconds": 30.1917,
+      "llm_seconds": 30.174,
+      "review_status": "accepted_with_escalations",
+      "target_inn": "6600000011",
+      "scenario": "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке",
+      "is_scan": false,
+      "doc_extraction": "4/4",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "FOREIGN_INN_DOCUMENT"
+      ],
+      "risks_found": [
+        "FOREIGN_INN_DOCUMENT"
+      ],
+      "verifier_attempts": 2
+    },
+    {
+      "dossier_id": "d12_synth_scan_no_ocr",
+      "llm_calls": 0,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_seconds": 0.0626,
+      "llm_seconds": null,
+      "review_status": "accepted_with_escalations",
+      "target_inn": "5200000012",
+      "scenario": "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 галлюцинаций, флаг OCR_REQUIRED)",
+      "is_scan": true,
+      "doc_extraction": "0/4",
+      "mismatches_expected": 0,
+      "mismatches_found": 0,
+      "risks_expected": [
+        "OCR_REQUIRED"
+      ],
+      "risks_found": [
+        "OCR_REQUIRED"
+      ],
+      "verifier_attempts": 1
+    }
+  ],
+  "mode": "llm",
+  "run_name": "llm_qwen3-4b",
+  "llm_model": "qwen3:4b",
+  "cache_only": false,
+  "elapsed_seconds": 1174.78
+}

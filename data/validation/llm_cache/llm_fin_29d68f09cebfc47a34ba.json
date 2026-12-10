@@ -1,0 +1,35 @@
+{
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "created_at": "2026-12-10T13:59:40.274590+00:00",
+  "parsed": {
+    "company_inn": "7800000010",
+    "unit": "млн руб.",
+    "facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "value": 180,
+        "page": 3
+      },
+      {
+        "line_code": "2400",
+        "period": 2024,
+        "value": 5,
+        "page": 3
+      }
+    ]
+  },
+  "raw_reply": "{\n  \"company_inn\": \"7800000010\",\n  \"unit\": \"млн руб.\",\n  \"facts\": [\n    {\n      \"line_code\": \"2110\",\n      \"period\": 2025,\n      \"value\": 180,\n      \"page\": 3\n    },\n    {\n      \"line_code\": \"2400\",\n      \"period\": 2024,\n      \"value\": 5,\n      \"page\": 3\n    }\n  ]\n}\n",
+  "usage": {
+    "prompt_tokens": 863,
+    "completion_tokens": 118,
+    "llm_seconds": 12.183,
+    "wall_seconds": 12.187,
+    "load_seconds": 0.096,
+    "thinking_chars": 0,
+    "context_limit": 8192,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}
