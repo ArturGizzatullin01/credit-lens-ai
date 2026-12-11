@@ -1,7 +1,7 @@
 """LLM-извлечение финансовых показателей и параметров судебных актов.
 
 Поддерживает:
-- Ollama /api/chat (по умолчанию http://10.0.0.8:11434, модель qwen3:30b-a3b);
+- Ollama /api/chat (по умолчанию http://127.0.0.1:11434, модель qwen3:30b-a3b);
 - OpenAI-совместимый /v1/chat/completions (vLLM, LM Studio, OpenRouter и т.п.) —
   `CREDITLENS_LLM_PROVIDER=openai`, ключ в `CREDITLENS_LLM_API_KEY`;
 - офлайн-кэш ответов LLM для воспроизведения проверяющим без GPU/ключа.
@@ -11,13 +11,16 @@
 """
 from __future__ import annotations
 
+import getpass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import socket
 import time
 from typing import Any
+import urllib.parse
 import urllib.request
 
 from creditlens.contracts import CourtFact, ExtractedFact, normalize_unit, strict_json, to_rubles
@@ -25,11 +28,66 @@ from creditlens.ingest import utc_now_iso
 from creditlens.preprocess import FORM_BY_CODE, METRIC_NAMES
 from creditlens.telemetry import LLMCall, RunTelemetry, estimate_tokens, split_thinking
 
-DEFAULT_OLLAMA_URL = os.environ.get("CREDITLENS_OLLAMA_URL", "http://10.0.0.8:11434")
+DEFAULT_OLLAMA_URL = os.environ.get("CREDITLENS_OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_LLM_MODEL = os.environ.get("CREDITLENS_LLM_MODEL", "qwen3:30b-a3b")
 DEFAULT_PROVIDER = os.environ.get("CREDITLENS_LLM_PROVIDER", "ollama")  # ollama | openai
-DEFAULT_NUM_CTX = int(os.environ.get("CREDITLENS_NUM_CTX", "8192"))
+DEFAULT_NUM_CTX = int(os.environ.get("CREDITLENS_NUM_CTX", "16384"))
 DEFAULT_TIMEOUT = int(os.environ.get("CREDITLENS_LLM_TIMEOUT", "120"))
+
+
+def _safe_trace_url(base_url: str) -> str:
+    """Возвращает scheme://host[:port]/path без учётных данных и query."""
+    parsed = urllib.parse.urlsplit(base_url)
+    host = parsed.hostname or ""
+    netloc = f"{host}:{parsed.port}" if parsed.port else host
+    return urllib.parse.urlunsplit((parsed.scheme, netloc, parsed.path.rstrip("/"), "", ""))
+
+
+def _append_usage_trace(
+    *,
+    call: LLMCall,
+    provider: str,
+    base_url: str,
+) -> None:
+    """Пишет append-only аудит-трейс живых обращений к LLM (кто, когда, куда, сколько токенов)."""
+    env_path = os.environ.get("CREDITLENS_LLM_TRACE_PATH")
+    if env_path is not None:
+        if not env_path.strip():
+            return
+        trace_path = Path(env_path).expanduser()
+    else:
+        if call.from_cache:
+            return
+        trace_path = Path("~/.cache/creditlens/llm_usage_trace.jsonl").expanduser()
+
+    record = {
+        "timestamp": utc_now_iso(),
+        "user": os.environ.get("CREDITLENS_USER") or getpass.getuser(),
+        "host": socket.gethostname(),
+        "provider": provider,
+        "base_url": _safe_trace_url(base_url),
+        "model": call.model,
+        "step": call.step,
+        "attempt": call.attempt,
+        "trigger": call.trigger,
+        "from_cache": call.from_cache,
+        "tokens_source": call.tokens_source,
+        "prompt_tokens": call.prompt_tokens,
+        "completion_tokens": call.completion_tokens,
+        "total_tokens": call.total_tokens,
+        "thinking_chars": call.thinking_chars,
+        "llm_seconds": call.llm_seconds,
+        "wall_seconds": call.wall_seconds,
+        "context_limit": call.context_limit,
+        "context_truncated": call.context_truncated,
+    }
+    try:
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
+        with trace_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        # Ошибка записи локального трейса не должна ломать основной пайплайн
+        pass
 
 # JSON-схемы ответа. Ollama (>=0.5) ограничивает генерацию схемой через поле `format`,
 # поэтому модель не может вернуть другие ключи (`code`/`year` вместо `line_code`/`period`).
@@ -305,6 +363,7 @@ def cached_llm_call(
         )
     if telemetry is not None:
         telemetry.record_llm(call)
+    _append_usage_trace(call=call, provider=provider, base_url=base_url)
     return parsed, raw_reply, call
 
 

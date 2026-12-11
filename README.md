@@ -20,8 +20,10 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 # Офлайн-прогон по сохранённым выгрузкам и кэшу ответов LLM (Qwen3-30B-A3B):
 python3 scripts/run_validation.py --modes deterministic llm hybrid --cache-only
 
-# Живой прогон на сервере Ollama (по умолчанию CREDITLENS_OLLAMA_URL=http://10.0.0.8:11434):
+# Живой прогон на локальном/удалённом сервере Ollama (по умолчанию CREDITLENS_OLLAMA_URL=http://127.0.0.1:11434, CREDITLENS_NUM_CTX=16384):
 python3 scripts/run_validation.py --modes llm hybrid
+
+# Аудит-трейс живых вызовов LLM пишется в ~/.cache/creditlens/llm_usage_trace.jsonl (или CREDITLENS_LLM_TRACE_PATH).
 
 # Живой прогон на локальной модели с отдельными папками результатов:
 ollama pull qwen3:4b
