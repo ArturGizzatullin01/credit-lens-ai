@@ -253,6 +253,11 @@ def call_ollama_json(
     return parsed, raw
 
 
+def _cache_path(directory: Path, kind: str, material: str) -> Path:
+    key = hashlib.sha256(material.encode("utf-8")).hexdigest()[:20]
+    return directory / f"llm_{kind}_{key}.json"
+
+
 def cached_llm_call(
     kind: str,
     cache_key_material: str,
@@ -275,8 +280,7 @@ def cached_llm_call(
     Ключ кэша зависит только от модели и текста промптов (как в ЧП2), поэтому
     сохранённые ответы остаются валидными.
     """
-    cache_key = hashlib.sha256(cache_key_material.encode("utf-8")).hexdigest()[:20]
-    cache_file = cache_dir / f"llm_{kind}_{cache_key}.json" if cache_dir else None
+    cache_file = _cache_path(cache_dir, kind, cache_key_material) if cache_dir else None
     prompt_chars = len(system_prompt) + len(user_prompt)
     t0 = time.perf_counter()
 
@@ -387,10 +391,11 @@ def extract_financial_facts_llm(
     if digest.get("is_scan_without_text"):
         return [], {"skipped": "scan_without_text_layer", "model": model}
 
-    pages_blob = []
-    for p in digest["relevant_pages"]:
-        pages_blob.append(f"=== СТРАНИЦА {p['page']} ===\n{p['text']}")
-    doc_text = "\n\n".join(pages_blob)
+    def page_text(ordinals: dict[int, int]) -> str:
+        return "\n\n".join(
+            f"=== СТРАНИЦА {ordinals.get(p['page'], p['page'])} ===\n{p['text']}"
+            for p in digest["relevant_pages"]
+        )
 
     system_prompt = (
         "Ты модуль структурированного извлечения фактов для кредитного конвейера CreditLens AI. "
@@ -414,7 +419,20 @@ def extract_financial_facts_llm(
     )
     if verifier_feedback:
         user_prompt += f"\nЗАМЕЧАНИЕ КОНТРОЛЁРА ПРЕДЫДУЩЕЙ ПОПЫТКИ (исправь ошибку):\n{verifier_feedback}\n"
-    user_prompt += f"\nТЕКСТ ДОКУМЕНТА:\n{doc_text}"
+    prefix = user_prompt + "\nТЕКСТ ДОКУМЕНТА:\n"
+    user_prompt = prefix + page_text({})
+    # В кэше ЧП2 номера листов TXT были порядковыми. Только для воспроизведения
+    # старого промпта сопоставляем номера по исходной выборке ДО фильтра страниц.
+    legacy_page_map: dict[int, int] = {}
+    numbers = digest.get("page_numbers") or []
+    if allow_cache_only and cache_dir and any(i != n for i, n in enumerate(numbers, 1)):
+        exact = _cache_path(cache_dir, "fin", f"{model}|{system_prompt}|{user_prompt}")
+        if not exact.exists():
+            ordinals = {n: i for i, n in enumerate(numbers, 1)}
+            legacy_prompt = prefix + page_text(ordinals)
+            if _cache_path(cache_dir, "fin", f"{model}|{system_prompt}|{legacy_prompt}").exists():
+                user_prompt = legacy_prompt
+                legacy_page_map = dict(enumerate(numbers, 1))
 
     parsed, _raw_reply, call = cached_llm_call(
         "fin",
@@ -485,12 +503,15 @@ def extract_financial_facts_llm(
         if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
             _drop("non_numeric_value")
             continue
+        page_num = legacy_page_map.get(page) if legacy_page_map and type(page) is int else page
+        if type(page_num) is not int or page_num not in valid_pages:
+            _drop("invalid_page")
+            continue
         if (code, period) in seen:
             _drop("duplicate")
             continue
         seen.add((code, period))
         val_int = int(round(float(val)))
-        page_num = page if isinstance(page, int) and page in valid_pages else 1
         facts.append(
             ExtractedFact(
                 fact_id=f"doc_{code}_{period}",
@@ -515,6 +536,7 @@ def extract_financial_facts_llm(
     meta = {
         "model": model,
         "used_cache": used_cache,
+        "legacy_page_map": legacy_page_map,
         "detected_company_inn": doc_inn,
         "identity_status": id_status,
         "unit": unit,
