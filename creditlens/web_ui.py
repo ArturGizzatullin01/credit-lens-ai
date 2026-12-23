@@ -17,6 +17,7 @@ import argparse
 import html
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import re
 from pathlib import Path
 import tempfile
 import urllib.parse
@@ -330,8 +331,10 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
           <form method="POST" action="/custom">
             <label for="inn">ИНН компании (10 цифр)</label>
             <input type="text" id="inn" name="inn" value="7714426397" pattern="[0-9]{{10}}" required>
+            <label for="year">Отчётный год</label>
+            <input id="year" type="text" name="year" inputmode="numeric" pattern="[1-9][0-9]{{3}}" placeholder="Последний в ГИР БО">
             <label for="text">Текст отчёта / выдержки БФО</label>
-            <textarea id="text" name="text" rows="7" placeholder="=== СТРАНИЦА 1 ===&#10;ИНН 7714426397&#10;Единица измерения: тыс. руб.&#10;=== СТРАНИЦА 6 ===&#10;Код За 2025 г. За 2024 г.&#10;Выручка 2110  337 759   365 255&#10;Чистая прибыль (убыток) 2400  (13 333)   15 911"></textarea>
+            <textarea required id="text" name="text" rows="7" placeholder="=== СТРАНИЦА 1 ===&#10;ИНН 7714426397&#10;Единица измерения: тыс. руб.&#10;=== СТРАНИЦА 6 ===&#10;Код За 2025 г. За 2024 г.&#10;Выручка 2110  337 759   365 255&#10;Чистая прибыль (убыток) 2400  (13 333)   15 911"></textarea>
             <button type="submit">Проверить фрагмент</button>
           </form>
         </div>
@@ -402,17 +405,13 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(min(length, 2_000_000)).decode("utf-8", errors="replace")
         form = urllib.parse.parse_qs(raw)
-        inn = (form.get("inn", ["7714426397"])[0]).strip()
+        inn = (form.get("inn", [""])[0]).strip()
         text = (form.get("text", [""])[0]).strip()
-        if not text:
-            text = (
-                "=== СТРАНИЦА 1 ===\n"
-                f"ИНН {inn}\nЕдиница измерения: тыс. руб.\n"
-                "=== СТРАНИЦА 6 ===\n"
-                "Наименование показателя   Код   За 2025 г.   За 2024 г.\n"
-                "Выручка   2110   50 000   42 000\n"
-                "Чистая прибыль (убыток)   2400   (1 250)   3 100\n"
-            )
+        year = form.get("year", [""])[0].strip()
+        if not text or not re.fullmatch(r"[0-9]{10}", inn) or (year and not re.fullmatch(r"[1-9][0-9]{3}", year)):
+            self._send_html(render_page(None, "deterministic", None,
+                "Введите ИНН из 10 цифр и текст отчёта. Если указан год, нужны четыре цифры."), 400)
+            return
         result = None
         err = None
         pages = []
@@ -432,11 +431,14 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                             (tdir / "girbo_card.json").write_bytes(card_p.read_bytes())
                             (tdir / "girbo_bfo.json").write_bytes(bfo_p.read_bytes())
                             break
+                if not year and not (tdir / "girbo_bfo.json").exists():
+                    raise ValueError("Для этого ИНН нет локальной отчётности. Укажите отчётный год.")
                 (tdir / "dossier_meta.json").write_text(
                     json.dumps(
                         {
                             "dossier_id": "custom_upload",
                             "is_synthetic": synthetic,
+                            "target_year": year or None,
                             "target_inn": inn,
                             "company_name": f"Пользовательская проверка ИНН {inn}",
                             "borrower_document": "borrower_custom.txt",

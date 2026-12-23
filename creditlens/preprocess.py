@@ -425,7 +425,9 @@ def parse_bfo_document_deterministic(
             if code not in target_codes or not current_years:
                 continue
             nums = _parse_table_numbers(m_row.group(3))
-            if not nums:
+            # Не разбивать группы тысяч в плоском OCR-тексте на лишние годы.
+            compact = not re.search(r"\s{2,}|\t", m_row.group(3).strip())
+            if not nums or (compact and len(nums) > len(current_years)):
                 continue
             for yr, val in zip(current_years, nums):
                 if target_periods is not None and yr not in target_periods:

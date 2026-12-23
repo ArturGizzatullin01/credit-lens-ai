@@ -34,11 +34,12 @@ VAL_DIR = REPO_ROOT / "data" / "validation"
 def _make_minimal_scan_pdf(path: Path) -> None:
     """Создаёт валидный одностраничный PDF без текстового слоя (имитация растрового скана)."""
     # Минимальный валидный PDF 1.4 с пустым графическим потоком (прямоугольник-заглушка растра), без операторов BT/ET
+    stream = b"0.92 0.92 0.92 rg 40 40 515 762 re f\n"
     objects = [
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
         b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
         b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>\nendobj\n",
-        b"4 0 obj\n<< /Length 44 >>\nstream\n0.92 0.92 0.92 rg 40 40 515 762 re f\nendstream\nendobj\n",
+        b"4 0 obj\n<< /Length %d >>\nstream\n%sendstream\nendobj\n" % (len(stream), stream),
     ]
     buf = bytearray(b"%PDF-1.4\n")
     offsets = [0]

@@ -23,7 +23,6 @@ from creditlens.pipeline import run_dossier_pipeline  # noqa: E402
 DOSSIERS_DIR = REPO_ROOT / "data" / "dossiers"
 VAL_DIR = REPO_ROOT / "data" / "validation"
 CACHE_DIR = VAL_DIR / "llm_cache"
-RUNS_DIR = VAL_DIR / "runs"
 
 
 def run_benchmark(
@@ -36,18 +35,26 @@ def run_benchmark(
     suffix: str = "",
     max_review_rounds: int = 2,
     only: list[str] | None = None,
+    fresh: bool = False,
+    output_dir: Path = VAL_DIR,
 ) -> None:
     gt = strict_json((VAL_DIR / "ground_truth.json").read_text(encoding="utf-8"))
     if only:
         gt = [item for item in gt if item["dossier_id"] in only]
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    if fresh and cache_only:
+        raise ValueError("Выберите либо свежий инференс, либо воспроизведение кэша")
+    if not gt:
+        raise ValueError("В выборке нет запрошенных досье")
+    if not set(modes) <= {"deterministic", "llm", "hybrid"}:
+        raise ValueError("Неизвестный режим")
+    if any(ch in suffix for ch in "/\\"):
+        raise ValueError("Суффикс не должен содержать путь")
 
     for mode in modes:
         run_name = f"{mode}{suffix}"
         t0 = time.monotonic()
         preds: dict[str, dict] = {}
-        mode_dir = RUNS_DIR / run_name
+        mode_dir = output_dir / "runs" / run_name
         mode_dir.mkdir(parents=True, exist_ok=True)
 
         for item in gt:
@@ -55,7 +62,7 @@ def run_benchmark(
             res = run_dossier_pipeline(
                 DOSSIERS_DIR / did,
                 mode=mode,
-                cache_dir=CACHE_DIR,
+                cache_dir=None if fresh else CACHE_DIR,
                 allow_cache_only=cache_only,
                 llm_model=model,
                 ollama_url=llm_url,
@@ -79,7 +86,10 @@ def run_benchmark(
         report["llm_model"] = model if mode != "deterministic" else None
         report["cache_only"] = cache_only
         report["elapsed_seconds"] = elapsed
-        out_path = VAL_DIR / f"metrics_report_{run_name}.json"
+        report["fresh"] = fresh
+        report["thinking_chars"] = sum(d["telemetry"]["thinking_chars"] for d in preds.values())
+        report["context_truncated_calls"] = sum(d["telemetry"]["context_truncated_calls"] for d in preds.values())
+        out_path = output_dir / f"metrics_report_{run_name}.json"
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         ext = report["extraction"]
         disc = report["discrepancy_detection"]
@@ -108,7 +118,10 @@ def run_benchmark(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--modes", nargs="+", default=["deterministic", "llm", "hybrid"])
-    parser.add_argument("--cache-only", action="store_true", help="Только сохранённые ответы LLM, без сети")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--fresh", action="store_true", help="Не читать и не записывать кэш LLM")
+    parser.add_argument("--output-dir", type=Path, default=VAL_DIR, help="Каталог результатов прогона")
+    group.add_argument("--cache-only", action="store_true", help="Только сохранённые ответы LLM, без сети")
     parser.add_argument("--model", default=DEFAULT_LLM_MODEL)
     parser.add_argument("--llm-url", default=DEFAULT_OLLAMA_URL)
     parser.add_argument("--provider", choices=("ollama", "openai"), default=DEFAULT_PROVIDER)
@@ -125,6 +138,8 @@ def main() -> int:
         suffix=args.suffix,
         max_review_rounds=args.max_review_rounds,
         only=args.only,
+        fresh=args.fresh,
+        output_dir=args.output_dir,
     )
     return 0
 
