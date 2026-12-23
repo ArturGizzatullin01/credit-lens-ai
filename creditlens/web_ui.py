@@ -295,7 +295,8 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>CreditLens AI — Прототип рабочего пайплайна (Чекпоинт 2)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CreditLens AI — Сверка отчётности</title>
   <style>{CSS}</style>
 </head>
 <body>

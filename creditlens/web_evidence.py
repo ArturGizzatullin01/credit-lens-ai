@@ -6,7 +6,7 @@ from typing import Any
 def _amount(value: int | None, signed: bool = False) -> str:
     if value is None:
         return "—"
-    return format(value, "+," if signed else ",").replace(",", " ")
+    return format(value, "+," if signed and value else ",").replace(",", " ")
 
 
 def render_history(history: dict[str, Any] | None) -> str:
