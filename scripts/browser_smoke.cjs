@@ -58,6 +58,17 @@ async function smoke(engine) {
     await page.locator("#text").fill(text.replace("СТРАНИЦА 4", "СТРАНИЦА 17"));
     await submit("Проверить фрагмент");
     assert.equal(await page.locator('#reconciliation a[href="#page=17"]').count(), 4);
+    await page.locator("#inn").fill("7714426397");
+    await page.locator("#year").fill("2024");
+    await page.locator("#text").fill(text.replaceAll("7700000009", "7714426397")
+      .replaceAll("2024", "2023").replaceAll("2025", "2024"));
+    await submit("Проверить фрагмент");
+    assert((await history.innerText()).includes("2023 и 2024"));
+    assert.equal(await page.locator('#reconciliation a[href="#page=4"]').count(), 4);
+    await page.locator("#text").fill("   ");
+    await Promise.all([page.waitForEvent("load"), page.getByText("Проверить фрагмент").click()]);
+    assert.equal(await history.count(), 0);
+    assert((await page.locator("body").innerText()).includes("Введите ИНН"));
     assert.deepEqual(errors, []);
     console.log(engine.name(), "mobile custom PASS");
   } finally { await browser.close(); }
