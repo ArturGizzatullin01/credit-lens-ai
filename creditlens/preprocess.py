@@ -365,6 +365,7 @@ def parse_bfo_document_deterministic(
     digest: dict[str, Any],
     expected_inn: str,
     target_codes: tuple[str, ...] = ("2110", "2400", "1600", "1300"),
+    target_periods: list[int] | None = None,
 ) -> list[ExtractedFact]:
     """Детерминированно разбирает формы 0710001 (Баланс) и 0710002 (ОФР) по страничному дайджесту."""
     if digest.get("is_scan_without_text"):
@@ -404,7 +405,7 @@ def parse_bfo_document_deterministic(
                 window = " ".join(extra_lines)
                 years_found = [
                     int(y)
-                    for y in re.findall(r"(?:За|декабря)?\s*(20\d{2})\s*(?:г\.|года|год)\b", window, flags=re.I)
+                    for y in re.findall(r"(?:За|декабря)?\s*(20\d{2})\s*(?:г\.(?!\w)|года?\b)", window, flags=re.I)
                 ]
                 if not years_found and "декабря" in window.lower():
                     years_found = [int(y) for y in re.findall(r"\b(20\d{2})\b", window)]
@@ -426,6 +427,8 @@ def parse_bfo_document_deterministic(
             if not nums:
                 continue
             for yr, val in zip(current_years, nums):
+                if target_periods is not None and yr not in target_periods:
+                    continue
                 if (code, yr) in seen_keys:
                     continue
                 seen_keys.add((code, yr))

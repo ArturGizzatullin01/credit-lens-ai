@@ -90,3 +90,14 @@ class PageEvidenceTest(unittest.TestCase):
         self.assertEqual(meta["dropped_items"], {"invalid_page": 3})
         self.assertEqual(len(facts), 1)
         self.assertTrue(facts[0].source_url.endswith("#page=4"))
+
+    def test_short_year_headers_preserve_foreign_inn_and_filter_years(self) -> None:
+        res = run_dossier_pipeline(D11, mode="deterministic")
+        self.assertEqual(len(res["document_facts"]), 4)
+        self.assertEqual({f["identity_status"] for f in res["document_facts"]}, {"mismatch"})
+        self.assertIn("FOREIGN_INN_DOCUMENT", [r["code"] for r in res["risks"]])
+        digest = build_document_digest(D11 / "borrower_wrong_company.txt")
+        prior = parse_bfo_document_deterministic(digest, res["target_inn"], target_periods=[2024])
+        self.assertEqual({(f.line_code, f.period, f.value) for f in prior}, {
+            ("2110", 2024, 850000), ("2400", 2024, 95000),
+        })
