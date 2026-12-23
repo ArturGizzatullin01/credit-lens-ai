@@ -23,6 +23,8 @@ import urllib.parse
 
 from creditlens.contracts import strict_json
 from creditlens.pipeline import run_dossier_pipeline
+from creditlens.preprocess import build_document_digest
+from creditlens.web_evidence import render_history, render_pages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOSSIERS_DIR = REPO_ROOT / "data" / "dossiers"
@@ -42,7 +44,7 @@ header { background: var(--navy); color: #fff; padding: 14px 28px; display: flex
 header h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
 header .sub { font-size: 13px; color: #a9cce3; }
 main { max-width: 1220px; margin: 22px auto; padding: 0 20px 40px; }
-.grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+.grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
 .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
 label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--navy); }
@@ -67,6 +69,14 @@ pre.memo { background: #f8fafc; border: 1px solid var(--border); border-radius: 
 .kpi .val { font-size: 20px; font-weight: 700; color: var(--navy); }
 .kpi .lbl { font-size: 12px; color: var(--muted); }
 a { color: var(--teal); text-decoration: none; }
+.grid > div { min-width: 0; }
+.card { overflow-x: auto; overflow-wrap: anywhere; }
+.history { font-size: 13px; }
+.history p:last-child { color: var(--muted); margin-bottom: 0; }
+.original { display: none; }
+.original:target { display: block; }
+.original pre.memo { white-space: pre; overflow: auto; }
+@media (max-width: 940px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 a:hover { text-decoration: underline; }
 """
 
@@ -115,7 +125,7 @@ def _render_metrics_banner() -> str:
     eff_src = html.escape(", ".join(eff.get("tokens_sources") or []) or "нет данных")
     return f"""
     <div class="card">
-      <h2>Сводка валидационного набора ({m['dossiers_count']} досье, режим LLM + Verifier Loop)</h2>
+      <h2>Архив ЧП2 · Сводка валидационного набора ({m['dossiers_count']} досье, режим LLM + Verifier Loop)</h2>
       <div class="kpi-row">
         <div class="kpi"><div class="val">{ext['text_pdf_accuracy_pct']}% ({ext['text_pdf_correct']}/{ext['text_pdf_total']})</div><div class="lbl">Извлечение (текстовые PDF), скан без OCR: {ext['scan_pdf_correct']}/{ext['scan_pdf_total']}</div></div>
         <div class="kpi"><div class="val">R {disc['recall_pct']}% · P {disc['precision_pct']}%</div><div class="lbl">Расхождения с ГИР БО (TP={disc['tp']}, FP={disc['fp']}, FN={disc['fn']})</div></div>
@@ -127,7 +137,7 @@ def _render_metrics_banner() -> str:
     """
 
 
-def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None) -> str:
+def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None, *, pages: list[dict] | None = None) -> str:
     dossiers = _list_dossiers()
     opts = []
     for did, lbl in dossiers:
@@ -162,13 +172,21 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             det = st.get("artifact_path") or st.get("last_error") or "—"
             st_rows.append(f"<tr><td>{html.escape(st['source'])}</td><td>{_badge(st['state'])}</td><td>{html.escape(det)}</td></tr>")
 
+        page_ids = {f"page={p['page']}" for p in pages or []}
         rec_rows = []
         for r in result.get("reconciliation") or []:
             d_str = f"{r['delta_rub']/1_000_000:+,.3f} млн ₽".replace(",", " ") if r.get("delta_rub") is not None else (r.get("reason") or "—")
             links = []
             if r.get("document_ref"):
-                links.append(f'<a href="{html.escape(r["document_ref"])}" target="_blank">док</a>')
-            if r.get("registry_ref"):
+                ref = r["document_ref"]
+                anchor = urllib.parse.urlsplit(ref).fragment
+                if anchor in page_ids:
+                    links.append(f'<a href="#{anchor}">стр. {anchor[5:]}</a>')
+                elif ref.startswith("https://"):
+                    links.append(f'<a href="{html.escape(ref)}" target="_blank" rel="noopener">док</a>')
+            if (r.get("registry_ref") or "").startswith("local://"):
+                links.append("Локальная выгрузка")
+            elif r.get("registry_ref"):
                 links.append(f'<a href="{html.escape(r["registry_ref"])}" target="_blank">ГИР БО</a>')
             rec_rows.append(
                 f"<tr><td>{html.escape(r['metric'])} (<code>{html.escape(r['line_code'])}</code>)</td>"
@@ -254,7 +272,9 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
           <h2 style="margin-top:16px;">Цикл верификатора</h2>
           <table><tr><th>Попытка</th><th>Экстрактор</th><th>Вердикт</th><th>Проверка ссылок и ИНН</th></tr>{''.join(trace_rows)}</table>
         </div>
-        <div class="card">
+        {render_history(result.get("girbo_history"))}
+        {render_pages(pages or [])}
+        <div class="card" id="reconciliation">
           <h2>3. Сверка показателей документа с ГИР БО ФНС</h2>
           <table>
             <tr><th>Показатель</th><th class="num">Год</th><th class="num">Документ</th><th class="num">ГИР БО</th><th class="num">Дельта</th><th>Статус</th><th>Ссылки</th></tr>
@@ -281,7 +301,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
 <body>
   <header>
     <div>
-      <h1>CreditLens AI · Рабочее место кредитного аналитика (MVP Чекпоинт 2)</h1>
+      <h1>CreditLens AI · Рабочее место кредитного аналитика</h1>
       <div class="sub">Фиксированный пайплайн + Verifier Loop + финальный контролёр · Проверяемые ссылки на ЕГРЮЛ и ГИР БО · Решение остаётся за человеком</div>
     </div>
     <div class="sub">ИТМО · Команда CreditLens</div>
@@ -295,7 +315,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
           <form method="GET" action="/">
             <label for="dossier">Выберите досье (12 кейсов)</label>
             <select id="dossier" name="dossier">{''.join(opts)}</select>
-            <label for="mode">Режим извлечения</label>
+            <label for="mode">Режим извлечения · офлайн</label>
             <select id="mode" name="mode">
               <option value="llm" {mode_llm}>LLM (Qwen3-30B) + Verifier Loop</option>
               <option value="hybrid" {mode_hyb}>Hybrid (LLM + Verifier + Fallback)</option>
@@ -357,16 +377,22 @@ class CreditLensHandler(BaseHTTPRequestHandler):
 
         result = None
         err = None
-        if selected and (DOSSIERS_DIR / selected).is_dir():
+        pages = []
+        if selected in dict(dossiers):
             try:
                 result = run_dossier_pipeline(
                     DOSSIERS_DIR / selected,
                     mode=mode,
                     cache_dir=CACHE_DIR,
+                    allow_cache_only=True,
                 )
+                directory = DOSSIERS_DIR / selected
+                meta = strict_json((directory / "dossier_meta.json").read_text(encoding="utf-8"))
+                if meta.get("borrower_document"):
+                    pages = build_document_digest(directory / meta["borrower_document"])["relevant_pages"]
             except Exception as exc:
                 err = str(exc)
-        self._send_html(render_page(selected, mode, result, err))
+        self._send_html(render_page(selected, mode, result, err, pages=pages))
 
     def do_POST(self) -> None:
         if self.path != "/custom":
@@ -388,17 +414,20 @@ class CreditLensHandler(BaseHTTPRequestHandler):
             )
         result = None
         err = None
+        pages = []
         try:
             with tempfile.TemporaryDirectory(prefix="creditlens_ui_") as tmp:
                 tdir = Path(tmp)
                 (tdir / "borrower_custom.txt").write_text(text, encoding="utf-8")
                 # Если в нашем наборе есть реестр ГИР БО для этого ИНН — подтянем для сверки
+                synthetic = False
                 for d in DOSSIERS_DIR.iterdir():
                     card_p = d / "girbo_card.json"
                     bfo_p = d / "girbo_bfo.json"
                     if card_p.exists() and bfo_p.exists():
                         cdata = strict_json(card_p.read_text(encoding="utf-8"))
                         if cdata.get("inn") == inn:
+                            synthetic = strict_json((d / "dossier_meta.json").read_text(encoding="utf-8")).get("is_synthetic", False)
                             (tdir / "girbo_card.json").write_bytes(card_p.read_bytes())
                             (tdir / "girbo_bfo.json").write_bytes(bfo_p.read_bytes())
                             break
@@ -406,19 +435,20 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                     json.dumps(
                         {
                             "dossier_id": "custom_upload",
+                            "is_synthetic": synthetic,
                             "target_inn": inn,
                             "company_name": f"Пользовательская проверка ИНН {inn}",
                             "borrower_document": "borrower_custom.txt",
-                            "target_year": "2025",
                         },
                         ensure_ascii=False,
                     ),
                     encoding="utf-8",
                 )
+                pages = build_document_digest(tdir / "borrower_custom.txt")["relevant_pages"]
                 result = run_dossier_pipeline(tdir, mode="deterministic", cache_dir=CACHE_DIR)
         except Exception as exc:
             err = str(exc)
-        self._send_html(render_page(None, "deterministic", result, err))
+        self._send_html(render_page(None, "deterministic", result, err, pages=pages))
 
 
 def main() -> int:

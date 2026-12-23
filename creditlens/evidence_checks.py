@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +10,7 @@ from creditlens.contracts import SourceError, strict_json
 from creditlens.ingest import select_girbo_report
 
 
-def registry_evidence(directory: Path, inn: str) -> set[tuple[Any, ...]]:
+def registry_evidence(directory: Path, inn: str, years: set[str]) -> set[tuple[Any, ...]]:
     """Независимо от расчёта дельт восстановить допустимые ссылки и суммы из JSON."""
     path = directory / "girbo_bfo.json"
     if not path.exists():
@@ -20,8 +21,7 @@ def registry_evidence(directory: Path, inn: str) -> set[tuple[Any, ...]]:
     card = strict_json((directory / "girbo_card.json").read_text(encoding="utf-8"))
     synthetic = strict_json((directory / "dossier_meta.json").read_text(encoding="utf-8")).get("is_synthetic")
     evidence = set()
-    for row in data:
-        period = row["period"]
+    for period in years:
         try:
             _, corr, _ = select_girbo_report(card, data, inn, period)
         except SourceError:
@@ -34,8 +34,14 @@ def registry_evidence(directory: Path, inn: str) -> set[tuple[Any, ...]]:
             for column, year in (("current", int(period)), ("previous", int(period) - 1)):
                 value = form.get(column + code)
                 if value is not None:
+                    try:
+                        amount = Decimal(str(value))
+                        if not amount.is_finite() or amount.adjusted() > 30 or amount != amount.to_integral_value():
+                            continue
+                    except InvalidOperation:
+                        continue
                     locator = f"period={period}, correctionVersion={corr.get('correctionVersion')}, {column}{code}"
-                    evidence.add((inn, code, year, int(value) * 1000, sha, url, f"{path.name}:bfo_id={ident}", locator))
+                    evidence.add((inn, code, year, int(amount) * 1000, sha, url, f"{path.name}:bfo_id={ident}", locator))
     return evidence
 
 
@@ -48,4 +54,10 @@ def registry_counts(directory: Path, inn: str, prediction: dict[str, Any]) -> tu
     }
     if not claims:
         return 0, 0
-    return len(claims), len(claims & registry_evidence(directory, inn))
+    try:
+        meta = strict_json((directory / "dossier_meta.json").read_text(encoding="utf-8"))
+        year = int(meta["target_year"])
+        sources = registry_evidence(directory, inn, {str(year), str(year - 1)})
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return len(claims), 0
+    return len(claims), len(claims & sources)
