@@ -257,6 +257,37 @@ def _parse_table_numbers(tail: str) -> list[int | None]:
     return parsed
 
 
+_TEXT_PAGE = re.compile(
+    r"^[ \t]*(?:===[ \t]*СТРАНИЦА[ \t]+([+-]?\d+)[ \t]*===|page[ \t]*=[ \t]*([+-]?\d+))[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
+def _numbered_text_pages(raw: str) -> list[tuple[int, str]]:
+    """Сохраняет номера листов в выборке, включая пропуски и неполный первый лист."""
+    markers = list(_TEXT_PAGE.finditer(raw))
+    if not markers:
+        return [(1, raw)]
+    pages: list[tuple[int, str]] = []
+    seen: set[int] = set()
+    for idx, marker in enumerate(markers):
+        number = int(marker.group(1) or marker.group(2))
+        if number <= 0 or number in seen:
+            raise ValueError(f"Исправьте номер страницы {number}. Нужны уникальные положительные номера.")
+        seen.add(number)
+        end = markers[idx + 1].start() if idx + 1 < len(markers) else len(raw)
+        pages.append((number, raw[marker.end():end]))
+    # Вставка из UI может начинаться с ИНН и единиц до первого маркера.
+    prefix = raw[:markers[0].start()]
+    if prefix.strip():
+        if 1 in seen:
+            first = next(i for i, (n, _) in enumerate(pages) if n == 1)
+            pages[first] = (1, prefix + pages[first][1])
+        else:
+            pages.insert(0, (1, prefix))
+    return pages
+
+
 def build_document_digest(
     doc_path: Path,
     source_url: str | None = None,
@@ -266,18 +297,13 @@ def build_document_digest(
     """
     sha = hashlib.sha256(doc_path.read_bytes()).hexdigest()
     if doc_path.suffix.lower() == ".pdf":
-        pages = extract_pdf_pages(doc_path, max_pages=15)
+        numbered = list(enumerate(extract_pdf_pages(doc_path, max_pages=15), start=1))
+        pages = [text for _, text in numbered]
         is_scan = len("".join(pages).strip()) < 80
     else:
-        raw = doc_path.read_text(encoding="utf-8")
-        # Если текстовый документ содержит маркеры === СТРАНИЦА N === или page=N
-        if "=== СТРАНИЦА " in raw:
-            parts = re.split(r"===\s*СТРАНИЦА\s+(\d+)\s*===", raw)
-            pages = []
-            for idx in range(1, len(parts), 2):
-                pages.append(parts[idx + 1])
-        else:
-            pages = [raw]
+        raw = doc_path.read_text(encoding="utf-8-sig")
+        numbered = _numbered_text_pages(raw)
+        pages = [text for _, text in numbered]
         is_scan = len(raw.strip()) < 40
 
     company_inn, all_inns = extract_company_inn_from_pages(pages)
@@ -290,10 +316,10 @@ def build_document_digest(
 
     url = source_url or f"local://{doc_path.name}"
     relevant_pages: list[dict[str, Any]] = []
-    for idx, ptext in enumerate(pages, start=1):
+    for idx, (number, ptext) in enumerate(numbered, start=1):
         has_codes = bool(re.search(r"\b(?:1100|1200|1300|1400|1500|1600|2110|2120|2200|2300|2400)\b", ptext))
         if idx == 1 or has_codes:
-            relevant_pages.append({"page": idx, "text": ptext})
+            relevant_pages.append({"page": number, "text": ptext})
 
     return {
         "file_name": doc_path.name,
@@ -304,6 +330,7 @@ def build_document_digest(
         "all_detected_inns": all_inns,
         "detected_unit": unit,
         "page_count": len(pages),
+        "page_numbers": [number for number, _ in numbered],
         "relevant_pages": relevant_pages,
     }
 
