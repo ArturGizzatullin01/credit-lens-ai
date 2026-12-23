@@ -106,6 +106,16 @@ class GirboHistoryTest(unittest.TestCase):
         self.bfo.append(copy.deepcopy(self.previous))
         self.assertEqual(self.offline()["girbo_history"]["reports"][1]["error_code"], "ambiguous_period")
 
+    def test_malformed_period_and_metadata_have_clear_diagnostics(self) -> None:
+        self.bfo.append({})
+        self.assertEqual(len(self.offline()["girbo_history"]["annual_facts"]), 8)
+        self.bfo.remove(self.previous)
+        self.assertEqual(self.offline()["girbo_history"]["reports"][1]["error_code"], "unexpected_shape")
+        for field, value in (("target_year", "yyy"), ("target_year", 0), ("target_periods", ["2025"])):
+            self.write_json("dossier_meta", {"target_inn": self.inn, field: value})
+            with self.assertRaisesRegex(ValueError, field):
+                self.offline()
+
     def test_exact_published_version_selected_and_ambiguous_rejected(self) -> None:
         duplicate = copy.deepcopy(self.previous["typeCorrections"][0])
         duplicate["correction"].update(id=7, correctionVersion=2)

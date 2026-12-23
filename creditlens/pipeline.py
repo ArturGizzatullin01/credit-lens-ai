@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
@@ -157,7 +158,15 @@ def run_dossier_pipeline(
         meta_path = dossier_dir / "dossier_meta.json"
         meta = strict_json(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
         target_inn = meta.get("target_inn") or online_inn
-        target_year = str(meta["target_year"]) if meta.get("target_year") else None
+        raw_year = meta.get("target_year")
+        target_year = None if raw_year in (None, "") else str(raw_year)
+        if target_year is not None and not re.fullmatch(r"[1-9][0-9]{3}", target_year):
+            raise ValueError("Укажите четырёхзначный отчётный год в target_year")
+        periods = meta.get("target_periods")
+        if periods:
+            if not isinstance(periods, list) or not all(type(y) is int and 1000 <= y <= 9999 for y in periods):
+                raise ValueError("Укажите список четырёхзначных годов в target_periods")
+            target_year = target_year or str(max(periods))
         if online_inn:
             if target_inn != online_inn:
                 raise ValueError("ИНН в досье не совпадает с запрошенным ИНН")
@@ -170,7 +179,7 @@ def run_dossier_pipeline(
         if not target_inn:
             raise ValueError(f"Не удалось определить целевой ИНН досье в {dossier_dir}")
         target_year = target_year or "2025"
-        target_periods = meta.get("target_periods") or [int(target_year), int(target_year) - 1]
+        target_periods = periods or [int(target_year), int(target_year) - 1]
 
     # Шаг 2. Регистрационный профиль ЕГРЮЛ и два годовых отчёта ГИР БО
     with tel.stage("registry_parse"):

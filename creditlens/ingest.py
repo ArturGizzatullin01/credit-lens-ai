@@ -89,8 +89,10 @@ def select_girbo_report(
     if not re.fullmatch(r"[1-9][0-9]{3}", target_year):
         raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
 
-    annuals = [row for row in rows if row["period"] == target_year]
+    annuals = [row for row in rows if row.get("period") == target_year]
     if not annuals:
+        if any(not isinstance(row.get("period"), str) for row in rows):
+            raise SourceError("needs_review", "unexpected_shape", "Невозможно определить год одной из форм")
         raise SourceError("not_found", "missing_period", f"Отчёт за {target_year} год не найден")
     if len(annuals) != 1:
         raise SourceError("needs_review", "ambiguous_period", f"Несколько отчётов за {target_year} год")
