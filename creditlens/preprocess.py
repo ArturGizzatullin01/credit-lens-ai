@@ -61,8 +61,9 @@ def extract_pdf_pages(pdf_path: Path, max_pages: int = 20) -> list[str]:
         timeout=30,
     )
     raw_text = result.stdout.decode("utf-8", errors="replace")
-    pages = [p for p in raw_text.split("\f") if p.strip()]
-    return pages
+    # Poppler завершает каждый лист знаком FF. Пустой лист внутри PDF тоже
+    # занимает физический номер, а после последнего FF нового листа нет.
+    return raw_text.removesuffix("\f").split("\f") if raw_text else []
 
 
 def parse_egrul_pdf(
@@ -74,7 +75,7 @@ def parse_egrul_pdf(
     sha = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     pages = extract_pdf_pages(pdf_path, max_pages=10)
     full_text = "\n\f\n".join(pages)
-    page1 = pages[0] if pages else ""
+    page1 = next((p for p in pages if p.strip()), "")
 
     # На стр. 1 ОГРН и ИНН в шапке ФНС печатает через пробелы: "ИНН 7 7 1 4 4 2 6 3 9 7"
     spaced_inn = re.search(r"ИНН\s+((?:\d\s*){10})(?!\s*\d)", page1)
@@ -332,7 +333,7 @@ def build_document_digest(
         pages = [text for _, text in numbered]
         is_scan = len(raw.strip()) < 40
 
-    company_inn, all_inns = extract_company_inn_from_pages(pages)
+    company_inn, all_inns = extract_company_inn_from_pages([p for p in pages if p.strip()])
     # Ищем единицу измерения по документу
     full_text = "\n".join(pages)
     unit = "тыс. руб."
@@ -342,9 +343,9 @@ def build_document_digest(
 
     url = source_url or f"local://{doc_path.name}"
     relevant_pages: list[dict[str, Any]] = []
-    for idx, (number, ptext) in enumerate(numbered, start=1):
+    for number, ptext in numbered:
         has_codes = bool(re.search(r"\b(?:1100|1200|1300|1400|1500|1600|2110|2120|2200|2300|2400)\b", ptext))
-        if idx == 1 or has_codes:
+        if (not relevant_pages and ptext.strip()) or has_codes:
             relevant_pages.append({"page": number, "text": ptext})
 
     return {

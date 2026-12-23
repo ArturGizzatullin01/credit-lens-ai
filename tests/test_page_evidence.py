@@ -101,3 +101,16 @@ class PageEvidenceTest(unittest.TestCase):
         self.assertEqual({(f.line_code, f.period, f.value) for f in prior}, {
             ("2110", 2024, 850000), ("2400", 2024, 95000),
         })
+
+    def test_blank_pdf_pages_keep_their_physical_numbers(self) -> None:
+        text = "\fИНН 7700000009\f\fКод За 2025 г.  За 2024 г.\nВыручка 2110  50 000   41 000\f"
+        with tempfile.TemporaryDirectory() as folder, patch(
+            "creditlens.preprocess.shutil.which", return_value="pdftotext",
+        ), patch("creditlens.preprocess.subprocess.run") as run:
+            path = Path(folder) / "report.pdf"
+            path.write_bytes(b"%PDF")
+            run.return_value.stdout = text.encode("utf-8")
+            digest = build_document_digest(path)
+        self.assertEqual(digest["detected_company_inn"], "7700000009")
+        self.assertEqual(digest["page_count"], 4)
+        self.assertEqual([p["page"] for p in digest["relevant_pages"]], [2, 4])
