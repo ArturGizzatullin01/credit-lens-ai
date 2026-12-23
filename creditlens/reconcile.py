@@ -138,14 +138,18 @@ def evaluate_risk_rules(
     court_facts: list[CourtFact],
     source_statuses: list[SourceStatus],
     is_scan_without_text: bool = False,
+    header_inn: str | None = None,
+    header_ref: str | None = None,
 ) -> list[RiskFlag]:
     """Проверяет детерминированные правила риска на нормализованных фактах."""
     risks: list[RiskFlag] = []
 
     # 1. Чужой ИНН в документе заёмщика (критический риск)
     foreign_docs = [f for f in doc_facts if f.identity_status == "mismatch"]
-    if foreign_docs:
-        f0 = foreign_docs[0]
+    foreign_header = header_inn and header_inn != target_inn
+    if foreign_header or foreign_docs:
+        foreign_inn = header_inn if foreign_header else foreign_docs[0].inn
+        refs = [header_ref] if foreign_header and header_ref else [f.source_url for f in foreign_docs[:1]]
         risks.append(
             RiskFlag(
                 risk_id="risk_foreign_inn",
@@ -153,10 +157,10 @@ def evaluate_risk_rules(
                 severity="high",
                 title="ИНН в документе заёмщика не совпадает с ИНН заявки",
                 description=(
-                    f"В загруженном документе обнаружен ИНН {f0.inn} вместо целевого {target_inn}. "
+                    f"В загруженном документе обнаружен ИНН {foreign_inn} вместо целевого {target_inn}. "
                     "Показатели документа заблокированы для присоединения к профилю заёмщика."
                 ),
-                evidence_refs=[f0.source_url],
+                evidence_refs=refs,
                 is_critical=True,
             )
         )

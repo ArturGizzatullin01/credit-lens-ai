@@ -1,0 +1,33 @@
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from creditlens.pipeline import run_dossier_pipeline
+from creditlens.preprocess import extract_company_inn_from_pages
+
+FOREIGN = Path(__file__).resolve().parents[1] / "data/dossiers/d11_synth_foreign_inn"
+
+
+class ForeignHeaderTest(unittest.TestCase):
+    def test_empty_model_cannot_hide_foreign_header(self) -> None:
+        with patch("creditlens.llm_extract.call_llm_json", return_value=({}, "{}", {})) as mock:
+            result = run_dossier_pipeline(FOREIGN, mode="llm")
+        self.assertIn("даже при несовпадении", mock.call_args.args[1])
+        self.assertEqual(result["document_facts"], [])
+        risk = next(r for r in result["risks"] if r["code"] == "FOREIGN_INN_DOCUMENT")
+        self.assertTrue(risk["is_critical"])
+        self.assertTrue(risk["evidence_refs"][0].endswith("#page=1"))
+
+    def test_wrong_borrower_assignment_blocked(self) -> None:
+        payload = {"company_inn": "6600000011", "facts": [
+            {"line_code": "2110", "period": 2025, "value": 990000, "page": 2}
+        ]}
+        with patch("creditlens.llm_extract.call_llm_json", return_value=(payload, "{}", {})):
+            result = run_dossier_pipeline(FOREIGN, mode="llm")
+        self.assertEqual(result["document_facts"][0]["identity_status"], "mismatch")
+        self.assertEqual(result["document_facts"][0]["inn"], "5499999911")
+        self.assertFalse(any(row["status"] == "match" for row in result["reconciliation"]))
+
+    def test_auditor_alone_is_not_the_borrower(self) -> None:
+        inn, _ = extract_company_inn_from_pages(["Аудиторская организация ИНН 1234567890"])
+        self.assertIsNone(inn)

@@ -254,6 +254,9 @@ def run_dossier_pipeline(
 
     def build_outputs() -> tuple[list, list, str]:
         with tel.stage("reconcile_and_risks"):
+            header_inn = (doc_digest or {}).get("detected_company_inn")
+            pages = (doc_digest or {}).get("relevant_pages") or []
+            header_ref = f"{doc_digest['source_url']}#page={pages[0]['page']}" if doc_digest and pages else None
             # Оставляем в ожидаемых парах те, которые реально есть хотя бы в одном из источников
             present_pairs = [
                 pair
@@ -263,7 +266,8 @@ def run_dossier_pipeline(
             ]
             rec = reconcile_facts(target_inn, doc_facts, reg_facts, present_pairs)
             rks = evaluate_risk_rules(
-                target_inn, profile, doc_facts, reg_facts, rec, court_facts, source_statuses, is_scan_without_text=is_scan
+                target_inn, profile, doc_facts, reg_facts, rec, court_facts, source_statuses,
+                is_scan_without_text=is_scan, header_inn=header_inn, header_ref=header_ref,
             )
         with tel.stage("memo"):
             memo = render_credit_memo_markdown(

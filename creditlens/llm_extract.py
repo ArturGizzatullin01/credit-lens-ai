@@ -462,6 +462,10 @@ def extract_financial_facts_llm(
     else:
         doc_inn = None
 
+    # Не разрешаем ответу модели привязать чужую отчётность к ИНН заявки.
+    header_inn = digest.get("detected_company_inn")
+    if header_inn and header_inn != expected_inn:
+        doc_inn = header_inn
     if doc_inn is None:
         id_status = "unverified"
     elif doc_inn == expected_inn:

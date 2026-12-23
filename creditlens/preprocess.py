@@ -249,8 +249,7 @@ def extract_company_inn_from_pages(pages: list[str]) -> tuple[str | None, list[s
     )
     if company_inns:
         return company_inns[0], all_inns
-    ten_digit = [x for x in all_inns if len(x) == 10]
-    return (ten_digit[0] if len(ten_digit) == 1 else None), all_inns
+    return None, all_inns
 
 
 def _parse_table_numbers(tail: str) -> list[int | None]:

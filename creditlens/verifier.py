@@ -88,6 +88,11 @@ def verify_extraction_and_build_feedback(
 
     if not feedback_parts:
         return True, [], None
+    if header_company_inn and header_company_inn != expected_inn:
+        feedback_parts.append(
+            "Извлеки данные документа даже при несовпадении ИНН. Укажи ИНН из шапки документа. "
+            "Проверка принадлежности выполняется отдельно, после извлечения."
+        )
     return False, issues, " ".join(feedback_parts)
 
 
