@@ -192,7 +192,7 @@ def call_llm_json(
         data = _post_json(f"{base_url.rstrip('/')}/api/chat", payload, {}, timeout)
         wall = time.perf_counter() - t0
         message = data.get("message", {})
-        content = message.get("content", "")
+        content = message.get("content") or ""
         thinking = message.get("thinking") or split_thinking(content)[0]
         prompt_tokens = data.get("prompt_eval_count")
         completion_tokens = data.get("eval_count")
@@ -237,7 +237,19 @@ def call_llm_json(
         }
     else:
         raise ValueError(f"Неизвестный провайдер LLM: {provider!r}")
-    return _extract_json_block(content), content, usage
+    try:
+        parsed = _extract_json_block(content)
+    except ValueError:
+        if response_schema is not FIN_RESPONSE_SCHEMA:
+            raise
+        # Сохраняем стоимость неудачной попытки, но не кэшируем ошибку.
+        parsed = None
+    if response_schema is FIN_RESPONSE_SCHEMA and (
+        not isinstance(parsed, dict) or not isinstance(parsed.get("facts"), list)
+    ):
+        parsed = None
+        usage["invalid_financial_response"] = True
+    return parsed, content, usage
 
 
 def call_ollama_json(
@@ -331,7 +343,7 @@ def cached_llm_call(
             provider=provider,
             response_schema=response_schema,
         )
-        if cache_file:
+        if cache_file and not usage.get("invalid_financial_response"):
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(
                 json.dumps(
@@ -451,7 +463,8 @@ def extract_financial_facts_llm(
         trigger=trigger,
     )
     used_cache = call.from_cache
-    if not isinstance(parsed, dict):
+    invalid_response = not isinstance(parsed, dict) or not isinstance(parsed.get("facts"), list)
+    if invalid_response:
         parsed = {}
 
     doc_inn = parsed.get("company_inn")
@@ -541,6 +554,7 @@ def extract_financial_facts_llm(
         "model": model,
         "used_cache": used_cache,
         "legacy_page_map": legacy_page_map,
+        "invalid_response": invalid_response,
         "detected_company_inn": doc_inn,
         "identity_status": id_status,
         "unit": unit,

@@ -78,6 +78,10 @@ def _extract_document_facts(
             **llm_kwargs,
         )
         ok, issues, feedback = verify_extraction_and_build_feedback(digest, target_inn, target_periods, TARGET_CODES, facts)
+        if llm_meta.get("invalid_response"):
+            ok = False
+            issues.append("invalid_financial_response")
+            feedback = (feedback or "") + " Верни корректный объект JSON со списком facts."
         trace.append(
             {
                 "attempt": attempt,
@@ -295,6 +299,9 @@ def run_dossier_pipeline(
                 memo_markdown=memo_md,
             )
             issues.extend(ReviewIssue(code, "escalate", detail) for code, detail in history_findings(history))
+        if verification_trace and "invalid_financial_response" in verification_trace[-1]["issues"]:
+            issues.append(ReviewIssue("INVALID_FINANCIAL_RESPONSE", "escalate",
+                                      "Модель не вернула корректный JSON. Проверьте документ вручную."))
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
         round_entry: dict[str, Any] = {
             "round": review_round,

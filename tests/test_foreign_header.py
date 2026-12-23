@@ -1,4 +1,5 @@
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +28,18 @@ class ForeignHeaderTest(unittest.TestCase):
         self.assertEqual(result["document_facts"][0]["identity_status"], "mismatch")
         self.assertEqual(result["document_facts"][0]["inn"], "5499999911")
         self.assertFalse(any(row["status"] == "match" for row in result["reconciliation"]))
+
+    def test_invalid_json_costed_retried_and_not_cached(self) -> None:
+        for content in ("", "{", "null", '{"facts": 42}'):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as folder:
+                reply = {"message": {"content": content}, "prompt_eval_count": 8, "eval_count": 1}
+                with patch("creditlens.llm_extract._post_json", return_value=reply):
+                    result = run_dossier_pipeline(FOREIGN, mode="llm", cache_dir=Path(folder))
+                self.assertEqual(list(Path(folder).iterdir()), [])
+                self.assertEqual(result["telemetry"]["llm_calls_live"], 2)
+                self.assertEqual(result["telemetry"]["total_tokens"], 18)
+                self.assertIn("INVALID_FINANCIAL_RESPONSE", [e["code"] for e in result["escalations"]])
+                self.assertIn("FOREIGN_INN_DOCUMENT", [r["code"] for r in result["risks"]])
 
     def test_auditor_alone_is_not_the_borrower(self) -> None:
         inn, _ = extract_company_inn_from_pages(["Аудиторская организация ИНН 1234567890"])
