@@ -284,6 +284,7 @@ def run_dossier_pipeline(
 
     # Шаг 7. Финальный контролёр результата (внешний цикл)
     review_status = "accepted"
+    invalid_response = bool(verification_trace and "invalid_financial_response" in verification_trace[-1]["issues"])
     for review_round in range(1, max_review_rounds + 2):
         with tel.stage("review"):
             issues = review_result(
@@ -299,7 +300,7 @@ def run_dossier_pipeline(
                 memo_markdown=memo_md,
             )
             issues.extend(ReviewIssue(code, "escalate", detail) for code, detail in history_findings(history))
-        if verification_trace and "invalid_financial_response" in verification_trace[-1]["issues"]:
+        if invalid_response:
             issues.append(ReviewIssue("INVALID_FINANCIAL_RESPONSE", "escalate",
                                       "Модель не вернула корректный JSON. Проверьте документ вручную."))
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
@@ -330,8 +331,11 @@ def run_dossier_pipeline(
             llm_kwargs=llm_kwargs,
             doc_facts=doc_facts,
             court_facts=court_facts,
-            next_attempt=len(verification_trace) + 1,
+            next_attempt=len(verification_trace) + review_round,
         )
+        for action in round_entry["actions"]:
+            if "invalid_financial_response" in action:
+                invalid_response = action["invalid_financial_response"]
         doc_facts = reran["doc_facts"]
         if reran["changed"]:
             review_status = "fixed_by_rerun"
@@ -441,6 +445,7 @@ def _apply_review_actions(
                     trigger="review_rerun",
                     **llm_kwargs,
                 )
+            action["invalid_financial_response"] = bool(_meta.get("invalid_response"))
             doc_facts, outcomes = merge_rerun_facts(doc_facts, rerun_facts, slots, digest, target_periods)
             action["outcomes"] = outcomes
             changed = changed or any(o["result"] in ("fixed", "filled") for o in outcomes)

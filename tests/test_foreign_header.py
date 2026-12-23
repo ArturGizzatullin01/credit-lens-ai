@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -40,6 +41,23 @@ class ForeignHeaderTest(unittest.TestCase):
                 self.assertEqual(result["telemetry"]["total_tokens"], 18)
                 self.assertIn("INVALID_FINANCIAL_RESPONSE", [e["code"] for e in result["escalations"]])
                 self.assertIn("FOREIGN_INN_DOCUMENT", [r["code"] for r in result["risks"]])
+
+    def test_recovery_on_outer_rerun_clears_stale_error(self) -> None:
+        directory = next(FOREIGN.parent.glob("d09_*"))
+        gt = json.loads((FOREIGN.parents[1] / "validation/ground_truth.json").read_bytes())
+        case = next(row for row in gt if row["dossier_id"] == directory.name)
+        facts = [{"line_code": item["line_code"], "period": item["period"],
+                  "value": item["expected_value_rub"] // 1000, "page": item["expected_page"]}
+                 for item in case["expected_document_facts"]]
+        good = json.dumps({"company_inn": case["target_inn"], "unit": "тыс. руб.", "facts": facts})
+        for failures in (2, 3):
+            replies = [{"message": {"content": "{"}}] * failures + [{"message": {"content": good}}]
+            with patch("creditlens.llm_extract._post_json", side_effect=replies):
+                result = run_dossier_pipeline(directory, mode="llm")
+            self.assertEqual(len(result["document_facts"]), 8)
+            self.assertEqual(result["review_status"], "fixed_by_rerun")
+            self.assertNotIn("INVALID_FINANCIAL_RESPONSE", [e["code"] for e in result["escalations"]])
+            self.assertIn("invalid_financial_response", result["verification_trace"][0]["issues"])
 
     def test_auditor_alone_is_not_the_borrower(self) -> None:
         inn, _ = extract_company_inn_from_pages(["Аудиторская организация ИНН 1234567890"])
