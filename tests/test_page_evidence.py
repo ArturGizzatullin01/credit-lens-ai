@@ -114,3 +114,22 @@ class PageEvidenceTest(unittest.TestCase):
         self.assertEqual(digest["detected_company_inn"], "7700000009")
         self.assertEqual(digest["page_count"], 4)
         self.assertEqual([p["page"] for p in digest["relevant_pages"]], [2, 4])
+
+    def test_metrics_verify_original_hash_and_url_even_when_page_matches(self) -> None:
+        gt = json.loads((DATA / "validation/ground_truth.json").read_text(encoding="utf-8"))
+        case = next(g for g in gt if g["dossier_id"] == D09.name)
+        result = run_dossier_pipeline(D09, mode="deterministic")
+        fact = next(f for f in result["document_facts"] if f["line_code"] == "2110" and f["period"] == 2025)
+        for changes in (
+            {"source_url": "local://unrelated.txt#page=4"},
+            {"source_url": fact["source_url"].replace("#page=4", "#page=3")},
+            {"sha256": "0" * 64},
+            {"locator": "borrower_report.txt, стр. 3, строка 2110"},
+            {"value": 41000, "value_rub": 41000000},  # правильная строка, другой год
+            {"line_code": "9999"},
+        ):
+            with self.subTest(changes=changes):
+                pred = {"document_facts": [{**fact, **changes}]}
+                report = evaluate_dataset_runs([case], {D09.name: pred}, DATA / "dossiers")
+                self.assertEqual(report["claim_verifiability"]["total_claims"], 1)
+                self.assertEqual(report["claim_verifiability"]["verified_claims"], 0)
