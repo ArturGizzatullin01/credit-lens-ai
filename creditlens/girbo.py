@@ -1,11 +1,51 @@
 """Два годовых отчёта ГИР БО и независимая сверка их пересекающегося периода."""
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 from typing import Any
 
-from creditlens.contracts import ExtractedFact, SourceError, SourceStatus
-from creditlens.ingest import GIRBO_BASE, select_girbo_report
+from creditlens.contracts import ExtractedFact, SourceError, SourceStatus, strict_json
+from creditlens.ingest import GIRBO_BASE, latest_girbo_year, select_girbo_report
 from creditlens.preprocess import METRIC_NAMES, parse_girbo_correction
+
+
+def read_registry(
+    directory: Path,
+    source: SourceStatus,
+    target_year: str | None,
+    expected_inn: str | None,
+) -> tuple[dict[str, Any], Any, str | None]:
+    """Игнорирует старые файлы после сетевого отказа, сверяет хэш читаемой выгрузки."""
+    card: dict[str, Any] = {}
+    if source.state != "found":
+        return card, [], target_year
+    try:
+        card_path = directory / "girbo_card.json"
+        if not card_path.exists():
+            raise SourceError("not_checked", "missing_card", "Нет карточки для проверки ИНН")
+        try:
+            raw_card = strict_json(card_path.read_bytes())
+        except (OSError, ValueError) as exc:
+            raise SourceError("needs_review", "invalid_card", "Не удалось прочитать карточку ГИР БО") from exc
+        if not isinstance(raw_card, dict) or not raw_card.get("inn"):
+            raise SourceError("needs_review", "invalid_card", "Некорректная карточка ГИР БО")
+        if expected_inn and raw_card["inn"] != expected_inn:
+            raise SourceError("needs_review", "inn_mismatch", "ИНН карточки не совпал с запросом")
+        card = raw_card
+        raw = (directory / "girbo_bfo.json").read_bytes()
+        checksum = hashlib.sha256(raw).hexdigest()
+        if source.sha256 and source.sha256 != checksum:
+            raise SourceError("needs_review", "checksum_mismatch", "Содержимое ГИР БО изменилось после выгрузки")
+        source.sha256 = checksum
+        bfo = strict_json(raw)
+        return card, bfo, target_year or latest_girbo_year(bfo)
+    except SourceError as exc:
+        source.state, source.error_code, source.last_error = exc.state, exc.code, str(exc)
+    except (OSError, ValueError):
+        source.state, source.error_code = "needs_review", "invalid_bfo"
+        source.last_error = "Не удалось прочитать выгрузку ГИР БО"
+    return card, [], target_year
 
 
 def girbo_history(

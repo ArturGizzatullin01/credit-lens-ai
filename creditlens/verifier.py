@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from creditlens.girbo import render_history
 from creditlens.contracts import (
     CompanyProfile,
     CourtFact,
@@ -102,6 +103,7 @@ def render_credit_memo_markdown(
     verification_trace: list[dict[str, Any]],
     review_trace: list[dict[str, Any]] | None = None,
     escalations: list[dict[str, Any]] | None = None,
+    girbo_history: dict[str, Any] | None = None,
 ) -> str:
     """Формирует проверяемый черновик кредитного заключения со ссылками на источники."""
     lines: list[str] = []
@@ -159,6 +161,9 @@ def render_credit_memo_markdown(
     else:
         lines.append("- Сопоставимых финансовых показателей не получено.")
     lines.append("")
+
+    if girbo_history:
+        lines.extend(render_history(girbo_history))
 
     # 4. Арбитражные дела
     lines.append("## 4. Правовые и судебные факты")

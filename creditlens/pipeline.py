@@ -20,8 +20,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from creditlens.contracts import CourtFact, ExtractedFact, strict_json
-from creditlens.ingest import fetch_company_online, load_offline_sources
+from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
+from creditlens.girbo import girbo_history, history_findings, read_registry
+from creditlens.ingest import fetch_company_online, load_offline_sources, sha256_file, utc_now_iso
 from creditlens.llm_extract import (
     DEFAULT_LLM_MODEL,
     DEFAULT_OLLAMA_URL,
@@ -34,7 +35,6 @@ from creditlens.preprocess import (
     build_document_digest,
     parse_bfo_document_deterministic,
     parse_egrul_pdf,
-    parse_girbo_json_facts,
 )
 from creditlens.reconcile import evaluate_risk_rules, reconcile_facts
 from creditlens.review import ReviewIssue, merge_rerun_facts, review_result
@@ -57,7 +57,7 @@ def _extract_document_facts(
     is_scan = bool(digest.get("is_scan_without_text"))
 
     if mode == "deterministic":
-        facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
+        facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES, target_periods)
         ok, issues, _ = verify_extraction_and_build_feedback(digest, target_inn, target_periods, TARGET_CODES, facts)
         trace.append({"attempt": 1, "extractor": "deterministic", "passed": ok, "issues": issues})
         return facts, trace
@@ -84,6 +84,7 @@ def _extract_document_facts(
                 "passed": ok,
                 "issues": issues,
                 "used_cache": llm_meta.get("used_cache"),
+                "legacy_page_map": llm_meta.get("legacy_page_map"),
                 "raw_items": llm_meta.get("raw_items"),
                 "dropped_items": llm_meta.get("dropped_items") or {},
                 "prompt_tokens": llm_meta.get("prompt_tokens"),
@@ -95,7 +96,7 @@ def _extract_document_facts(
 
     # В режиме hybrid при неуспехе после повторов страхуемся детерминированным парсером
     if mode == "hybrid" and trace and not trace[-1]["passed"] and not is_scan:
-        det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
+        det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES, target_periods)
         ok_d, issues_d, _ = verify_extraction_and_build_feedback(digest, target_inn, target_periods, TARGET_CODES, det_facts)
         if ok_d:
             facts = det_facts
@@ -153,40 +154,34 @@ def run_dossier_pipeline(
 
     # Шаг 1. Приём досье и статусы источников
     with tel.stage("ingest"):
-        if online_inn:
-            fetch_company_online(online_inn, dossier_dir)
-
         meta_path = dossier_dir / "dossier_meta.json"
         meta = strict_json(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-
         target_inn = meta.get("target_inn") or online_inn
-        card_path = dossier_dir / "girbo_card.json"
-        card_data = strict_json(card_path.read_text(encoding="utf-8")) if card_path.exists() else {}
-        if not target_inn:
-            target_inn = card_data.get("inn")
+        target_year = str(meta["target_year"]) if meta.get("target_year") else None
+        if online_inn:
+            if target_inn != online_inn:
+                raise ValueError("ИНН в досье не совпадает с запрошенным ИНН")
+            fetch_company_online(online_inn, dossier_dir, target_year)
+        source_statuses = load_offline_sources(dossier_dir)
+        sources = {st.source: st for st in source_statuses}
+        registry = sources.get("ГИР БО ФНС") or SourceStatus("ГИР БО ФНС", "not_checked", utc_now_iso())
+        card_data, bfo, target_year = read_registry(dossier_dir, registry, target_year, target_inn)
+        target_inn = target_inn or card_data.get("inn")
         if not target_inn:
             raise ValueError(f"Не удалось определить целевой ИНН досье в {dossier_dir}")
-
-        target_year = str(meta.get("target_year") or "2025")
-        if not meta.get("target_year") and (dossier_dir / "girbo_bfo.json").exists():
-            bfo_list = strict_json((dossier_dir / "girbo_bfo.json").read_text(encoding="utf-8"))
-            yrs = sorted(
-                (r["period"] for r in bfo_list if isinstance(r.get("period"), str) and r["period"].isdigit()),
-                reverse=True,
-            )
-            if yrs:
-                target_year = yrs[0]
+        target_year = target_year or "2025"
         target_periods = meta.get("target_periods") or [int(target_year), int(target_year) - 1]
-        source_statuses = load_offline_sources(dossier_dir)
 
-    # Шаг 2. Регистрационный профиль ЕГРЮЛ и эталонные факты ГИР БО
+    # Шаг 2. Регистрационный профиль ЕГРЮЛ и два годовых отчёта ГИР БО
     with tel.stage("registry_parse"):
-        egrul_files = sorted(dossier_dir.glob("egrul_*.pdf"))
-        profile = parse_egrul_pdf(egrul_files[0], target_inn, card_data) if egrul_files else None
-        bfo_path = dossier_dir / "girbo_bfo.json"
-        reg_facts: list[ExtractedFact] = []
-        if card_path.exists() and bfo_path.exists():
-            reg_facts = parse_girbo_json_facts(card_path, bfo_path, target_inn, target_year, TARGET_CODES)
+        egrul = sources.get("ЕГРЮЛ ФНС")
+        egrul_path = dossier_dir / f"egrul_{target_inn}.pdf"
+        profile = (parse_egrul_pdf(egrul_path, target_inn, card_data)
+                   if egrul and egrul.state == "found" and egrul_path.exists() else None)
+        reg_facts, history = girbo_history(
+            card_data, bfo, registry, target_inn, int(target_year), TARGET_CODES,
+            synthetic=meta.get("is_synthetic", False),
+        )
 
     # Шаг 3. Документ заёмщика (PDF или текстовая выгрузка/синтетика)
     with tel.stage("preprocess"):
@@ -198,12 +193,26 @@ def run_dossier_pipeline(
                 list(dossier_dir.glob("borrower_*.pdf"))
                 + list(dossier_dir.glob("borrower_*.txt"))
                 + list(dossier_dir.glob("cek_*.pdf"))
-                + list(dossier_dir.glob("girbo_*.pdf"))
             )
             doc_path = candidates[0] if candidates else None
+        # Никогда не подставлять PDF прошлого года или файл от предыдущего запроса.
+        pdf_status = sources.get(f"ГИР БО ФНС PDF {target_year}")
+        target_pdf = dossier_dir / f"girbo_{target_year}.pdf"
+        if doc_path is None:
+            doc_path = target_pdf
+        if doc_path == target_pdf:
+            if pdf_status and pdf_status.state == "found" and (
+                not target_pdf.exists() or sha256_file(target_pdf) != pdf_status.sha256
+            ):
+                pdf_status.state, pdf_status.error_code = "needs_review", "checksum_mismatch"
+                pdf_status.last_error = "PDF ГИР БО изменён или отсутствует"
+                pdf_status.artifact_path = None
+            if registry.state != "found" or (pdf_status and pdf_status.state != "found"):
+                doc_path = None
         doc_digest: dict[str, Any] | None = None
         if doc_path and doc_path.exists():
-            doc_url = meta.get("borrower_document_url") or f"local://{dossier_dir.name}/{doc_path.name}"
+            pdf_url = pdf_status.source_url if doc_path == target_pdf and pdf_status else None
+            doc_url = pdf_url or meta.get("borrower_document_url") or f"local://{dossier_dir.name}/{doc_path.name}"
             doc_digest = build_document_digest(doc_path, source_url=doc_url)
         is_scan = bool(doc_digest and doc_digest.get("is_scan_without_text"))
 
@@ -250,7 +259,7 @@ def run_dossier_pipeline(
         with tel.stage("memo"):
             memo = render_credit_memo_markdown(
                 target_inn, profile, source_statuses, doc_facts, reg_facts, rec, court_facts, rks,
-                verification_trace, review_trace, escalations,
+                verification_trace, review_trace, escalations, history,
             )
         return rec, rks, memo
 
@@ -272,6 +281,7 @@ def run_dossier_pipeline(
                 risks=risks,
                 memo_markdown=memo_md,
             )
+            issues.extend(ReviewIssue(code, "escalate", detail) for code, detail in history_findings(history))
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
         round_entry: dict[str, Any] = {
             "round": review_round,
@@ -325,7 +335,7 @@ def run_dossier_pipeline(
     with tel.stage("memo"):
         memo_md = render_credit_memo_markdown(
             target_inn, profile, source_statuses, doc_facts, reg_facts, reconciliation, court_facts, risks,
-            verification_trace, review_trace, escalations,
+            verification_trace, review_trace, escalations, history,
         )
     tel.finish()
 
@@ -340,6 +350,7 @@ def run_dossier_pipeline(
         "source_statuses": [s.to_dict() for s in source_statuses],
         "document_facts": [f.to_dict() for f in doc_facts],
         "registry_facts": [f.to_dict() for f in reg_facts],
+        "girbo_history": history,
         "reconciliation": [r.to_dict() for r in reconciliation],
         "court_facts": [c.to_dict() for c in court_facts],
         "risks": [rk.to_dict() for rk in risks],
@@ -378,7 +389,7 @@ def _apply_review_actions(
     # проходят ту же проверку привязки к строке, году и странице, что и ответ LLM
     if fin_issues and digest is not None and mode == "hybrid":
         slots = {i.slot for i in fin_issues if i.slot is not None}
-        det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
+        det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES, target_periods)
         doc_facts, outcomes = merge_rerun_facts(doc_facts, det_facts, slots, digest, target_periods)
         closed = {tuple(o["slot"]) for o in outcomes if o["result"] in ("fixed", "filled")}
         round_entry["actions"].append(

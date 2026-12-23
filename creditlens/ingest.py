@@ -81,11 +81,11 @@ def select_girbo_report(
     rows = _object_list(bfo)
     if not rows:
         raise SourceError("not_found", "empty_bfo", "В ГИР БО нет записей отчётности")
-    if any(type(row.get("period")) is not str for row in rows):
-        raise SourceError("needs_review", "unexpected_shape", "Некорректный тип периода отчётности")
-
     if target_year is None:
         target_year = latest_girbo_year(rows)
+    # Ошибка формата в одной форме не должна блокировать проверку другого года.
+    if any(type(row.get("period")) is not str and str(row.get("period")) == target_year for row in rows):
+        raise SourceError("needs_review", "unexpected_shape", "Некорректный тип периода отчётности")
     if not re.fullmatch(r"[1-9][0-9]{3}", target_year):
         raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
 
@@ -95,6 +95,8 @@ def select_girbo_report(
     if len(annuals) != 1:
         raise SourceError("needs_review", "ambiguous_period", f"Несколько отчётов за {target_year} год")
     annual = annuals[0]
+    if annual.get("published", True) is not True:
+        raise SourceError("needs_review", "unpublished_report", f"Отчёт за {target_year} год не опубликован")
     if _object_value(annual.get("organizationInfo")).get("inn") != inn:
         raise SourceError("needs_review", "inn_mismatch", "ИНН отчётности не совпал с запросом")
 
@@ -360,6 +362,10 @@ def _exception_to_status(source: str, checked_at: str, exc: Exception) -> Source
 def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
     """Читает сохранённые статусы источников досье или формирует их по наличию файлов."""
     status_file = dossier_dir / "source_statuses.json"
+    fetch_file = dossier_dir / "fetch_status.json"
+    if fetch_file.exists():
+        saved = [SourceStatus(**row) for row in strict_json(fetch_file.read_bytes())]
+        return saved + _external_statuses(dossier_dir, utc_now_iso())
     if status_file.exists():
         raw = strict_json(status_file.read_text(encoding="utf-8"))
         return [SourceStatus(**row) for row in raw]
@@ -397,6 +403,11 @@ def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
     else:
         statuses.append(SourceStatus(source="ЕГРЮЛ ФНС", state="not_checked", checked_at=now))
 
+    return statuses + _external_statuses(dossier_dir, now)
+
+
+def _external_statuses(dossier_dir: Path, now: str) -> list[SourceStatus]:
+    statuses: list[SourceStatus] = []
     # Внешние контуры расширения, которые в открытой среде дают 401/403/474/timeout
     for ext_source, code, msg in (
         ("КАД Арбитр", "manual_act_only", "Автопоиск закрыт антибот-защитой; используются приложенные акты"),

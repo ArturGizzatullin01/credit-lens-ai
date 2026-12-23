@@ -209,7 +209,7 @@ def parse_girbo_correction(
                                   f"Некорректная сумма в поле {prefix}{code} за {period_str} год") from exc
             facts.append(
                 ExtractedFact(
-                    fact_id=f"reg_{code}_{yr}",
+                    fact_id=f"reg_{corr_id}_{code}_{yr}",
                     inn=expected_inn,
                     metric=METRIC_NAMES[code],
                     form=form,
