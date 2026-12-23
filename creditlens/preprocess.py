@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 import hashlib
 from pathlib import Path
 import re
@@ -161,7 +162,22 @@ def parse_girbo_json_facts(
     card = strict_json(card_path.read_text(encoding="utf-8"))
     bfo = strict_json(bfo_path.read_text(encoding="utf-8"))
     sha = hashlib.sha256(bfo_path.read_bytes()).hexdigest()
-    annual, corr, period_str = select_girbo_report(card, bfo, expected_inn, target_year)
+    _, corr, period_str = select_girbo_report(card, bfo, expected_inn, target_year)
+    return parse_girbo_correction(card, corr, period_str, bfo_path.name, sha, codes)
+
+
+def parse_girbo_correction(
+    card: dict[str, Any],
+    corr: dict[str, Any],
+    period_str: str,
+    filename: str,
+    sha: str,
+    codes: tuple[str, ...],
+    *,
+    include_previous: bool = True,
+) -> list[ExtractedFact]:
+    """Разбирает выбранную и проверенную корректировку одной годовой формы."""
+    expected_inn = card["inn"]
     cur_year = int(period_str)
     prev_year = cur_year - 1
     org_id = card.get("id")
@@ -173,14 +189,24 @@ def parse_girbo_json_facts(
     bal = corr.get("balance") or {}
 
     facts: list[ExtractedFact] = []
+    columns = [("current", cur_year)]
+    if include_previous:
+        columns.append(("previous", prev_year))
     for code in codes:
         form = FORM_BY_CODE[code]
         block = fr if form == "0710002" else bal
-        for prefix, yr in (("current", cur_year), ("previous", prev_year)):
+        for prefix, yr in columns:
             raw_val = block.get(f"{prefix}{code}")
             if raw_val is None:
                 continue
-            val_int = int(round(float(raw_val)))
+            try:
+                amount = Decimal(str(raw_val))
+                if not amount.is_finite() or amount.adjusted() > 30 or amount != amount.to_integral_value():
+                    raise InvalidOperation
+                val_int = int(amount)
+            except InvalidOperation as exc:
+                raise SourceError("needs_review", "invalid_amount",
+                                  f"Некорректная сумма в поле {prefix}{code} за {period_str} год") from exc
             facts.append(
                 ExtractedFact(
                     fact_id=f"reg_{code}_{yr}",
@@ -192,7 +218,7 @@ def parse_girbo_json_facts(
                     value=val_int,
                     unit="тыс. руб.",
                     value_rub=to_rubles(val_int, "тыс. руб."),
-                    source_id=f"{bfo_path.name}:bfo_id={corr_id}",
+                    source_id=f"{filename}:bfo_id={corr_id}",
                     source_kind="registry_girbo_json",
                     source_url=url,
                     locator=f"period={period_str}, correctionVersion={corr.get('correctionVersion')}, {prefix}{code}",
