@@ -26,6 +26,7 @@ from creditlens.llm_extract import (
     DEFAULT_LLM_MODEL,
     DEFAULT_OLLAMA_URL,
     DEFAULT_PROVIDER,
+    ModelError,
     extract_court_act_llm,
     extract_financial_facts_llm,
     parse_court_act_deterministic,
@@ -66,16 +67,23 @@ def _extract_document_facts(
     feedback: str | None = None
     model = llm_kwargs["model"]
     for attempt in range(1, max_attempts + 1):
-        facts, llm_meta = extract_financial_facts_llm(
-            digest,
-            target_inn,
-            target_periods,
-            target_codes=TARGET_CODES,
-            verifier_feedback=feedback,
-            attempt=attempt,
-            trigger="initial" if attempt == 1 else "verifier_retry",
-            **llm_kwargs,
-        )
+        try:
+            facts, llm_meta = extract_financial_facts_llm(
+                digest,
+                target_inn,
+                target_periods,
+                target_codes=TARGET_CODES,
+                verifier_feedback=feedback,
+                attempt=attempt,
+                trigger="initial" if attempt == 1 else "verifier_retry",
+                **llm_kwargs,
+            )
+        except ModelError as exc:
+            trace.append({"attempt": attempt, "extractor": f"llm:{model}", "passed": False,
+                          "issues": [str(exc)], "error_type": exc.code})
+            if exc.code == "invalid_response" and attempt < max_attempts:
+                continue
+            break
         ok, issues, feedback = verify_extraction_and_build_feedback(digest, target_inn, target_periods, TARGET_CODES, facts)
         trace.append(
             {
@@ -97,9 +105,11 @@ def _extract_document_facts(
     if mode == "hybrid" and trace and not trace[-1]["passed"] and not is_scan:
         det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
         ok_d, issues_d, _ = verify_extraction_and_build_feedback(digest, target_inn, target_periods, TARGET_CODES, det_facts)
-        if ok_d:
+        llm_kwargs["telemetry"].fallbacks.append("financial_extraction")
+        if ok_d or not facts:
             facts = det_facts
-            trace.append({"attempt": len(trace) + 1, "extractor": "deterministic_fallback", "passed": True, "issues": issues_d})
+        trace.append({"attempt": len(trace) + 1, "extractor": "deterministic_fallback",
+                      "passed": ok_d, "issues": issues_d})
     return facts, trace
 
 
@@ -142,6 +152,7 @@ def run_dossier_pipeline(
 ) -> dict[str, Any]:
     """Выполняет полный цикл обработки одного досье и возвращает все промежуточные артефакты."""
     tel = RunTelemetry()
+    warnings: list[ReviewIssue] = []
     llm_kwargs: dict[str, Any] = {
         "cache_dir": cache_dir,
         "base_url": ollama_url,
@@ -216,6 +227,10 @@ def run_dossier_pipeline(
                 mode, doc_digest, target_inn, target_periods, max_attempts, llm_kwargs
             )
 
+    if verification_trace and verification_trace[-1].get("error_type"):
+        warnings.append(ReviewIssue(code="LLM_EXTRACTION_FAILED", action="escalate",
+                                    detail=verification_trace[-1]["issues"][0]))
+
     # Шаг 4б. Разбор судебных актов (если приложены к досье)
     company_label = (
         (profile.short_name or profile.full_name)
@@ -227,7 +242,15 @@ def run_dossier_pipeline(
     court_facts: list[CourtFact] = []
     if court_acts:
         with tel.stage("court_extraction"):
-            court_facts = [_extract_court_fact(mode, act, target_inn, company_label, llm_kwargs) for act in court_acts]
+            for act in court_acts:
+                try:
+                    court_facts.append(_extract_court_fact(mode, act, target_inn, company_label, llm_kwargs))
+                except ModelError as exc:
+                    if mode == "hybrid":
+                        tel.fallbacks.append("court_extraction")
+                        court_facts.append(parse_court_act_deterministic(act, target_inn, company_label))
+                    else:
+                        warnings.append(ReviewIssue(code="COURT_EXTRACTION_FAILED", action="escalate", detail=str(exc)))
 
     # Шаги 5–6. Сверка, правила риска, черновик (пересчитываются после каждого перезапуска)
     expected_pairs = [(c, yr) for c in TARGET_CODES for yr in target_periods]
@@ -261,7 +284,7 @@ def run_dossier_pipeline(
     for review_round in range(1, max_review_rounds + 2):
         with tel.stage("review"):
             issues = review_result(
-                mode=mode,
+                mode="deterministic" if tel.cache_errors or any(c.error for c in tel.llm_calls) else mode,
                 target_inn=target_inn,
                 target_periods=target_periods,
                 digest=doc_digest,
@@ -272,6 +295,7 @@ def run_dossier_pipeline(
                 risks=risks,
                 memo_markdown=memo_md,
             )
+        issues.extend(warnings)
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
         round_entry: dict[str, Any] = {
             "round": review_round,
@@ -318,7 +342,7 @@ def run_dossier_pipeline(
     for i in last_issues:
         if i["action"] == "escalate":
             escalations.append({"code": i["code"], "detail": i["detail"]})
-    if escalations and review_status == "accepted":
+    if escalations and review_status != "unresolved":
         review_status = "accepted_with_escalations"
 
     # Итоговый черновик с полным журналом контролёра
@@ -334,6 +358,7 @@ def run_dossier_pipeline(
         "target_inn": target_inn,
         "company_name": company_label,
         "mode": mode,
+        "provider": provider,
         "llm_model": llm_model if mode != "deterministic" else None,
         "is_scan_without_text": is_scan,
         "profile": profile.to_dict() if profile else None,

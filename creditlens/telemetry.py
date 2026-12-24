@@ -20,7 +20,7 @@ import statistics
 import time
 from typing import Any, Iterator
 
-TOKEN_SOURCES = ("measured", "cached_measured", "recounted", "estimated")
+TOKEN_SOURCES = ("measured", "cached_measured", "recounted", "estimated", "unknown")
 
 
 def estimate_tokens(text: str) -> int:
@@ -71,6 +71,7 @@ class LLMCall:
     context_limit: int | None = None
     context_truncated: bool | None = None
     error: str | None = None
+    error_type: str | None = None
 
     def __post_init__(self) -> None:
         if self.tokens_source not in TOKEN_SOURCES:
@@ -84,6 +85,7 @@ class LLMCall:
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
+        data["status"] = "failed" if self.error else "success"
         data["total_tokens"] = self.total_tokens
         return data
 
@@ -92,6 +94,8 @@ class RunTelemetry:
     """Собирает время этапов и вызовы LLM одного прогона досье."""
 
     def __init__(self) -> None:
+        self.cache_errors: list[str] = []
+        self.fallbacks: list[str] = []
         self._started = time.perf_counter()
         self._finished: float | None = None
         self.stages: list[dict[str, Any]] = []
@@ -124,25 +128,31 @@ class RunTelemetry:
         calls = self.llm_calls
         by_trigger: dict[str, dict[str, Any]] = {}
         for c in calls:
-            agg = by_trigger.setdefault(c.trigger, {"calls": 0, "total_tokens": 0})
+            agg = by_trigger.setdefault(c.trigger, {"calls": 0, "total_tokens": None})
             agg["calls"] += 1
-            agg["total_tokens"] += c.total_tokens or 0
+            agg["total_tokens"] = _sum([agg["total_tokens"], c.total_tokens])
         by_step: dict[str, dict[str, Any]] = {}
         for c in calls:
-            agg = by_step.setdefault(c.step, {"calls": 0, "total_tokens": 0})
+            agg = by_step.setdefault(c.step, {"calls": 0, "total_tokens": None})
             agg["calls"] += 1
-            agg["total_tokens"] += c.total_tokens or 0
+            agg["total_tokens"] = _sum([agg["total_tokens"], c.total_tokens])
 
         llm_seconds = _sum([c.llm_seconds for c in calls])
         return {
             "wall_seconds": round(end - self._started, 4),
             "stage_seconds": stage_totals,
             "llm_calls": len(calls),
+            "llm_calls_failed": sum(c.error is not None for c in calls),
+            "llm_calls_successful": sum(c.error is None for c in calls),
+            "retries": sum(c.trigger != "initial" for c in calls),
+            "unknown_usage": sum(c.total_tokens is None for c in calls),
+            "cache_errors": self.cache_errors,
+            "fallbacks": self.fallbacks,
             "llm_calls_live": sum(1 for c in calls if not c.from_cache),
             "llm_calls_cached": sum(1 for c in calls if c.from_cache),
-            "prompt_tokens": _sum([c.prompt_tokens for c in calls]) or 0,
-            "completion_tokens": _sum([c.completion_tokens for c in calls]) or 0,
-            "total_tokens": _sum([c.total_tokens for c in calls]) or 0,
+            "prompt_tokens": _sum([c.prompt_tokens for c in calls]) if calls else 0,
+            "completion_tokens": _sum([c.completion_tokens for c in calls]) if calls else 0,
+            "total_tokens": _sum([c.total_tokens for c in calls]) if calls else 0,
             "llm_seconds": round(llm_seconds, 3) if llm_seconds is not None else None,
             "thinking_chars": sum(c.thinking_chars for c in calls),
             "reply_chars": sum(c.reply_chars for c in calls),

@@ -12,6 +12,9 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
+import logging
+import urllib.error
 import json
 import os
 from pathlib import Path
@@ -195,6 +198,26 @@ def call_ollama_json(
     return parsed, raw
 
 
+class ModelError(RuntimeError):
+    """Безопасное для UI описание отказа провайдера или кэша."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def _model_error(exc: Exception) -> ModelError:
+    if isinstance(exc, urllib.error.HTTPError):
+        exc.close()
+        return ModelError(f"http_{exc.code}", f"Сервер модели вернул HTTP {exc.code}")
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, TimeoutError):
+        return ModelError("timeout", "Превышено время ожидания модели")
+    if isinstance(exc, (OSError, http.client.HTTPException)):
+        return ModelError("connection_error", "Сервер модели недоступен")
+    return ModelError("invalid_response", "Некорректный формат ответа модели")
+
+
 def cached_llm_call(
     kind: str,
     cache_key_material: str,
@@ -223,8 +246,15 @@ def cached_llm_call(
     t0 = time.perf_counter()
 
     if cache_file and cache_file.exists():
-        cached = strict_json(cache_file.read_text(encoding="utf-8"))
-        parsed = cached["parsed"]
+        try:
+            cached = strict_json(cache_file.read_text(encoding="utf-8"))
+            parsed = cached["parsed"]
+            if not isinstance(parsed, dict):
+                raise ValueError
+        except (OSError, ValueError, KeyError, TypeError):
+            if telemetry is not None:
+                telemetry.cache_errors.append("invalid_cache")
+            raise ModelError("invalid_cache", "Повреждён ответ в кэше LLM") from None
         raw_reply = cached.get("raw_reply", "")
         usage = cached.get("usage")
         recount = cached.get("usage_recount")
@@ -260,15 +290,32 @@ def cached_llm_call(
         )
     else:
         if allow_cache_only:
-            raise RuntimeError(f"Кэш LLM не найден ({cache_file}), а сетевой вызов отключён")
-        parsed, raw_reply, usage = call_llm_json(
-            system_prompt,
-            user_prompt,
-            base_url=base_url,
-            model=model,
-            provider=provider,
-            response_schema=response_schema,
-        )
+            if telemetry is not None:
+                telemetry.cache_errors.append("cache_miss")
+            raise ModelError("cache_miss", "Кэш LLM не найден. Сетевой вызов отключён")
+        try:
+            parsed, raw_reply, usage = call_llm_json(
+                system_prompt, user_prompt, base_url=base_url, model=model,
+                provider=provider, response_schema=response_schema,
+            )
+            if not isinstance(parsed, dict):
+                raise ValueError("Ожидался объект")
+        except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+            error = _model_error(exc)
+            elapsed = round(time.perf_counter() - t0, 4)
+            logging.getLogger(__name__).warning(
+                "llm_failed step=%s attempt=%s trigger=%s type=%s seconds=%s",
+                step, attempt, trigger, error.code, elapsed,
+            )
+            if telemetry is not None:
+                telemetry.record_llm(LLMCall(
+                    step=step, model=model, attempt=attempt, trigger=trigger,
+                    from_cache=False, tokens_source="unknown", prompt_tokens=None,
+                    completion_tokens=None, llm_seconds=None, wall_seconds=elapsed,
+                    prompt_chars=prompt_chars, reply_chars=0, thinking_chars=0,
+                    error=str(error), error_type=error.code,
+                ))
+            raise error from None
         if cache_file:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(
