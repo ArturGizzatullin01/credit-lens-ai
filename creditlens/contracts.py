@@ -12,7 +12,7 @@ import math
 from typing import Any
 import urllib.parse
 
-SOURCE_STATES = ("found", "not_found", "not_checked", "unavailable", "needs_review")
+SOURCE_STATES = ("found", "not_found", "not_checked", "unavailable", "needs_review", "not_integrated")
 IDENTITY_STATES = ("verified", "unverified", "mismatch")
 RECONCILIATION_STATES = ("match", "mismatch", "not_comparable")
 

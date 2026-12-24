@@ -176,7 +176,8 @@ def evaluate_risk_rules(
         )
 
     # 3. Расхождения между документом компании и ГИР БО ФНС
-    mismatches = [r for r in reconciliation if r.status == "mismatch"]
+    unverified = {(f.line_code, f.period) for f in doc_facts if f.identity_status != "verified"}
+    mismatches = [r for r in reconciliation if r.status == "mismatch" and (r.line_code, r.period) not in unverified]
     for mm in mismatches:
         delta_mln = (mm.delta_rub or 0) / 1_000_000
         refs = [x for x in (mm.document_ref, mm.registry_ref) if x]

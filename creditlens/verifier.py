@@ -127,7 +127,7 @@ def render_credit_memo_markdown(
             lines.append(f"- **Уставный капитал:** {profile.authorized_capital_rub:,} ₽".replace(",", " "))
         lines.append(f"- **Источник профиля:** `{profile.source_locator}` (`sha256:{profile.sha256[:12]}…`)")
     else:
-        lines.append("- Регистрационный профиль из ЕГРЮЛ не загружен (`not_checked` / `unavailable`).")
+        lines.append("- Регистрационный профиль из ЕГРЮЛ не загружен.")
     lines.append("")
 
     # 2. Статусы источников
@@ -135,7 +135,9 @@ def render_credit_memo_markdown(
     lines.append("| Источник | Статус | Артефакт / Детали |")
     lines.append("|---|---|---|")
     for st in source_statuses:
-        detail = st.artifact_path or st.last_error or "—"
+        detail = st.last_error or st.artifact_path or "—"
+        if st.details.get("mode") == "uploaded_acts":
+            detail = "Только приложенные акты, поиск не выполнялся"
         if st.sha256:
             detail += f" (`{st.sha256[:10]}…`)"
         lines.append(f"| {st.source} | `{st.state}` | {detail} |")
@@ -144,7 +146,7 @@ def render_credit_memo_markdown(
     # 3. Финансовые показатели и сверка
     lines.append("## 3. Финансовые показатели и сверка с ГИР БО ФНС")
     if reconciliation:
-        lines.append("| Показатель (код) | Период | Документ заёмщика | ГИР БО ФНС | Разница | Статус | Ссылки |")
+        lines.append("| Показатель (код) | Период | Документ | ГИР БО ФНС | Разница | Статус | Ссылки |")
         lines.append("|---|---:|---:|---:|---:|---|---|")
         for r in reconciliation:
             doc_s = f"{r.document_value_rub/1_000_000:,.3f} млн ₽".replace(",", " ") if r.document_value_rub is not None else "н/д"
@@ -182,15 +184,11 @@ def render_credit_memo_markdown(
             refs_s = ", ".join(f"`{u}`" for u in rk.evidence_refs) if rk.evidence_refs else "статус контура"
             lines.append(f"- **[{rk.severity.upper()}] {rk.title}** (`{rk.code}`): {rk.description} *(Подтверждение: {refs_s})*")
     else:
-        lines.append("- По проверенным открытым отчётам критических финансовых расхождений и убытков не выявлено.")
+        lines.append("- По имеющимся данным правила риска не сработали. Полнота проверки зависит от источников.")
 
-    # Обязательные вопросы по недоступным контурам
-    unavail = [s.source for s in source_statuses if s.state in ("unavailable", "needs_review")]
-    if unavail:
-        lines.append(
-            f"- **Вопрос аналитику / запрос документов:** контуры ({', '.join(unavail)}) вернули `unavailable`/`needs_review` — "
-            "необходимо запросить справки об отсутствии исполнительных производств, залогов и проверить карточку КАД вручную."
-        )
+    manual = [s.source for s in source_statuses if s.state in ("unavailable", "needs_review", "not_integrated")]
+    if manual:
+        lines.append(f"- **Проверить вручную:** {', '.join(manual)}.")
     lines.append("")
 
     # 6. Журнал самопроверки пайплайна

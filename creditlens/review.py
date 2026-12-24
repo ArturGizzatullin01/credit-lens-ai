@@ -137,6 +137,15 @@ def review_result(
     can_rerun_llm = mode in ("llm", "hybrid")
     is_scan = bool(digest and digest.get("is_scan_without_text"))
 
+    if not any(r.registry_value_rub is not None or r.document_value_rub is not None for r in reconciliation) and not any(
+        f.value_rub is not None for f in doc_facts
+    ):
+        issues.append(ReviewIssue("NO_FINANCIAL_DATA", "escalate",
+                                  "Финансовые показатели отсутствуют. Запросить отчётность и проверить источники."))
+    if any(f.identity_status == "unverified" for f in doc_facts):
+        issues.append(ReviewIssue("UNVERIFIED_INN", "escalate",
+                                  "Принадлежность документа не подтверждена. Сверка предварительная."))
+
     # 1. Документ не относится к заёмщику — перезапуск не поможет.
     # ИНН берём из фактов, а если фактов нет — с титульного листа (парсер мог не прочитать таблицы)
     header_inn = (digest or {}).get("detected_company_inn")
@@ -173,7 +182,7 @@ def review_result(
             rec = rec_by_slot.get((f.line_code, f.period))
             page = _page_of(f)
             if grounding == "grounded":
-                if rec is not None and rec.status == "mismatch":
+                if f.identity_status == "verified" and rec is not None and rec.status == "mismatch":
                     issues.append(
                         ReviewIssue(
                             code="DISCREPANCY_CONFIRMED",

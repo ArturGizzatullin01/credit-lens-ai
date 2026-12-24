@@ -300,6 +300,11 @@ def cached_llm_call(
             )
             if not isinstance(parsed, dict):
                 raise ValueError("Ожидался объект")
+            if kind == "fin":
+                if not isinstance(parsed.get("facts"), list):
+                    raise ValueError("Ожидался список фактов")
+                if parsed.get("unit"):
+                    normalize_unit(str(parsed["unit"]))
         except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
             error = _model_error(exc)
             elapsed = round(time.perf_counter() - t0, 4)

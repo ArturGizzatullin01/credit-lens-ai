@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -149,6 +151,7 @@ def run_dossier_pipeline(
     allow_cache_only: bool = False,
     max_attempts: int = 2,
     max_review_rounds: int = 2,
+    check_registry_pdf: bool = False,
 ) -> dict[str, Any]:
     """Выполняет полный цикл обработки одного досье и возвращает все промежуточные артефакты."""
     tel = RunTelemetry()
@@ -163,23 +166,34 @@ def run_dossier_pipeline(
     }
 
     # Шаг 1. Приём досье и статусы источников
+    live = []
     with tel.stage("ingest"):
-        if online_inn:
-            fetch_company_online(online_inn, dossier_dir)
-
         meta_path = dossier_dir / "dossier_meta.json"
         meta = strict_json(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-
-        target_inn = meta.get("target_inn") or online_inn
+        requested_year = str(meta["target_year"]) if meta.get("target_year") else None
+        target_inn = online_inn or meta.get("target_inn")
+        if online_inn and meta.get("target_inn", online_inn) != online_inn:
+            raise ValueError("ИНН в досье не соответствует запросу")
+        if online_inn:
+            live = fetch_company_online(
+                online_inn, dossier_dir, target_year=requested_year, download_pdf=check_registry_pdf
+            )
+            source_statuses = live + [st for st in load_offline_sources(dossier_dir)
+                                      if st.source not in ("ГИР БО ФНС", "ЕГРЮЛ ФНС")]
+        else:
+            source_statuses = load_offline_sources(dossier_dir)
+        found = {st.source: st for st in source_statuses if st.state == "found"}
+        girbo = found.get("ГИР БО ФНС")
+        use_registry = not online_inn or girbo is not None
         card_path = dossier_dir / "girbo_card.json"
-        card_data = strict_json(card_path.read_text(encoding="utf-8")) if card_path.exists() else {}
+        card_data = strict_json(card_path.read_text(encoding="utf-8")) if use_registry and card_path.exists() else {}
         if not target_inn:
             target_inn = card_data.get("inn")
         if not target_inn:
             raise ValueError(f"Не удалось определить целевой ИНН досье в {dossier_dir}")
 
-        target_year = str(meta.get("target_year") or "2025")
-        if not meta.get("target_year") and (dossier_dir / "girbo_bfo.json").exists():
+        target_year = requested_year or str(date.today().year - 1)
+        if use_registry and not requested_year and (dossier_dir / "girbo_bfo.json").exists():
             bfo_list = strict_json((dossier_dir / "girbo_bfo.json").read_text(encoding="utf-8"))
             yrs = sorted(
                 (r["period"] for r in bfo_list if isinstance(r.get("period"), str) and r["period"].isdigit()),
@@ -188,16 +202,33 @@ def run_dossier_pipeline(
             if yrs:
                 target_year = yrs[0]
         target_periods = meta.get("target_periods") or [int(target_year), int(target_year) - 1]
-        source_statuses = load_offline_sources(dossier_dir)
 
     # Шаг 2. Регистрационный профиль ЕГРЮЛ и эталонные факты ГИР БО
     with tel.stage("registry_parse"):
         egrul_files = sorted(dossier_dir.glob("egrul_*.pdf"))
-        profile = parse_egrul_pdf(egrul_files[0], target_inn, card_data) if egrul_files else None
+        if online_inn:
+            st = found.get("ЕГРЮЛ ФНС")
+            egrul_files = [dossier_dir / st.artifact_path] if st and st.artifact_path else []
+        profile = None
+        if egrul_files:
+            try:
+                profile = parse_egrul_pdf(egrul_files[0], target_inn, card_data)
+            except (subprocess.SubprocessError, OSError, RuntimeError, ValueError):
+                warnings.append(ReviewIssue("EGRUL_PARSE", "escalate", "Не удалось прочитать выписку ЕГРЮЛ."))
         bfo_path = dossier_dir / "girbo_bfo.json"
         reg_facts: list[ExtractedFact] = []
-        if card_path.exists() and bfo_path.exists():
-            reg_facts = parse_girbo_json_facts(card_path, bfo_path, target_inn, target_year, TARGET_CODES)
+        if use_registry and card_path.exists() and bfo_path.exists():
+            try:
+                reg_facts = parse_girbo_json_facts(card_path, bfo_path, target_inn, target_year, TARGET_CODES)
+            except (ValueError, TypeError, KeyError):
+                if not online_inn:
+                    raise
+                warnings.append(ReviewIssue("GIRBO_PARSE", "escalate", "Не удалось разобрать отчётность ГИР БО."))
+        if online_inn:
+            for st in live:
+                if st.state != "found":
+                    warnings.append(ReviewIssue("SOURCE_INCOMPLETE", "escalate",
+                                                f"{st.source}: {st.last_error or st.state}. Проверить вручную."))
 
     # Шаг 3. Документ заёмщика (PDF или текстовая выгрузка/синтетика)
     with tel.stage("preprocess"):
@@ -209,13 +240,27 @@ def run_dossier_pipeline(
                 list(dossier_dir.glob("borrower_*.pdf"))
                 + list(dossier_dir.glob("borrower_*.txt"))
                 + list(dossier_dir.glob("cek_*.pdf"))
-                + list(dossier_dir.glob("girbo_*.pdf"))
             )
             doc_path = candidates[0] if candidates else None
+            if doc_path is None and check_registry_pdf and girbo:
+                pdf_name = girbo.details.get("pdf_file") or f"girbo_{target_year}.pdf"
+                if not online_inn or not any(st.source == "PDF ГИР БО" for st in live):
+                    doc_path = dossier_dir / pdf_name
         doc_digest: dict[str, Any] | None = None
         if doc_path and doc_path.exists():
             doc_url = meta.get("borrower_document_url") or f"local://{dossier_dir.name}/{doc_path.name}"
-            doc_digest = build_document_digest(doc_path, source_url=doc_url)
+            if doc_path.name.startswith("girbo_") and girbo:
+                doc_url = girbo.details.get("pdf_url") or doc_url
+            try:
+                doc_digest = build_document_digest(doc_path, source_url=doc_url)
+            except (subprocess.SubprocessError, OSError, RuntimeError, ValueError):
+                warnings.append(ReviewIssue("DOCUMENT_PARSE", "escalate",
+                                            "Не удалось прочитать документ. Проверьте файл и установку pdftotext."))
+        elif doc_path is not None:
+            warnings.append(ReviewIssue("DOCUMENT_MISSING", "escalate", "Не найден файл отчётности."))
+        registry_document = bool(doc_path and doc_path.name.startswith("girbo_"))
+        if doc_digest and girbo and girbo.details.get("pdf_sha256") == doc_digest["sha256"]:
+            registry_document = True
         is_scan = bool(doc_digest and doc_digest.get("is_scan_without_text"))
 
     # Шаг 4а. Извлечение показателей (внутренний цикл самопроверки)
@@ -266,6 +311,15 @@ def run_dossier_pipeline(
                 if any((f.line_code, f.period) == pair for f in reg_facts)
                 or any((f.line_code, f.period) == pair for f in doc_facts)
             ]
+            if online_inn and doc_digest:
+                # ИНН из запроса или ответа модели не доказывает принадлежность документа.
+                header = doc_digest.get("detected_company_inn")
+                for fact in doc_facts:
+                    if not header:
+                        fact.identity_status = "unverified"
+                    elif header != target_inn:
+                        fact.identity_status = "mismatch"
+                        fact.inn = header
             rec = reconcile_facts(target_inn, doc_facts, reg_facts, present_pairs)
             rks = evaluate_risk_rules(
                 target_inn, profile, doc_facts, reg_facts, rec, court_facts, source_statuses, is_scan_without_text=is_scan
@@ -295,6 +349,11 @@ def run_dossier_pipeline(
                 risks=risks,
                 memo_markdown=memo_md,
             )
+        if doc_digest and not is_scan and not doc_facts:
+            issues.append(ReviewIssue("EMPTY_EXTRACTION", "escalate", "Из документа не удалось извлечь показатели."))
+        if doc_facts and max(f.period for f in doc_facts) != int(target_year):
+            issues.append(ReviewIssue("PERIOD_MISMATCH", "escalate",
+                                      f"Последний год в документе отличается от отчётного года {target_year}."))
         issues.extend(warnings)
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
         round_entry: dict[str, Any] = {
@@ -351,9 +410,54 @@ def run_dossier_pipeline(
             target_inn, profile, source_statuses, doc_facts, reg_facts, reconciliation, court_facts, risks,
             verification_trace, review_trace, escalations,
         )
+    if doc_path is not None and not doc_facts:
+        scope = "Показатели документа не извлечены. Документальная сверка не выполнена."
+    elif registry_document:
+        scope = "Проверка согласованности PDF и JSON ГИР БО. Оба представления из одного источника."
+    elif doc_path is None:
+        scope = "Предварительный анализ по ИНН. Документ заёмщика не предоставлен."
+    elif not reg_facts:
+        scope = "Нет данных ГИР БО для сверки. Показатели документа не подтверждены реестром."
+    elif any(f.identity_status == "mismatch" for f in doc_facts):
+        scope = "Чужой ИНН. Сверка заблокирована."
+    elif any(f.identity_status == "unverified" for f in doc_facts):
+        scope = "Предварительная сверка. Принадлежность документа не подтверждена."
+    else:
+        scope = "Сверка предоставленного документа с ГИР БО."
+    counts = {
+        "extracted": sum(f.value_rub is not None for f in doc_facts),
+        "matched": sum(r.status == "match" for r in reconciliation),
+        "mismatched": sum(r.status == "mismatch" for r in reconciliation),
+        "unavailable": sum(r.status == "not_comparable" for r in reconciliation),
+    }
+    counts["compared"] = counts["matched"] + counts["mismatched"]
+    notes = [scope]
+    if meta.get("is_synthetic"):
+        notes.insert(0, "Синтетическое демонстрационное досье.")
+    if tel.cache_errors:
+        notes.append("Ответ модели отсутствует в кэше или повреждён. Сетевой запрос не выполнялся.")
+    if any(c.error for c in tel.llm_calls):
+        notes.append("При обращении к модели возникла ошибка. Подробности в диагностике.")
+    if tel.fallbacks:
+        notes.append("Запускался резервный парсер. Проверьте полноту извлечения.")
+    financial_source = reg_facts or [f for f in doc_facts if f.identity_status == "verified"]
+    values = {(f.line_code, f.period): f.value_rub for f in financial_source}
+    current = int(target_year)
+    for code, label in (("2110", "Выручка"), ("2400", "Чистая прибыль")):
+        before, after = values.get((code, current - 1)), values.get((code, current))
+        if before is not None and after is not None:
+            source = "ГИР БО" if reg_facts else "документ"
+            change = f"{after - before:+,}".replace(",", " ")
+            notes.append(f"{label} · {source} · изменение за {current} год к {current - 1} году {change} ₽.")
+    heading, body = memo_md.split("\n", 1)
+    summary = "\n".join(f"> {note}" for note in notes)
+    memo_md = f"{heading}\n\n{summary}\n\nСтатус контролёра: {review_status}\n{body}"
     tel.finish()
 
     return {
+        "notes": notes,
+        "counts": counts,
+        "target_year": target_year,
         "dossier_id": meta.get("dossier_id") or dossier_dir.name,
         "target_inn": target_inn,
         "company_name": company_label,
@@ -405,6 +509,7 @@ def _apply_review_actions(
         slots = {i.slot for i in fin_issues if i.slot is not None}
         det_facts = parse_bfo_document_deterministic(digest, target_inn, TARGET_CODES)
         doc_facts, outcomes = merge_rerun_facts(doc_facts, det_facts, slots, digest, target_periods)
+        tel.fallbacks.append("review_financial")
         closed = {tuple(o["slot"]) for o in outcomes if o["result"] in ("fixed", "filled")}
         round_entry["actions"].append(
             {
@@ -483,6 +588,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dossier", type=Path, required=True, help="Папка с материалами досье")
     parser.add_argument("--mode", choices=("llm", "deterministic", "hybrid"), default="llm")
+    parser.add_argument("--check-registry-pdf", action="store_true", help="Сопоставить PDF и JSON ГИР БО")
     parser.add_argument("--online-inn", type=str, default=None, help="Скачать ЕГРЮЛ и ГИР БО по ИНН перед запуском")
     parser.add_argument("--cache-dir", type=Path, default=None, help="Папка кэша ответов LLM")
     parser.add_argument("--cache-only", action="store_true", help="Читать ответы LLM только из сохранённого кэша")
@@ -497,6 +603,7 @@ def main() -> int:
         args.dossier,
         mode=args.mode,
         online_inn=args.online_inn,
+        check_registry_pdf=args.check_registry_pdf,
         cache_dir=args.cache_dir,
         ollama_url=args.llm_url,
         llm_model=args.model,

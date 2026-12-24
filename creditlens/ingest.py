@@ -165,7 +165,7 @@ def save_pdf_checked(path: Path, url: str, *, deadline: float | None = None) -> 
     return hashlib.sha256(content).hexdigest()
 
 
-def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None) -> list[SourceStatus]:
+def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None, *, download_pdf: bool = True) -> list[SourceStatus]:
     """Скачивает карточку/JSON/PDF ГИР БО и PDF выписки ЕГРЮЛ по ИНН."""
     if not re.fullmatch(r"\d{10}", inn):
         raise ValueError(f"Ожидался 10-значный ИНН юрлица, получено: {inn!r}")
@@ -201,7 +201,12 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
         annual, corr, period = select_girbo_report(card, bfo, inn, target_year)
         pdf_path = out_dir / f"girbo_{period}.pdf"
         pdf_url = f"{GIRBO_BASE}/download/bfo/pdf/{corr['id']}"
-        pdf_sha = save_pdf_checked(pdf_path, pdf_url, deadline=deadline)
+        pdf_sha = None
+        if download_pdf:
+            try:
+                pdf_sha = save_pdf_checked(pdf_path, pdf_url, deadline=deadline)
+            except Exception as exc:
+                statuses.append(_exception_to_status("PDF ГИР БО", checked_at, exc))
 
         (out_dir / "girbo_card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8")
         bfo_path = out_dir / "girbo_bfo.json"
@@ -220,7 +225,7 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
                     "period": period,
                     "correction_id": corr["id"],
                     "correction_version": corr.get("correctionVersion"),
-                    "pdf_file": pdf_path.name,
+                    "pdf_file": pdf_path.name if pdf_sha else None,
                     "pdf_sha256": pdf_sha,
                     "pdf_url": pdf_url,
                 },
@@ -367,13 +372,7 @@ def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
     else:
         statuses.append(SourceStatus(source="ЕГРЮЛ ФНС", state="not_checked", checked_at=now))
 
-    # Внешние контуры расширения, которые в открытой среде дают 401/403/474/timeout
-    for ext_source, code, msg in (
-        ("КАД Арбитр", "manual_act_only", "Автопоиск закрыт антибот-защитой; используются приложенные акты"),
-        ("ФССП", "http_474", "Публичный контур недоступен (HTTP 474); не означает отсутствие ИП"),
-        ("ЕФРСБ / Федресурс", "http_401", "Требуется авторизация API (HTTP 401)"),
-        ("Реестр залогов ФНП", "http_403", "Доступ ограничен (HTTP 403); не означает отсутствие залогов"),
-    ):
+    for ext_source in ("КАД Арбитр", "ФССП", "ЕФРСБ / Федресурс", "Реестр залогов ФНП"):
         if ext_source == "КАД Арбитр" and (dossier_dir / "court_cases.json").exists():
             cf = dossier_dir / "court_cases.json"
             statuses.append(
@@ -390,10 +389,9 @@ def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
             statuses.append(
                 SourceStatus(
                     source=ext_source,
-                    state="unavailable",
+                    state="not_integrated",
                     checked_at=now,
-                    error_code=code,
-                    last_error=msg,
+                    last_error="Автоматическая проверка не подключена. Проверить вручную.",
                 )
             )
     return statuses
