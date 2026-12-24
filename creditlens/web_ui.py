@@ -1,16 +1,4 @@
-"""Минимальный веб-интерфейс (прототип рабочего места кредитного аналитика CreditLens AI).
-
-Реализован на стандартной библиотеке Python (`http.server`) без внешних зависимостей:
-проверяющий запускает одной командой `python3 -m creditlens.web_ui` и открывает браузер.
-
-Функции UI:
-- Выбор любого из 12 предсобранных досье валидационного набора ИЛИ ввод ИНН / загрузка собственного файла (.pdf / .txt).
-- Выбор режима пайплайна: `LLM + цикл самопроверки (Verifier)` (из кэша или живой Ollama) либо `Детерминированный`.
-- Отображение карточки ЕГРЮЛ, таблицы статусов источников (`found` / `not_found` / `unavailable` / `needs_review`),
-  таблицы сверки показателей с ГИР БО (с подсветкой расхождений и кликабельными ссылками),
-  карточек судебных дел, маркеров риска, журнала самопроверки и готового Markdown-черновика заключения.
-- Просмотр сводной панели первых метрик валидационного набора.
-"""
+"""Рабочее место аналитика. Собственное досье и автономная демонстрация."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +6,9 @@ import html
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
-import tempfile
+import logging
+from creditlens.dossier import InputError, MAX_BODY, MODES, parse_form, run_custom
+from creditlens.llm_extract import DEFAULT_LLM_MODEL, DEFAULT_PROVIDER
 import urllib.parse
 
 from creditlens.contracts import strict_json
@@ -41,7 +31,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Ro
 header { background: var(--navy); color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
 header h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
 header .sub { font-size: 13px; color: #a9cce3; }
-main { max-width: 1220px; margin: 22px auto; padding: 0 20px 40px; }
+main { max-width: 1320px; margin: 22px auto; padding: 0 20px 40px; }
 .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
 .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
@@ -53,7 +43,7 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { background: #f8fafc; color: var(--navy); font-weight: 600; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; }
+.badge { white-space: nowrap; display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; }
 .b-ok { background: var(--green-bg); color: var(--green); }
 .b-err { background: var(--red-bg); color: var(--red); }
 .b-warn { background: var(--amber-bg); color: var(--amber); }
@@ -68,6 +58,13 @@ pre.memo { background: #f8fafc; border: 1px solid var(--border); border-radius: 
 .kpi .lbl { font-size: 12px; color: var(--muted); }
 a { color: var(--teal); text-decoration: none; }
 a:hover { text-decoration: underline; }
+.grid > div { min-width: 0; }
+.card { overflow-x: auto; overflow-wrap: break-word; }
+select, input, textarea { max-width: 100%; }
+small, .hint { color: var(--muted); font-size: 13px; }
+summary { cursor: pointer; font-weight: 600; color: var(--teal); }
+summary + * { margin-top: 12px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } header .sub { display:none; } main { padding: 0 10px; } }
 """
 
 
@@ -75,7 +72,11 @@ def _badge(state: str) -> str:
     cls = "b-ok" if state in ("found", "match", "verified", "OK") else (
         "b-err" if state in ("mismatch", "high") else "b-warn"
     )
-    return f'<span class="badge {cls}">{html.escape(state)}</span>'
+    labels = {"found": "Получено", "not_found": "Нет сведений", "not_checked": "Не проверялось",
+              "not_integrated": "Не подключено", "needs_review": "Проверить вручную",
+              "unavailable": "Недоступно", "verified": "ИНН подтверждён", "match": "Совпадает",
+              "not_comparable": "Нет сверки", "mismatch": "Расхождение", "unverified": "ИНН не подтверждён"}
+    return f'<span class="badge {cls}">{html.escape(labels.get(state, state))}</span>'
 
 
 def _fmt_mln(rub: int | None) -> str:
@@ -95,7 +96,8 @@ def _list_dossiers() -> list[tuple[str, str]]:
         label = d.name
         if meta_p.exists():
             m = strict_json(meta_p.read_text(encoding="utf-8"))
-            label = f"{d.name} — {m.get('company_name', '')} ({m.get('scenario_short', m.get('target_inn', ''))})"
+            prefix = "Синтетика" if m.get("is_synthetic") else d.name.split("_")[0].upper()
+            label = f"{prefix} · {m.get('company_name') or d.name}"
         out.append((d.name, label))
     return out
 
@@ -159,16 +161,24 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
 
         st_rows = []
         for st in result.get("source_statuses") or []:
-            det = st.get("artifact_path") or st.get("last_error") or "—"
+            det = st.get("last_error") or st.get("artifact_path") or "—"
+            if st.get("details", {}).get("mode") == "uploaded_acts":
+                det = "Только приложенные акты"
             st_rows.append(f"<tr><td>{html.escape(st['source'])}</td><td>{_badge(st['state'])}</td><td>{html.escape(det)}</td></tr>")
 
         rec_rows = []
         for r in result.get("reconciliation") or []:
             d_str = f"{r['delta_rub']/1_000_000:+,.3f} млн ₽".replace(",", " ") if r.get("delta_rub") is not None else (r.get("reason") or "—")
+            d_str = {"missing_in_document": "Нет в документе", "missing_in_registry": "Нет в реестре",
+                     "foreign_inn_document": "Чужой ИНН"}.get(d_str, d_str)
             links = []
-            if r.get("document_ref"):
+            if (r.get("document_ref") or "").startswith("local:"):
+                links.append(html.escape(r["document_ref"].split("#")[-1].replace("page=", "стр. ")))
+            elif r.get("document_ref"):
                 links.append(f'<a href="{html.escape(r["document_ref"])}" target="_blank">док</a>')
-            if r.get("registry_ref"):
+            if (r.get("registry_ref") or "").startswith("local:"):
+                links.append("Локальная выгрузка")
+            elif r.get("registry_ref"):
                 links.append(f'<a href="{html.escape(r["registry_ref"])}" target="_blank">ГИР БО</a>')
             rec_rows.append(
                 f"<tr><td>{html.escape(r['metric'])} (<code>{html.escape(r['line_code'])}</code>)</td>"
@@ -192,11 +202,11 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
                 + '</div>'
             )
         if not risk_blocks:
-            risk_blocks.append('<div class="risk-item risk-info">Критических финансовых расхождений и маркеров риска в проверенных отчётах не обнаружено.</div>')
+            risk_blocks.append('<div class="risk-item risk-info">По доступным данным правила риска не сработали. Учитывайте ограничения проверки.</div>')
 
         trace_rows = []
         for tr in result.get("verification_trace") or []:
-            st_lbl = "OK" if tr.get("passed") else "RETRY"
+            st_lbl = "OK" if tr.get("passed") else "Не пройдена"
             iss = ", ".join(tr.get("issues") or []) or "замечаний нет"
             trace_rows.append(f"<tr><td>#{tr['attempt']}</td><td><code>{html.escape(tr['extractor'])}</code></td><td>{_badge(st_lbl)}</td><td>{html.escape(iss)}</td></tr>")
 
@@ -211,7 +221,8 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             f"<tr><td>{html.escape(c['step'])}</td><td>{html.escape(c['trigger'])}</td>"
             f"<td class='num'>{c.get('prompt_tokens') or '—'}</td><td class='num'>{c.get('completion_tokens') or '—'}</td>"
             f"<td class='num'>{c['llm_seconds'] if c.get('llm_seconds') is not None else 'н/д'}</td>"
-            f"<td>{html.escape(c['tokens_source'])}{' · кэш' if c.get('from_cache') else ''}</td></tr>"
+            f"<td>{c['wall_seconds']:.3f}</td>"
+            f"<td>{html.escape(c.get('error') or c['tokens_source'])}{' · кэш' if c.get('from_cache') else ''}</td></tr>"
             for c in tel.get("calls") or []
         )
         review_rows = []
@@ -228,92 +239,102 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             f'<div class="risk-item risk-medium"><code>{html.escape(e["code"])}</code>: {html.escape(e["detail"])}</div>'
             for e in result.get("escalations") or []
         )
+        notes = "".join(f"<p>{html.escape(note)}</p>" for note in result["notes"])
+        counts = result["counts"]
+        memo = result["credit_memo_markdown"]
+        download = urllib.parse.quote(memo, safe="")
+        source = "Демонстрация · офлайн" if selected_dossier else "Собственное досье"
+        tokens = tel.get("total_tokens")
         right_html += f"""
         <div class="card">
-          <h2>Затраты прогона и финальный контролёр</h2>
+          <small>{source} · {html.escape(result['mode'])} · {html.escape(result['target_year'])}</small>
+          <h2>{html.escape(result['company_name'])} · ИНН {html.escape(result['target_inn'])}</h2>
+          {notes}
           <div class="kpi-row">
-            <div class="kpi"><div class="val">{tel.get('total_tokens', 0)}</div><div class="lbl">Токенов LLM (вход {tel.get('prompt_tokens', 0)} · выход {tel.get('completion_tokens', 0)}) · {html.escape(src)}</div></div>
-            <div class="kpi"><div class="val">{tel.get('llm_calls', 0)}</div><div class="lbl">Вызовов LLM (живых {tel.get('llm_calls_live', 0)}, из кэша {tel.get('llm_calls_cached', 0)})</div></div>
-            <div class="kpi"><div class="val">{tel.get('wall_seconds', 0):.2f} с</div><div class="lbl">Время прогона · генерация LLM: {llm_s if llm_s is not None else 'н/д'} с</div></div>
-            <div class="kpi"><div class="val">{html.escape(str(result.get('review_status') or '—'))}</div><div class="lbl">Вердикт контролёра результата</div></div>
+            <div class="kpi"><div class="val">{counts['extracted']}</div><div class="lbl">Извлечено из документа</div></div>
+            <div class="kpi"><div class="val">{counts['compared']}</div><div class="lbl">Сопоставлено · совпало {counts['matched']}</div></div>
+            <div class="kpi"><div class="val">{counts['mismatched']}</div><div class="lbl">Расхождений · без сверки {counts['unavailable']}</div></div>
           </div>
-          <table><tr><th>Раунд</th><th>Замечания</th><th>Перезапуски</th></tr>{''.join(review_rows)}</table>
-          {esc_html}
-          <details style="margin-top:10px;"><summary>Вызовы LLM и время этапов</summary>
-            <table><tr><th>Шаг</th><th>Причина</th><th class="num">Вход</th><th class="num">Выход</th><th class="num">LLM, с</th><th>Источник</th></tr>{call_rows}</table>
-            <table><tr><th>Этап</th><th class="num">Секунды</th></tr>{stage_rows}</table>
-          </details>
+          <strong>Контролёр</strong> · <code>{html.escape(result['review_status'])}</code>
+          <details><summary>Регистрационный профиль</summary>{prof_html}</details>
         </div>
         <div class="card">
-          <h2>1. Карточка заёмщика: {html.escape(result['company_name'])} (ИНН {html.escape(result['target_inn'])})</h2>
-          {prof_html}
+          <h2>Финансовые показатели по годам</h2>
+          <table><tr><th>Показатель</th><th>Год</th><th>Документ</th><th>ГИР БО</th><th>Разница</th><th>Статус</th><th>Источник</th></tr>
+          {''.join(rec_rows) or '<tr><td colspan="7">Нет финансовых данных</td></tr>'}</table>
         </div>
         <div class="card">
-          <h2>2. Статусы источников и цикл самопроверки (Verifier Loop)</h2>
-          <table><tr><th>Источник</th><th>Статус</th><th>Артефакт / Причина</th></tr>{''.join(st_rows)}</table>
-          <h2 style="margin-top:16px;">Цикл верификатора</h2>
-          <table><tr><th>Попытка</th><th>Экстрактор</th><th>Вердикт</th><th>Проверка ссылок и ИНН</th></tr>{''.join(trace_rows)}</table>
+          <h2>Риски и ограничения</h2>{''.join(risk_blocks)}
+          <h2>Требует решения аналитика</h2>{esc_html or "Нет открытых вопросов контролёра."}
         </div>
         <div class="card">
-          <h2>3. Сверка показателей документа с ГИР БО ФНС</h2>
-          <table>
-            <tr><th>Показатель</th><th class="num">Год</th><th class="num">Документ</th><th class="num">ГИР БО</th><th class="num">Дельта</th><th>Статус</th><th>Ссылки</th></tr>
-            {''.join(rec_rows)}
-          </table>
+          <h2>Источники</h2>
+          <table><tr><th>Источник</th><th>Статус</th><th>Файл или причина</th></tr>{''.join(st_rows)}</table>
         </div>
         <div class="card">
-          <h2>4. Выявленные риски и ограничения</h2>
-          {''.join(risk_blocks)}
+          <h2>Черновик заключения</h2>
+          <a download="creditlens-{html.escape(result['target_inn'])}.md" href="data:text/markdown;charset=utf-8,{download}">Скачать Markdown ↓</a>
+          <pre class="memo">{html.escape(memo)}</pre>
         </div>
-        <div class="card">
-          <h2>5. Сформированный черновик кредитного заключения (Markdown со ссылками)</h2>
-          <pre class="memo">{html.escape(result['credit_memo_markdown'])}</pre>
-        </div>
+        <details class="card"><summary>Диагностика · {tel['wall_seconds']:.2f} с · вызовов LLM {tel['llm_calls']}</summary>
+          <p>{html.escape(result['provider'])} · {html.escape(result['llm_model'] or 'без модели')} ·
+          успешных {tel['llm_calls_successful']}, ошибок {tel['llm_calls_failed']}, из кэша {tel['llm_calls_cached']},
+          повторов {tel['retries']}, резервных запусков {len(tel['fallbacks'])}</p>
+          <p>Известно токенов: {tokens if tokens is not None else 'н/д'} ({html.escape(src)}).
+          Без данных о расходе: {tel['unknown_usage']}. Время модели: {llm_s if llm_s is not None else 'н/д'} с.</p>
+          <table><tr><th>Шаг</th><th>Причина</th><th>Вход</th><th>Выход</th><th>LLM, с</th><th>Всего, с</th><th>Источник / ошибка</th></tr>{call_rows}</table>
+          <table><tr><th>Попытка</th><th>Экстрактор</th><th>Проверка</th><th>Замечания</th></tr>{''.join(trace_rows)}</table>
+          <table><tr><th>Раунд</th><th>Замечания контролёра</th><th>Перезапуски</th></tr>{''.join(review_rows)}</table>
+          <table><tr><th>Этап</th><th>Секунды</th></tr>{stage_rows}</table>
+        </details>
         """
 
+    options = f"""<option value="hybrid" {mode_hyb}>Hybrid · модель и резервный парсер</option>
+                  <option value="llm" {mode_llm}>LLM · только модель</option>
+                  <option value="deterministic" {mode_det}>Табличный парсер без модели</option>"""
     return f"""<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>CreditLens AI — Прототип рабочего пайплайна (Чекпоинт 2)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CreditLens AI · Досье компании</title>
   <style>{CSS}</style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>CreditLens AI · Рабочее место кредитного аналитика (MVP Чекпоинт 2)</h1>
-      <div class="sub">Фиксированный пайплайн + Verifier Loop + финальный контролёр · Проверяемые ссылки на ЕГРЮЛ и ГИР БО · Решение остаётся за человеком</div>
-    </div>
-    <div class="sub">ИТМО · Команда CreditLens</div>
-  </header>
+  <header><h1>CreditLens AI · Досье компании</h1><div class="sub">ИТМО · Чекпоинт 3</div></header>
   <main>
-    {_render_metrics_banner()}
     <div class="grid">
       <div>
         <div class="card">
-          <h2>Запуск по досье набора</h2>
-          <form method="GET" action="/">
-            <label for="dossier">Выберите досье (12 кейсов)</label>
-            <select id="dossier" name="dossier">{''.join(opts)}</select>
-            <label for="mode">Режим извлечения</label>
-            <select id="mode" name="mode">
-              <option value="llm" {mode_llm}>LLM (Qwen3-30B) + Verifier Loop</option>
-              <option value="hybrid" {mode_hyb}>Hybrid (LLM + Verifier + Fallback)</option>
-              <option value="deterministic" {mode_det}>Детерминированный парсер БФО</option>
-            </select>
-            <button type="submit">Сформировать заключение</button>
+          <h2>Собственное досье</h2>
+          <form method="POST" action="/custom" enctype="multipart/form-data">
+            <label for="inn">ИНН юридического лица</label>
+            <input id="inn" name="inn" type="text" inputmode="numeric" pattern="[0-9]{{10}}" placeholder="10 цифр" required>
+            <label for="year">Отчётный год</label>
+            <input id="year" name="year" type="text" inputmode="numeric" pattern="20[0-9]{{2}}" placeholder="Последний доступный">
+            <p class="hint">Для предварительного анализа по ФНС достаточно ИНН. Для сверки приложите один документ или вставьте текст.</p>
+            <label for="file">Отчётность · PDF или TXT до 12 МБ</label>
+            <input type="file" id="file" name="file" accept=".pdf,.txt">
+            <label for="text">Фрагмент отчётности</label>
+            <textarea id="text" name="text" rows="4" placeholder="ИНН, единицы измерения, годы и строки таблицы"></textarea>
+            <label><input type="checkbox" name="check_pdf" value="1"> Сравнить PDF и JSON ГИР БО вместо своего документа</label>
+            <label for="custom-mode">Извлечение из документа</label>
+            <select id="custom-mode" name="mode">{options}</select>
+            <p class="hint">ИНН отправляется в ФНС. В режимах Hybrid и LLM текст страниц передаётся настроенному серверу модели ({html.escape(DEFAULT_PROVIDER)} · {html.escape(DEFAULT_LLM_MODEL)}).</p>
+            <button type="submit">Проверить компанию</button>
           </form>
         </div>
         <div class="card">
-          <h2>Свой фрагмент документа + ИНН</h2>
-          <form method="POST" action="/custom">
-            <label for="inn">ИНН компании (10 цифр)</label>
-            <input type="text" id="inn" name="inn" value="7714426397" pattern="[0-9]{{10}}" required>
-            <label for="text">Текст отчёта / выдержки БФО</label>
-            <textarea id="text" name="text" rows="7" placeholder="=== СТРАНИЦА 1 ===&#10;ИНН 7714426397&#10;Единица измерения: тыс. руб.&#10;=== СТРАНИЦА 6 ===&#10;Код За 2025 г. За 2024 г.&#10;Выручка 2110  337 759   365 255&#10;Чистая прибыль (убыток) 2400  (13 333)   15 911"></textarea>
-            <button type="submit">Проверить фрагмент</button>
+          <h2>Демонстрация · без сети</h2>
+          <form method="GET" action="/">
+            <label for="dossier">Локальное досье</label>
+            <select id="dossier" name="dossier">{''.join(opts)}</select>
+            <label for="mode">Режим извлечения</label>
+            <select id="mode" name="mode">{options}</select>
+            <button type="submit">Запустить демо</button>
           </form>
         </div>
+        <details class="card"><summary>Метрики набора ЧП2</summary>{_render_metrics_banner()}</details>
       </div>
       <div>
         {right_html}
@@ -331,6 +352,9 @@ class CreditLensHandler(BaseHTTPRequestHandler):
     def _send_html(self, body: str, status: int = 200) -> None:
         encoded = body.encode("utf-8")
         self.send_response(status)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
@@ -351,74 +375,56 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         dossiers = _list_dossiers()
         default_id = dossiers[0][0] if dossiers else None
         selected = qs.get("dossier", [default_id])[0]
-        mode = qs.get("mode", ["llm"])[0]
-        if mode not in ("llm", "deterministic", "hybrid"):
-            mode = "llm"
+        mode = qs.get("mode", ["hybrid"])[0]
+        if mode not in MODES:
+            mode = "hybrid"
 
         result = None
         err = None
-        if selected and (DOSSIERS_DIR / selected).is_dir():
+        if parsed.path != "/" or selected not in dict(dossiers):
+            self._send_html("Досье не найдено", 404)
+            return
+        if selected:
             try:
                 result = run_dossier_pipeline(
                     DOSSIERS_DIR / selected,
                     mode=mode,
-                    cache_dir=CACHE_DIR,
+                    cache_dir=CACHE_DIR, allow_cache_only=True, llm_model="qwen3:30b-a3b", provider="ollama",
                 )
             except Exception as exc:
-                err = str(exc)
+                logging.getLogger(__name__).error("demo_failed type=%s", type(exc).__name__)
+                err = "Не удалось открыть пример. Проверьте выгрузки и наличие pdftotext."
         self._send_html(render_page(selected, mode, result, err))
 
     def do_POST(self) -> None:
         if self.path != "/custom":
             self._send_html("Not found", 404)
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(min(length, 2_000_000)).decode("utf-8", errors="replace")
-        form = urllib.parse.parse_qs(raw)
-        inn = (form.get("inn", ["7714426397"])[0]).strip()
-        text = (form.get("text", [""])[0]).strip()
-        if not text:
-            text = (
-                "=== СТРАНИЦА 1 ===\n"
-                f"ИНН {inn}\nЕдиница измерения: тыс. руб.\n"
-                "=== СТРАНИЦА 6 ===\n"
-                "Наименование показателя   Код   За 2025 г.   За 2024 г.\n"
-                "Выручка   2110   50 000   42 000\n"
-                "Чистая прибыль (убыток)   2400   (1 250)   3 100\n"
-            )
-        result = None
-        err = None
+        origin = self.headers.get("Origin")
+        if origin and origin != "http://" + self.headers.get("Host", ""):
+            self._send_html("Запрос с другого сайта отклонён", 403)
+            return
+        mode = "hybrid"
         try:
-            with tempfile.TemporaryDirectory(prefix="creditlens_ui_") as tmp:
-                tdir = Path(tmp)
-                (tdir / "borrower_custom.txt").write_text(text, encoding="utf-8")
-                # Если в нашем наборе есть реестр ГИР БО для этого ИНН — подтянем для сверки
-                for d in DOSSIERS_DIR.iterdir():
-                    card_p = d / "girbo_card.json"
-                    bfo_p = d / "girbo_bfo.json"
-                    if card_p.exists() and bfo_p.exists():
-                        cdata = strict_json(card_p.read_text(encoding="utf-8"))
-                        if cdata.get("inn") == inn:
-                            (tdir / "girbo_card.json").write_bytes(card_p.read_bytes())
-                            (tdir / "girbo_bfo.json").write_bytes(bfo_p.read_bytes())
-                            break
-                (tdir / "dossier_meta.json").write_text(
-                    json.dumps(
-                        {
-                            "dossier_id": "custom_upload",
-                            "target_inn": inn,
-                            "company_name": f"Пользовательская проверка ИНН {inn}",
-                            "borrower_document": "borrower_custom.txt",
-                            "target_year": "2025",
-                        },
-                        ensure_ascii=False,
-                    ),
-                    encoding="utf-8",
-                )
-                result = run_dossier_pipeline(tdir, mode="deterministic", cache_dir=CACHE_DIR)
+            length = self.headers.get("Content-Length", "")
+            if not length.isdecimal() or len(length) > 10 or not 0 < int(length) <= MAX_BODY:
+                self._send_html(render_page(None, mode, None, "Размер запроса вне допустимого диапазона."), 413)
+                return
+            raw = self.rfile.read(int(length))
+            if len(raw) != int(length):
+                raise InputError("Загрузка прервалась.")
+            fields, suffix, data = parse_form(self.headers.get("Content-Type", ""), raw)
+            mode = fields.get("mode", mode)
+            result = run_custom(fields, suffix, data)
+            body = render_page(None, mode, result)
+        except InputError as exc:
+            self._send_html(render_page(None, mode, None, str(exc)), 400)
+            return
         except Exception as exc:
-            err = str(exc)
-        self._send_html(render_page(None, "deterministic", result, err))
+            logging.getLogger(__name__).error("custom_failed type=%s", type(exc).__name__)
+            self._send_html(render_page(None, mode, None, "Не удалось обработать досье. Проверьте входные данные."), 500)
+            return
+        self._send_html(body)
 
 
 def main() -> int:
