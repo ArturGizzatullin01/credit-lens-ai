@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="990" viewBox="0 0 1760 990" role="img" aria-labelledby="title desc">
+<title id="title">CreditLens AI. Компоненты приложения</title>
+<desc id="desc">Аналитик запускает обработку через веб-интерфейс или CLI. Оркестратор вызывает загрузчик ФНС, парсеры, модель, сверку, сборку заключения и контролёр. Демо работает с локальными данными.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 0 8Z" fill="#416380"/></marker></defs>
+<rect width="1760" height="990" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#162e46">
+<rect x="295" y="106" width="1170" height="812" rx="20" fill="#f3f8fc" stroke="#96b6ce" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="34" y="63" text-anchor="start" font-size="37" fill="#0e756f" font-weight="700">CreditLens AI</text>
+<text x="317" y="63" text-anchor="start" font-size="35" fill="#132f48" font-weight="700">Компоненты обработки досье</text>
+<text x="1726" y="58" text-anchor="end" font-size="17" fill="#42617b" font-weight="700">C4   /   УРОВЕНЬ 3     •     ЧП 3</text>
+<text x="335" y="145" text-anchor="start" font-size="16" fill="#466b87" font-weight="700">КОНТЕЙНЕР   /   ПРИЛОЖЕНИЕ PYTHON</text>
+<text x="1420" y="145" text-anchor="end" font-size="16" fill="#466b87" font-weight="400">Стрелки показывают вызовы и зависимости</text>
+<rect x="24" y="178" width="230" height="118" rx="11" fill="#142f4b"/>
+<text x="139.0" y="212" text-anchor="middle" font-size="21" fill="white" font-weight="700">Аналитик</text>
+<text x="139.0" y="239" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">Пользователь</text>
+<text x="139.0" y="270" text-anchor="middle" font-size="17" fill="white" font-weight="400">ИНН и отчётность</text>
+<rect x="335" y="178" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="480.0" y="212" text-anchor="middle" font-size="21" fill="white" font-weight="700">Веб-интерфейс</text>
+<text x="480.0" y="239" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">web_ui · HTTP</text>
+<text x="480.0" y="270" text-anchor="middle" font-size="17" fill="white" font-weight="400">Форма и результат</text>
+<rect x="730" y="178" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="875.0" y="212" text-anchor="middle" font-size="21" fill="white" font-weight="700">Приём досье</text>
+<text x="875.0" y="239" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">dossier</text>
+<text x="875.0" y="270" text-anchor="middle" font-size="17" fill="white" font-weight="400">Проверка полей и файла</text>
+<rect x="1125" y="178" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="1270.0" y="212" text-anchor="middle" font-size="21" fill="white" font-weight="700">Телеметрия</text>
+<text x="1270.0" y="239" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">telemetry</text>
+<text x="1270.0" y="270" text-anchor="middle" font-size="17" fill="white" font-weight="400">Время, токены и отказы</text>
+<rect x="1510" y="178" width="230" height="118" rx="11" fill="#116f6a"/>
+<text x="1625.0" y="212" text-anchor="middle" font-size="21" fill="white" font-weight="700">Рабочие файлы</text>
+<text x="1625.0" y="239" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">Временная папка</text>
+<text x="1625.0" y="270" text-anchor="middle" font-size="17" fill="white" font-weight="400">На один запуск UI</text>
+<rect x="335" y="376" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="480.0" y="410" text-anchor="middle" font-size="21" fill="white" font-weight="700">Командная строка</text>
+<text x="480.0" y="437" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">pipeline · CLI</text>
+<text x="480.0" y="468" text-anchor="middle" font-size="17" fill="white" font-weight="400">Папка и параметры</text>
+<rect x="1125" y="376" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="1270.0" y="410" text-anchor="middle" font-size="21" fill="white" font-weight="700">Загрузка источников</text>
+<text x="1270.0" y="437" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">ingest</text>
+<text x="1270.0" y="468" text-anchor="middle" font-size="17" fill="white" font-weight="400">Выгрузки и статусы</text>
+<rect x="1510" y="376" width="230" height="118" rx="11" fill="#485e75"/>
+<text x="1625.0" y="410" text-anchor="middle" font-size="21" fill="white" font-weight="700">Сервисы ФНС</text>
+<text x="1625.0" y="437" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">HTTPS</text>
+<text x="1625.0" y="468" text-anchor="middle" font-size="17" fill="white" font-weight="400">ЕГРЮЛ и ГИР БО</text>
+<rect x="335" y="574" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="480.0" y="608" text-anchor="middle" font-size="21" fill="white" font-weight="700">Контролёр</text>
+<text x="480.0" y="635" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">review</text>
+<text x="480.0" y="666" text-anchor="middle" font-size="17" fill="white" font-weight="400">Повтор или эскалация</text>
+<rect x="1125" y="574" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="1270.0" y="608" text-anchor="middle" font-size="21" fill="white" font-weight="700">Разбор документов</text>
+<text x="1270.0" y="635" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">preprocess</text>
+<text x="1270.0" y="666" text-anchor="middle" font-size="17" fill="white" font-weight="400">Реестры и парсер БФО</text>
+<rect x="1510" y="574" width="230" height="118" rx="11" fill="#485e75"/>
+<text x="1625.0" y="608" text-anchor="middle" font-size="21" fill="white" font-weight="700">Poppler</text>
+<text x="1625.0" y="635" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">pdftotext</text>
+<text x="1625.0" y="666" text-anchor="middle" font-size="17" fill="white" font-weight="400">Текст страниц PDF</text>
+<rect x="335" y="772" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="480.0" y="806" text-anchor="middle" font-size="21" fill="white" font-weight="700">Сборка заключения</text>
+<text x="480.0" y="833" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">verifier</text>
+<text x="480.0" y="864" text-anchor="middle" font-size="17" fill="white" font-weight="400">Markdown и источники</text>
+<rect x="730" y="772" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="875.0" y="806" text-anchor="middle" font-size="21" fill="white" font-weight="700">Сверка и риски</text>
+<text x="875.0" y="833" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">reconcile</text>
+<text x="875.0" y="864" text-anchor="middle" font-size="17" fill="white" font-weight="400">Сопоставление по годам</text>
+<rect x="1125" y="772" width="290" height="118" rx="11" fill="#19578c"/>
+<text x="1270.0" y="806" text-anchor="middle" font-size="21" fill="white" font-weight="700">Вызов модели</text>
+<text x="1270.0" y="833" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">llm_extract</text>
+<text x="1270.0" y="864" text-anchor="middle" font-size="17" fill="white" font-weight="400">Факты и судебные акты</text>
+<rect x="1510" y="772" width="230" height="118" rx="11" fill="#485e75"/>
+<text x="1625.0" y="806" text-anchor="middle" font-size="21" fill="white" font-weight="700">Сервер модели</text>
+<text x="1625.0" y="833" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">Ollama / OpenAI API</text>
+<text x="1625.0" y="864" text-anchor="middle" font-size="17" fill="white" font-weight="400">Только живой режим</text>
+<rect x="24" y="574" width="230" height="118" rx="11" fill="#116f6a"/>
+<text x="139.0" y="608" text-anchor="middle" font-size="21" fill="white" font-weight="700">Демо-досье</text>
+<text x="139.0" y="635" text-anchor="middle" font-size="17" fill="#d7edff" font-weight="400">data/dossiers</text>
+<text x="139.0" y="666" text-anchor="middle" font-size="17" fill="white" font-weight="400">Файлы для повтора</text>
+<rect x="730" y="376" width="290" height="316" rx="12" fill="#103b5b"/>
+<text x="875" y="431" text-anchor="middle" font-size="25" fill="white" font-weight="700">Оркестратор</text>
+<text x="875" y="464" text-anchor="middle" font-size="19" fill="#bde6ff" font-weight="400">pipeline</text>
+<text x="875" y="504" text-anchor="middle" font-size="17" fill="white" font-weight="400">Порядок обработки</text>
+<text x="875" y="525" text-anchor="middle" font-size="17" fill="white" font-weight="400">и выбор режима</text>
+<text x="875" y="546" text-anchor="middle" font-size="17" fill="white" font-weight="400"></text>
+<text x="875" y="567" text-anchor="middle" font-size="17" fill="white" font-weight="400">Проверка извлечения</text>
+<text x="875" y="588" text-anchor="middle" font-size="17" fill="white" font-weight="400">через verifier</text>
+<text x="875" y="609" text-anchor="middle" font-size="17" fill="white" font-weight="400"></text>
+<text x="875" y="630" text-anchor="middle" font-size="17" fill="white" font-weight="400">Повторы и резервный</text>
+<text x="875" y="651" text-anchor="middle" font-size="17" fill="white" font-weight="400">разбор таблиц</text>
+<path d="M254 237 H335" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="294" y="224" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">HTTP</text>
+<path d="M140 296 V435 H335" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="286" y="425" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">CLI</text>
+<path d="M625 237 H730" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="677" y="225" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Ввод</text>
+<path d="M875 296 V376" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="919" y="340" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Запуск</text>
+<path d="M625 435 H730" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="677" y="421" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Запуск</text>
+<path d="M625 272 H668 V391 H730" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="693" y="333" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Демо</text>
+<path d="M1020 396 H1074 V236 H1125" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1112" y="335" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">События</text>
+<path d="M1020 449 H1125" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1072" y="436" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">ИНН</text>
+<path d="M1415 435 H1510" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1462" y="422" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">HTTPS</text>
+<path d="M1415 633 H1510" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1462" y="620" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">PDF</text>
+<path d="M1415 831 H1510" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1462" y="818" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">JSON</text>
+<path d="M1020 631 H1125" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1072" y="619" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Файлы</text>
+<path d="M1020 676 H1072 V831 H1125" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="1104" y="741" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Текст</text>
+<path d="M875 692 V772" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="915" y="738" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Факты</text>
+<path d="M730 602 H625" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="677" y="588" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Проверка</text>
+<path d="M730 671 H675 V831 H625" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)"/>
+<text x="635" y="736" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Сводка</text>
+<path d="M1020 195 H1050 V165 H1485 V237 H1510" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+<path d="M335 279 H273 V633 H254" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+<text x="219" y="550" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">Чтение</text>
+<path d="M1270 772 V732 H1439 V238 H1415" fill="none" stroke="#416380" stroke-width="2.3" marker-end="url(#arrow)" stroke-dasharray="6 4"/>
+<text x="1386" y="721" text-anchor="middle" font-size="15" fill="#34536b" font-weight="400">События</text>
+<text x="34" y="958" text-anchor="start" font-size="18" fill="#30516a" font-weight="400">Демо читает выгрузки и кэш Qwen из data/validation/llm_cache без сетевых вызовов. Собственное досье не записывается в кэш.</text>
+</g></svg>
