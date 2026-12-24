@@ -28,6 +28,7 @@ from creditlens.ingest import utc_now_iso
 from creditlens.preprocess import FORM_BY_CODE, METRIC_NAMES
 from creditlens.telemetry import LLMCall, RunTelemetry, estimate_tokens, split_thinking
 
+CP3_MODELS = {"qwen3:30b-a3b": "30b", "qwen3.8:27b": "27b", "qwen3:4b": "4b"}
 DEFAULT_OLLAMA_URL = os.environ.get("CREDITLENS_OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_LLM_MODEL = os.environ.get("CREDITLENS_LLM_MODEL", "qwen3:30b-a3b")
 DEFAULT_PROVIDER = os.environ.get("CREDITLENS_LLM_PROVIDER", "ollama")  # ollama | openai

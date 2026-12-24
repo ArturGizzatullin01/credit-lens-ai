@@ -7,3 +7,4 @@ venv/
 
 # Локальные настройки Claude Code / IDE
 .claude/
+/data/validation/checkpoint3/replay/

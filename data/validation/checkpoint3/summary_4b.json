@@ -1,0 +1,142 @@
+{
+  "llm_model": "qwen3:4b",
+  "mode": "llm",
+  "cache_only": true,
+  "dossiers_count": 12,
+  "extraction": {
+    "text_pdf_correct": 74,
+    "text_pdf_total": 83,
+    "text_pdf_accuracy_pct": 89.16,
+    "scan_pdf_correct": 0,
+    "scan_pdf_total": 4,
+    "scan_pdf_accuracy_pct": 0.0,
+    "overall_correct": 74,
+    "overall_total": 87,
+    "overall_accuracy_pct": 85.06,
+    "missing_slots_checked": 1,
+    "hallucinated_on_missing": 0,
+    "target_threshold_pct": 95.0
+  },
+  "risk_detection": {
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "discrepancy_detection": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "recall_pct": 100.0,
+    "precision_pct": 100.0,
+    "target_recall_pct": 90.0,
+    "target_precision_pct": 85.0
+  },
+  "critical_errors": {
+    "count": 8,
+    "target_max": 0,
+    "items": [
+      {
+        "dossier_id": "d01_cek",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 365255000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d01_cek",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2400 (2024): ожидалось 15911000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d01_cek",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 1600 (2024): ожидалось 834974000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d02_audit_garant",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 1600 (2024): ожидалось 1902000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d04_rt_logistics",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 3101945000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d06_stroyproekt",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 392591000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d06_stroyproekt",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2400 (2024): ожидалось 10417000 руб. (verified), получено None (None)"
+      },
+      {
+        "dossier_id": "d07_agroprom",
+        "type": "key_metric_extraction_error",
+        "detail": "Строка 2110 (2024): ожидалось 79156000 руб. (verified), получено None (None)"
+      }
+    ]
+  },
+  "claim_verifiability": {
+    "verified_claims": 202,
+    "total_claims": 202,
+    "verifiability_pct": 100.0,
+    "target_threshold_pct": 95.0
+  },
+  "efficiency": {
+    "llm_calls": 40,
+    "llm_calls_live": 0,
+    "tokens_sources": [
+      "cached_measured"
+    ],
+    "prompt_tokens": 141486,
+    "completion_tokens": 6772,
+    "total_tokens": 148258,
+    "tokens_per_dossier": {
+      "mean": 12354.833,
+      "median": 11639.0,
+      "p95": 23828.0,
+      "max": 23828.0,
+      "sum": 148258.0
+    },
+    "llm_calls_per_dossier": {
+      "mean": 3.333,
+      "median": 4.0,
+      "p95": 5.0,
+      "max": 5.0,
+      "sum": 40.0
+    },
+    "verifier_retry_tokens": 34961,
+    "verifier_retry_share_pct": 23.58,
+    "review_rerun_tokens": 74246,
+    "review_rerun_share_pct": 50.08,
+    "thinking_share_of_reply_chars_pct": 0.0,
+    "context_truncated_calls": 0,
+    "schema_dropped_items": {},
+    "pipeline_wall_seconds_per_dossier": {
+      "mean": 0.034,
+      "median": 0.039,
+      "p95": 0.071,
+      "max": 0.071,
+      "sum": 0.411
+    },
+    "llm_seconds_per_dossier": {
+      "mean": 5.953,
+      "median": 4.766,
+      "p95": 18.906,
+      "max": 18.906,
+      "sum": 65.482
+    },
+    "llm_seconds_known_for_dossiers": 11,
+    "review_status_counts": {
+      "unresolved": 5,
+      "fixed_by_rerun": 5,
+      "accepted_with_escalations": 2
+    },
+    "review_actions_total": 18
+  }
+}

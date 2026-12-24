@@ -23,6 +23,7 @@ import tempfile
 import urllib.parse
 
 from creditlens.contracts import strict_json
+from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_PROVIDER
 from creditlens.pipeline import run_dossier_pipeline
 from creditlens.preprocess import build_document_digest
 from creditlens.web_evidence import render_history, render_pages
@@ -111,8 +112,15 @@ def _list_dossiers() -> list[tuple[str, str]]:
     return out
 
 
-def _render_metrics_banner() -> str:
+def _render_metrics_banner(cp3: bool = False) -> str:
+    label = "Архив ЧП2"
     mfile = VALIDATION_DIR / "metrics_report_llm.json"
+    if cp3:
+        label = f"ЧП3 · Кэш {html.escape(DEFAULT_LLM_MODEL)}"
+        name = CP3_MODELS.get(DEFAULT_LLM_MODEL)
+        mfile = VALIDATION_DIR / "checkpoint3" / f"summary_{name}.json"
+        if not mfile.exists():
+            return f'<div class="card">{label} · сводка недоступна</div>'
     if not mfile.exists():
         return ""
     m = strict_json(mfile.read_text(encoding="utf-8"))
@@ -122,11 +130,11 @@ def _render_metrics_banner() -> str:
     crit = m["critical_errors"]
     eff = m.get("efficiency") or {}
     eff_tokens = (eff.get("tokens_per_dossier") or {}).get("median")
-    eff_tokens = f"{eff_tokens:.0f}" if isinstance(eff_tokens, (int, float)) else "н/д"
+    eff_tokens = f"{eff_tokens:g}" if isinstance(eff_tokens, (int, float)) else "н/д"
     eff_src = html.escape(", ".join(eff.get("tokens_sources") or []) or "нет данных")
     return f"""
     <div class="card">
-      <h2>Архив ЧП2 · Сводка валидационного набора ({m['dossiers_count']} досье, режим LLM + Verifier Loop)</h2>
+      <h2>{label} · Сводка валидационного набора ({m['dossiers_count']} досье, режим LLM + Verifier Loop)</h2>
       <div class="kpi-row">
         <div class="kpi"><div class="val">{ext['text_pdf_accuracy_pct']}% ({ext['text_pdf_correct']}/{ext['text_pdf_total']})</div><div class="lbl">Извлечение (текстовые PDF), скан без OCR: {ext['scan_pdf_correct']}/{ext['scan_pdf_total']}</div></div>
         <div class="kpi"><div class="val">R {disc['recall_pct']}% · P {disc['precision_pct']}%</div><div class="lbl">Расхождения с ГИР БО (TP={disc['tp']}, FP={disc['fp']}, FN={disc['fn']})</div></div>
@@ -138,7 +146,7 @@ def _render_metrics_banner() -> str:
     """
 
 
-def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None, *, pages: list[dict] | None = None) -> str:
+def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None, *, pages: list[dict] | None = None, cp3: bool = False) -> str:
     dossiers = _list_dossiers()
     opts = []
     for did, lbl in dossiers:
@@ -309,7 +317,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
     <div class="sub">ИТМО · Команда CreditLens</div>
   </header>
   <main>
-    {_render_metrics_banner()}
+    {_render_metrics_banner(cp3)}
     <div class="grid">
       <div>
         <div class="card">
@@ -319,7 +327,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             <select id="dossier" name="dossier">{''.join(opts)}</select>
             <label for="mode">Режим извлечения · офлайн</label>
             <select id="mode" name="mode">
-              <option value="llm" {mode_llm}>LLM (Qwen3-30B) + Verifier Loop</option>
+              <option value="llm" {mode_llm}>LLM ({html.escape(DEFAULT_LLM_MODEL)}) + Verifier Loop</option>
               <option value="hybrid" {mode_hyb}>Hybrid (LLM + Verifier + Fallback)</option>
               <option value="deterministic" {mode_det}>Детерминированный парсер БФО</option>
             </select>
@@ -349,6 +357,8 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
 
 
 class CreditLensHandler(BaseHTTPRequestHandler):
+    cache_dir = CACHE_DIR
+
     def log_message(self, fmt: str, *args) -> None:
         return
 
@@ -387,7 +397,7 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                 result = run_dossier_pipeline(
                     DOSSIERS_DIR / selected,
                     mode=mode,
-                    cache_dir=CACHE_DIR,
+                    cache_dir=self.cache_dir,
                     allow_cache_only=True,
                 )
                 directory = DOSSIERS_DIR / selected
@@ -396,7 +406,7 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                     pages = build_document_digest(directory / meta["borrower_document"])["relevant_pages"]
             except Exception as exc:
                 err = str(exc)
-        self._send_html(render_page(selected, mode, result, err, pages=pages))
+        self._send_html(render_page(selected, mode, result, err, pages=pages, cp3=self.cache_dir != CACHE_DIR))
 
     def do_POST(self) -> None:
         if self.path != "/custom":
@@ -410,7 +420,7 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         year = form.get("year", [""])[0].strip()
         if not text or not re.fullmatch(r"[0-9]{10}", inn) or (year and not re.fullmatch(r"[1-9][0-9]{3}", year)):
             self._send_html(render_page(None, "deterministic", None,
-                "Введите ИНН из 10 цифр и текст отчёта. Если указан год, нужны четыре цифры."), 400)
+                "Введите ИНН из 10 цифр и текст отчёта. Если указан год, нужны четыре цифры.", cp3=self.cache_dir != CACHE_DIR), 400)
             return
         result = None
         err = None
@@ -448,18 +458,26 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                     encoding="utf-8",
                 )
                 pages = build_document_digest(tdir / "borrower_custom.txt")["relevant_pages"]
-                result = run_dossier_pipeline(tdir, mode="deterministic", cache_dir=CACHE_DIR)
+                result = run_dossier_pipeline(tdir, mode="deterministic", cache_dir=self.cache_dir)
         except Exception as exc:
             err = str(exc)
-        self._send_html(render_page(None, "deterministic", result, err, pages=pages))
+        self._send_html(render_page(None, "deterministic", result, err, pages=pages, cp3=self.cache_dir != CACHE_DIR))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--cp3", action="store_true", help="Воспроизвести ответы ЧП3 без подключения к модели")
     args = parser.parse_args()
-    server = HTTPServer((args.host, args.port), CreditLensHandler)
+
+    if args.cp3 and (DEFAULT_LLM_MODEL not in CP3_MODELS or DEFAULT_PROVIDER != "ollama"):
+        parser.error("--cp3 поддерживает Ollama и модели " + ", ".join(CP3_MODELS))
+
+    class Handler(CreditLensHandler):
+        cache_dir = VALIDATION_DIR / "checkpoint3" / "llm_cache" if args.cp3 else CACHE_DIR
+
+    server = HTTPServer((args.host, args.port), Handler)
     print(f"CreditLens AI UI запущен: http://{args.host}:{args.port}")
     try:
         server.serve_forever()

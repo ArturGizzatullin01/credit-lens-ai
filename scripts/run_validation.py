@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from creditlens.contracts import strict_json  # noqa: E402
-from creditlens.llm_extract import DEFAULT_LLM_MODEL, DEFAULT_OLLAMA_URL, DEFAULT_PROVIDER  # noqa: E402
+from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_OLLAMA_URL, DEFAULT_PROVIDER  # noqa: E402
 from creditlens.metrics import evaluate_dataset_runs  # noqa: E402
 from creditlens.pipeline import run_dossier_pipeline  # noqa: E402
 
@@ -37,6 +37,7 @@ def run_benchmark(
     only: list[str] | None = None,
     fresh: bool = False,
     output_dir: Path = VAL_DIR,
+    cache_dir: Path = CACHE_DIR,
 ) -> None:
     gt = strict_json((VAL_DIR / "ground_truth.json").read_text(encoding="utf-8"))
     if only:
@@ -62,7 +63,7 @@ def run_benchmark(
             res = run_dossier_pipeline(
                 DOSSIERS_DIR / did,
                 mode=mode,
-                cache_dir=None if fresh else CACHE_DIR,
+                cache_dir=None if fresh else cache_dir,
                 allow_cache_only=cache_only,
                 llm_model=model,
                 ollama_url=llm_url,
@@ -120,7 +121,8 @@ def main() -> int:
     parser.add_argument("--modes", nargs="+", default=["deterministic", "llm", "hybrid"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--fresh", action="store_true", help="Не читать и не записывать кэш LLM")
-    parser.add_argument("--output-dir", type=Path, default=VAL_DIR, help="Каталог результатов прогона")
+    parser.add_argument("--output-dir", type=Path, default=None, help="Каталог результатов прогона")
+    group.add_argument("--cp3", action="store_true", help="Офлайн по отдельному кэшу ЧП3")
     group.add_argument("--cache-only", action="store_true", help="Только сохранённые ответы LLM, без сети")
     parser.add_argument("--model", default=DEFAULT_LLM_MODEL)
     parser.add_argument("--llm-url", default=DEFAULT_OLLAMA_URL)
@@ -129,9 +131,15 @@ def main() -> int:
     parser.add_argument("--max-review-rounds", type=int, default=2)
     parser.add_argument("--only", nargs="+", default=None, help="Прогнать только указанные досье")
     args = parser.parse_args()
+    default_dir = VAL_DIR
+    if args.cp3:
+        if args.model not in CP3_MODELS or args.provider != "ollama":
+            parser.error("--cp3 поддерживает Ollama и модели " + ", ".join(CP3_MODELS))
+        default_dir = VAL_DIR / "checkpoint3" / "replay" / CP3_MODELS[args.model]
     run_benchmark(
         tuple(args.modes),
-        cache_only=args.cache_only,
+        cache_only=args.cache_only or args.cp3,
+        cache_dir=VAL_DIR / "checkpoint3" / "llm_cache" if args.cp3 else CACHE_DIR,
         model=args.model,
         llm_url=args.llm_url,
         provider=args.provider,
@@ -139,7 +147,7 @@ def main() -> int:
         max_review_rounds=args.max_review_rounds,
         only=args.only,
         fresh=args.fresh,
-        output_dir=args.output_dir,
+        output_dir=args.output_dir or default_dir,
     )
     return 0
 
