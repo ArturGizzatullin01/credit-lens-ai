@@ -438,10 +438,11 @@ class CreditLensHandler(BaseHTTPRequestHandler):
             self._send_html("Запрос с другого сайта отклонён", 403)
             return
         mode = "hybrid"
+        cp3 = self.cache_dir != CACHE_DIR
         try:
             length = self.headers.get("Content-Length", "")
             if not length.isdecimal() or len(length) > 10 or not 0 < int(length) <= MAX_BODY:
-                self._send_html(render_page(None, mode, None, "Размер запроса вне допустимого диапазона."), 413)
+                self._send_html(render_page(None, mode, None, "Размер запроса вне допустимого диапазона.", cp3=cp3), 413)
                 return
             raw = self.rfile.read(int(length))
             if len(raw) != int(length):
@@ -449,13 +450,13 @@ class CreditLensHandler(BaseHTTPRequestHandler):
             fields, suffix, data = parse_form(self.headers.get("Content-Type", ""), raw)
             mode = fields.get("mode", mode)
             result = run_custom(fields, suffix, data)
-            body = render_page(None, mode, result, pages=result.get("pages"), cp3=self.cache_dir != CACHE_DIR)
+            body = render_page(None, mode, result, pages=result.get("pages"), cp3=cp3)
         except InputError as exc:
-            self._send_html(render_page(None, mode, None, str(exc)), 400)
+            self._send_html(render_page(None, mode, None, str(exc), cp3=cp3), 400)
             return
         except Exception as exc:
             logging.getLogger(__name__).error("custom_failed type=%s", type(exc).__name__)
-            self._send_html(render_page(None, mode, None, "Не удалось обработать досье. Проверьте входные данные."), 500)
+            self._send_html(render_page(None, mode, None, "Не удалось обработать досье. Проверьте входные данные.", cp3=cp3), 500)
             return
         self._send_html(body)
 

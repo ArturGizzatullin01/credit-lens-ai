@@ -14,7 +14,7 @@ import re
 from creditlens.contracts import SourceStatus
 from creditlens.dossier import MAX_BODY, run_custom
 from creditlens.ingest import fetch_company_online
-from creditlens.web_ui import CreditLensHandler, DOSSIERS_DIR
+from creditlens.web_ui import CreditLensHandler, DOSSIERS_DIR, VALIDATION_DIR
 
 CEK = DOSSIERS_DIR / "d01_cek"
 INN = "7714426397"
@@ -202,6 +202,21 @@ class FormTest(unittest.TestCase):
             self.assertEqual(self.upload(name, data)[0], 400)
         self.assertEqual(self.request("/custom", b"", **{"Content-Length": str(MAX_BODY + 1)})[0], 413)
         fetch.assert_not_called()
+
+    @patch.object(CreditLensHandler, "cache_dir", VALIDATION_DIR / "checkpoint3" / "llm_cache")
+    def test_cp3_demo_stays_selected_when_custom_form_fails(self):
+        status, page = self.upload("t.txt", TEXT.encode(), inn="xxx")
+        self.assertEqual(status, 400)
+        self.assertIn("ЧП3 · ", page)
+
+        status, page = self.request("/custom", b"", **{"Content-Length": str(MAX_BODY + 1)})
+        self.assertEqual(status, 413)
+        self.assertIn("ЧП3 · ", page)
+
+        with patch("creditlens.web_ui.run_custom", side_effect=RuntimeError), self.assertLogs("creditlens.web_ui"):
+            status, page = self.upload("t.txt", TEXT.encode())
+        self.assertEqual(status, 500)
+        self.assertIn("ЧП3 · ", page)
 
     @patch("urllib.request.urlopen", side_effect=AssertionError("network forbidden"))
     def test_all_offline_cases(self, network):
