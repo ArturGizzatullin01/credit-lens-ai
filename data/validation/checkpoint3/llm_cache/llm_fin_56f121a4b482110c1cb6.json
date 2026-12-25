@@ -1,0 +1,47 @@
+{
+  "model": "qwen3:30b-a3b",
+  "provider": "ollama",
+  "created_at": "2026-12-24T22:15:44.523574+00:00",
+  "parsed": {
+    "company_inn": "7805212917",
+    "unit": "тыс. руб.",
+    "facts": [
+      {
+        "line_code": "2110",
+        "period": 2025,
+        "value": 239038,
+        "page": 3
+      },
+      {
+        "line_code": "2400",
+        "period": 2025,
+        "value": 4918,
+        "page": 3
+      },
+      {
+        "line_code": "1600",
+        "period": 2025,
+        "value": 124932,
+        "page": 2
+      },
+      {
+        "line_code": "1300",
+        "period": 2025,
+        "value": 24872,
+        "page": 2
+      }
+    ]
+  },
+  "raw_reply": "{\"company_inn\": \"7805212917\", \"unit\": \"тыс. руб.\", \"facts\": [{\"line_code\": \"2110\", \"period\": 2025, \"value\": 239038, \"page\": 3}, {\"line_code\": \"2400\", \"period\": 2025, \"value\": 4918, \"page\": 3}, {\"line_code\": \"1600\", \"period\": 2025, \"value\": 124932, \"page\": 2}, {\"line_code\": \"1300\", \"period\": 2025, \"value\": 24872, \"page\": 2}]}",
+  "usage": {
+    "prompt_tokens": 2713,
+    "completion_tokens": 172,
+    "llm_seconds": 1.345,
+    "wall_seconds": 1.346,
+    "load_seconds": 0.001,
+    "thinking_chars": 0,
+    "context_limit": 16384,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

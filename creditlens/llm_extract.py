@@ -1,7 +1,7 @@
 """LLM-извлечение финансовых показателей и параметров судебных актов.
 
 Поддерживает:
-- Ollama /api/chat (по умолчанию http://10.0.0.8:11434, модель qwen3:30b-a3b);
+- Ollama /api/chat (по умолчанию http://127.0.0.1:11434, модель qwen3:30b-a3b);
 - OpenAI-совместимый /v1/chat/completions (vLLM, LM Studio, OpenRouter и т.п.) —
   `CREDITLENS_LLM_PROVIDER=openai`, ключ в `CREDITLENS_LLM_API_KEY`;
 - офлайн-кэш ответов LLM для воспроизведения проверяющим без GPU/ключа.
@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import getpass
 import hashlib
 import http.client
 import logging
@@ -19,8 +20,10 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import time
 from typing import Any
+import urllib.parse
 import urllib.request
 
 from creditlens.contracts import CourtFact, ExtractedFact, normalize_unit, strict_json, to_rubles
@@ -28,11 +31,68 @@ from creditlens.ingest import utc_now_iso
 from creditlens.preprocess import FORM_BY_CODE, METRIC_NAMES
 from creditlens.telemetry import LLMCall, RunTelemetry, estimate_tokens, split_thinking
 
-DEFAULT_OLLAMA_URL = os.environ.get("CREDITLENS_OLLAMA_URL", "http://10.0.0.8:11434")
+CP3_MODELS = {"qwen3:30b-a3b": "30b", "qwen3.8:27b": "27b", "qwen3:4b": "4b"}
+DEFAULT_OLLAMA_URL = os.environ.get("CREDITLENS_OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_LLM_MODEL = os.environ.get("CREDITLENS_LLM_MODEL", "qwen3:30b-a3b")
 DEFAULT_PROVIDER = os.environ.get("CREDITLENS_LLM_PROVIDER", "ollama")  # ollama | openai
-DEFAULT_NUM_CTX = int(os.environ.get("CREDITLENS_NUM_CTX", "8192"))
+DEFAULT_NUM_CTX = int(os.environ.get("CREDITLENS_NUM_CTX", "16384"))
 DEFAULT_TIMEOUT = int(os.environ.get("CREDITLENS_LLM_TIMEOUT", "120"))
+
+
+def _safe_trace_url(base_url: str) -> str:
+    """Возвращает scheme://host[:port]/path без учётных данных и query."""
+    parsed = urllib.parse.urlsplit(base_url)
+    host = parsed.hostname or ""
+    netloc = f"{host}:{parsed.port}" if parsed.port else host
+    return urllib.parse.urlunsplit((parsed.scheme, netloc, parsed.path.rstrip("/"), "", ""))
+
+
+def _append_usage_trace(
+    *,
+    call: LLMCall,
+    provider: str,
+    base_url: str,
+) -> None:
+    """Пишет append-only аудит-трейс живых обращений к LLM (кто, когда, куда, сколько токенов)."""
+    env_path = os.environ.get("CREDITLENS_LLM_TRACE_PATH")
+    if env_path is not None:
+        if not env_path.strip():
+            return
+        trace_path = Path(env_path).expanduser()
+    else:
+        if call.from_cache:
+            return
+        trace_path = Path("~/.cache/creditlens/llm_usage_trace.jsonl").expanduser()
+
+    record = {
+        "timestamp": utc_now_iso(),
+        "user": os.environ.get("CREDITLENS_USER") or getpass.getuser(),
+        "host": socket.gethostname(),
+        "provider": provider,
+        "base_url": _safe_trace_url(base_url),
+        "model": call.model,
+        "step": call.step,
+        "attempt": call.attempt,
+        "trigger": call.trigger,
+        "error_type": call.error_type,
+        "from_cache": call.from_cache,
+        "tokens_source": call.tokens_source,
+        "prompt_tokens": call.prompt_tokens,
+        "completion_tokens": call.completion_tokens,
+        "total_tokens": call.total_tokens,
+        "thinking_chars": call.thinking_chars,
+        "llm_seconds": call.llm_seconds,
+        "wall_seconds": call.wall_seconds,
+        "context_limit": call.context_limit,
+        "context_truncated": call.context_truncated,
+    }
+    try:
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
+        with trace_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        # Ошибка записи локального трейса не должна ломать основной пайплайн
+        pass
 
 # JSON-схемы ответа. Ollama (>=0.5) ограничивает генерацию схемой через поле `format`,
 # поэтому модель не может вернуть другие ключи (`code`/`year` вместо `line_code`/`period`).
@@ -137,7 +197,7 @@ def call_llm_json(
         data = _post_json(f"{base_url.rstrip('/')}/api/chat", payload, {}, timeout)
         wall = time.perf_counter() - t0
         message = data.get("message", {})
-        content = message.get("content", "")
+        content = message.get("content") or ""
         thinking = message.get("thinking") or split_thinking(content)[0]
         prompt_tokens = data.get("prompt_eval_count")
         completion_tokens = data.get("eval_count")
@@ -182,7 +242,19 @@ def call_llm_json(
         }
     else:
         raise ValueError(f"Неизвестный провайдер LLM: {provider!r}")
-    return _extract_json_block(content), content, usage
+    try:
+        parsed = _extract_json_block(content)
+    except ValueError:
+        if response_schema is not FIN_RESPONSE_SCHEMA:
+            raise
+        # Сохраняем стоимость неудачной попытки, но не кэшируем ошибку.
+        parsed = None
+    if response_schema is FIN_RESPONSE_SCHEMA and (
+        not isinstance(parsed, dict) or not isinstance(parsed.get("facts"), list)
+    ):
+        parsed = None
+        usage["invalid_financial_response"] = True
+    return parsed, content, usage
 
 
 def call_ollama_json(
@@ -217,6 +289,10 @@ def _model_error(exc: Exception) -> ModelError:
         return ModelError("connection_error", "Сервер модели недоступен")
     return ModelError("invalid_response", "Некорректный формат ответа модели")
 
+def _cache_path(directory: Path, kind: str, material: str) -> Path:
+    key = hashlib.sha256(material.encode("utf-8")).hexdigest()[:20]
+    return directory / f"llm_{kind}_{key}.json"
+
 
 def cached_llm_call(
     kind: str,
@@ -240,8 +316,7 @@ def cached_llm_call(
     Ключ кэша зависит только от модели и текста промптов (как в ЧП2), поэтому
     сохранённые ответы остаются валидными.
     """
-    cache_key = hashlib.sha256(cache_key_material.encode("utf-8")).hexdigest()[:20]
-    cache_file = cache_dir / f"llm_{kind}_{cache_key}.json" if cache_dir else None
+    cache_file = _cache_path(cache_dir, kind, cache_key_material) if cache_dir else None
     prompt_chars = len(system_prompt) + len(user_prompt)
     t0 = time.perf_counter()
 
@@ -298,12 +373,10 @@ def cached_llm_call(
                 system_prompt, user_prompt, base_url=base_url, model=model,
                 provider=provider, response_schema=response_schema,
             )
-            if not isinstance(parsed, dict):
-                raise ValueError("Ожидался объект")
-            if kind == "fin":
-                if not isinstance(parsed.get("facts"), list):
-                    raise ValueError("Ожидался список фактов")
-                if parsed.get("unit"):
+            if response_schema is FIN_RESPONSE_SCHEMA:
+                if not isinstance(parsed, dict) or not isinstance(parsed.get("facts"), list):
+                    usage["invalid_financial_response"] = True
+                elif parsed.get("unit"):
                     normalize_unit(str(parsed["unit"]))
         except (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
             error = _model_error(exc)
@@ -312,16 +385,18 @@ def cached_llm_call(
                 "llm_failed step=%s attempt=%s trigger=%s type=%s seconds=%s",
                 step, attempt, trigger, error.code, elapsed,
             )
+            failed = LLMCall(
+                step=step, model=model, attempt=attempt, trigger=trigger,
+                from_cache=False, tokens_source="unknown", prompt_tokens=None,
+                completion_tokens=None, llm_seconds=None, wall_seconds=elapsed,
+                prompt_chars=prompt_chars, reply_chars=0, thinking_chars=0,
+                error=str(error), error_type=error.code,
+            )
             if telemetry is not None:
-                telemetry.record_llm(LLMCall(
-                    step=step, model=model, attempt=attempt, trigger=trigger,
-                    from_cache=False, tokens_source="unknown", prompt_tokens=None,
-                    completion_tokens=None, llm_seconds=None, wall_seconds=elapsed,
-                    prompt_chars=prompt_chars, reply_chars=0, thinking_chars=0,
-                    error=str(error), error_type=error.code,
-                ))
+                telemetry.record_llm(failed)
+            _append_usage_trace(call=failed, provider=provider, base_url=base_url)
             raise error from None
-        if cache_file:
+        if cache_file and not usage.get("invalid_financial_response"):
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(
                 json.dumps(
@@ -355,8 +430,13 @@ def cached_llm_call(
             context_limit=usage.get("context_limit"),
             context_truncated=usage.get("context_truncated"),
         )
+    if not call.from_cache and usage.get("invalid_financial_response"):
+        call.error_type = "invalid_financial_response"
+        call.error = "Неверный формат финансового ответа"
+        logging.getLogger(__name__).warning("llm_failed step=%s attempt=%s type=%s", step, attempt, call.error_type)
     if telemetry is not None:
         telemetry.record_llm(call)
+    _append_usage_trace(call=call, provider=provider, base_url=base_url)
     return parsed, raw_reply, call
 
 
@@ -380,10 +460,11 @@ def extract_financial_facts_llm(
     if digest.get("is_scan_without_text"):
         return [], {"skipped": "scan_without_text_layer", "model": model}
 
-    pages_blob = []
-    for p in digest["relevant_pages"]:
-        pages_blob.append(f"=== СТРАНИЦА {p['page']} ===\n{p['text']}")
-    doc_text = "\n\n".join(pages_blob)
+    def page_text(ordinals: dict[int, int]) -> str:
+        return "\n\n".join(
+            f"=== СТРАНИЦА {ordinals.get(p['page'], p['page'])} ===\n{p['text']}"
+            for p in digest["relevant_pages"]
+        )
 
     system_prompt = (
         "Ты модуль структурированного извлечения фактов для кредитного конвейера CreditLens AI. "
@@ -407,7 +488,20 @@ def extract_financial_facts_llm(
     )
     if verifier_feedback:
         user_prompt += f"\nЗАМЕЧАНИЕ КОНТРОЛЁРА ПРЕДЫДУЩЕЙ ПОПЫТКИ (исправь ошибку):\n{verifier_feedback}\n"
-    user_prompt += f"\nТЕКСТ ДОКУМЕНТА:\n{doc_text}"
+    prefix = user_prompt + "\nТЕКСТ ДОКУМЕНТА:\n"
+    user_prompt = prefix + page_text({})
+    # В кэше ЧП2 номера листов TXT были порядковыми. Только для воспроизведения
+    # старого промпта сопоставляем номера по исходной выборке ДО фильтра страниц.
+    legacy_page_map: dict[int, int] = {}
+    numbers = digest.get("page_numbers") or []
+    if allow_cache_only and cache_dir and any(i != n for i, n in enumerate(numbers, 1)):
+        exact = _cache_path(cache_dir, "fin", f"{model}|{system_prompt}|{user_prompt}")
+        if not exact.exists():
+            ordinals = {n: i for i, n in enumerate(numbers, 1)}
+            legacy_prompt = prefix + page_text(ordinals)
+            if _cache_path(cache_dir, "fin", f"{model}|{system_prompt}|{legacy_prompt}").exists():
+                user_prompt = legacy_prompt
+                legacy_page_map = dict(enumerate(numbers, 1))
 
     parsed, _raw_reply, call = cached_llm_call(
         "fin",
@@ -426,7 +520,8 @@ def extract_financial_facts_llm(
         trigger=trigger,
     )
     used_cache = call.from_cache
-    if not isinstance(parsed, dict):
+    invalid_response = not isinstance(parsed, dict) or not isinstance(parsed.get("facts"), list)
+    if invalid_response:
         parsed = {}
 
     doc_inn = parsed.get("company_inn")
@@ -437,6 +532,10 @@ def extract_financial_facts_llm(
     else:
         doc_inn = None
 
+    # Не разрешаем ответу модели привязать чужую отчётность к ИНН заявки.
+    header_inn = digest.get("detected_company_inn")
+    if header_inn and header_inn != expected_inn:
+        doc_inn = header_inn
     if doc_inn is None:
         id_status = "unverified"
     elif doc_inn == expected_inn:
@@ -478,12 +577,15 @@ def extract_financial_facts_llm(
         if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
             _drop("non_numeric_value")
             continue
+        page_num = legacy_page_map.get(page) if legacy_page_map and type(page) is int else page
+        if type(page_num) is not int or page_num not in valid_pages:
+            _drop("invalid_page")
+            continue
         if (code, period) in seen:
             _drop("duplicate")
             continue
         seen.add((code, period))
         val_int = int(round(float(val)))
-        page_num = page if isinstance(page, int) and page in valid_pages else 1
         facts.append(
             ExtractedFact(
                 fact_id=f"doc_{code}_{period}",
@@ -508,6 +610,8 @@ def extract_financial_facts_llm(
     meta = {
         "model": model,
         "used_cache": used_cache,
+        "legacy_page_map": legacy_page_map,
+        "invalid_response": invalid_response,
         "detected_company_inn": doc_inn,
         "identity_status": id_status,
         "unit": unit,

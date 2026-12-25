@@ -52,7 +52,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertTrue((Path(tmp) / "girbo_bfo.json").exists())
             states = {st.source: st.state for st in statuses}
             self.assertEqual(states["ГИР БО ФНС"], "found")
-            self.assertEqual(states["PDF ГИР БО"], "unavailable")
+            self.assertEqual(states["ГИР БО ФНС PDF 2025"], "unavailable")
 
     @patch("creditlens.pipeline.fetch_company_online", side_effect=offline)
     @patch("creditlens.llm_extract._post_json")
@@ -173,6 +173,26 @@ class FormTest(unittest.TestCase):
         status, body = self.upload("scan.pdf", scan.read_bytes())
         self.assertEqual(status, 200)
         self.assertIn("OCR_REQUIRED", body)
+
+    @patch("creditlens.pipeline.fetch_company_online", side_effect=registry)
+    def test_original_hint_and_origin(self, fetch):
+        text = """=== СТРАНИЦА 1 ===
+ИНН 7714426397
+Единица измерения: тыс. руб.
+=== СТРАНИЦА 6 ===
+Код За 2025 г. За 2024 г.
+Выручка 2110  337 759   365 255
+Чистая прибыль (убыток) 2400  (13 333)   15 911"""
+        body = urlencode({"inn": INN, "text": text, "mode": "deterministic"})
+        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        self.assertEqual(self.request("/custom", body, Origin="null", **headers)[0], 403)
+        fetch.assert_not_called()
+        origin = "http://%s:%s" % self.server.server_address
+        status, page = self.request("/custom", body, Origin=origin, **headers)
+        self.assertEqual(status, 200)
+        self.assertIn("совпало 4", page)
+        self.assertEqual(page.count('href="#page=6"'), 4)
+        self.assertIn('id="page=6"', page)
 
     @patch("creditlens.pipeline.fetch_company_online")
     def test_rejected_before_fetch(self, fetch):

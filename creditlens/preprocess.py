@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 import hashlib
 from pathlib import Path
 import re
@@ -60,8 +61,9 @@ def extract_pdf_pages(pdf_path: Path, max_pages: int = 20) -> list[str]:
         timeout=30,
     )
     raw_text = result.stdout.decode("utf-8", errors="replace")
-    pages = [p for p in raw_text.split("\f") if p.strip()]
-    return pages
+    # Poppler завершает каждый лист знаком FF. Пустой лист внутри PDF тоже
+    # занимает физический номер, а после последнего FF нового листа нет.
+    return raw_text.removesuffix("\f").split("\f") if raw_text else []
 
 
 def parse_egrul_pdf(
@@ -73,7 +75,7 @@ def parse_egrul_pdf(
     sha = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     pages = extract_pdf_pages(pdf_path, max_pages=10)
     full_text = "\n\f\n".join(pages)
-    page1 = pages[0] if pages else ""
+    page1 = next((p for p in pages if p.strip()), "")
 
     # На стр. 1 ОГРН и ИНН в шапке ФНС печатает через пробелы: "ИНН 7 7 1 4 4 2 6 3 9 7"
     spaced_inn = re.search(r"ИНН\s+((?:\d\s*){10})(?!\s*\d)", page1)
@@ -161,7 +163,22 @@ def parse_girbo_json_facts(
     card = strict_json(card_path.read_text(encoding="utf-8"))
     bfo = strict_json(bfo_path.read_text(encoding="utf-8"))
     sha = hashlib.sha256(bfo_path.read_bytes()).hexdigest()
-    annual, corr, period_str = select_girbo_report(card, bfo, expected_inn, target_year)
+    _, corr, period_str = select_girbo_report(card, bfo, expected_inn, target_year)
+    return parse_girbo_correction(card, corr, period_str, bfo_path.name, sha, codes)
+
+
+def parse_girbo_correction(
+    card: dict[str, Any],
+    corr: dict[str, Any],
+    period_str: str,
+    filename: str,
+    sha: str,
+    codes: tuple[str, ...],
+    *,
+    include_previous: bool = True,
+) -> list[ExtractedFact]:
+    """Разбирает выбранную и проверенную корректировку одной годовой формы."""
+    expected_inn = card["inn"]
     cur_year = int(period_str)
     prev_year = cur_year - 1
     org_id = card.get("id")
@@ -173,17 +190,27 @@ def parse_girbo_json_facts(
     bal = corr.get("balance") or {}
 
     facts: list[ExtractedFact] = []
+    columns = [("current", cur_year)]
+    if include_previous:
+        columns.append(("previous", prev_year))
     for code in codes:
         form = FORM_BY_CODE[code]
         block = fr if form == "0710002" else bal
-        for prefix, yr in (("current", cur_year), ("previous", prev_year)):
+        for prefix, yr in columns:
             raw_val = block.get(f"{prefix}{code}")
             if raw_val is None:
                 continue
-            val_int = int(round(float(raw_val)))
+            try:
+                amount = Decimal(str(raw_val))
+                if not amount.is_finite() or amount.adjusted() > 30 or amount != amount.to_integral_value():
+                    raise InvalidOperation
+                val_int = int(amount)
+            except InvalidOperation as exc:
+                raise SourceError("needs_review", "invalid_amount",
+                                  f"Некорректная сумма в поле {prefix}{code} за {period_str} год") from exc
             facts.append(
                 ExtractedFact(
-                    fact_id=f"reg_{code}_{yr}",
+                    fact_id=f"reg_{corr_id}_{code}_{yr}",
                     inn=expected_inn,
                     metric=METRIC_NAMES[code],
                     form=form,
@@ -192,7 +219,7 @@ def parse_girbo_json_facts(
                     value=val_int,
                     unit="тыс. руб.",
                     value_rub=to_rubles(val_int, "тыс. руб."),
-                    source_id=f"{bfo_path.name}:bfo_id={corr_id}",
+                    source_id=f"{filename}:bfo_id={corr_id}",
                     source_kind="registry_girbo_json",
                     source_url=url,
                     locator=f"period={period_str}, correctionVersion={corr.get('correctionVersion')}, {prefix}{code}",
@@ -222,8 +249,7 @@ def extract_company_inn_from_pages(pages: list[str]) -> tuple[str | None, list[s
     )
     if company_inns:
         return company_inns[0], all_inns
-    ten_digit = [x for x in all_inns if len(x) == 10]
-    return (ten_digit[0] if len(ten_digit) == 1 else None), all_inns
+    return None, all_inns
 
 
 def _parse_table_numbers(tail: str) -> list[int | None]:
@@ -257,6 +283,37 @@ def _parse_table_numbers(tail: str) -> list[int | None]:
     return parsed
 
 
+_TEXT_PAGE = re.compile(
+    r"^[ \t]*(?:===[ \t]*СТРАНИЦА[ \t]+([+-]?\d+)[ \t]*===|page[ \t]*=[ \t]*([+-]?\d+))[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
+def _numbered_text_pages(raw: str) -> list[tuple[int, str]]:
+    """Сохраняет номера листов в выборке, включая пропуски и неполный первый лист."""
+    markers = list(_TEXT_PAGE.finditer(raw))
+    if not markers:
+        return [(1, raw)]
+    pages: list[tuple[int, str]] = []
+    seen: set[int] = set()
+    for idx, marker in enumerate(markers):
+        number = int(marker.group(1) or marker.group(2))
+        if number <= 0 or number in seen:
+            raise ValueError(f"Исправьте номер страницы {number}. Нужны уникальные положительные номера.")
+        seen.add(number)
+        end = markers[idx + 1].start() if idx + 1 < len(markers) else len(raw)
+        pages.append((number, raw[marker.end():end]))
+    # Вставка из UI может начинаться с ИНН и единиц до первого маркера.
+    prefix = raw[:markers[0].start()]
+    if prefix.strip():
+        if 1 in seen:
+            first = next(i for i, (n, _) in enumerate(pages) if n == 1)
+            pages[first] = (1, prefix + pages[first][1])
+        else:
+            pages.insert(0, (1, prefix))
+    return pages
+
+
 def build_document_digest(
     doc_path: Path,
     source_url: str | None = None,
@@ -266,21 +323,16 @@ def build_document_digest(
     """
     sha = hashlib.sha256(doc_path.read_bytes()).hexdigest()
     if doc_path.suffix.lower() == ".pdf":
-        pages = extract_pdf_pages(doc_path, max_pages=15)
+        numbered = list(enumerate(extract_pdf_pages(doc_path, max_pages=15), start=1))
+        pages = [text for _, text in numbered]
         is_scan = len("".join(pages).strip()) < 80
     else:
-        raw = doc_path.read_text(encoding="utf-8")
-        # Если текстовый документ содержит маркеры === СТРАНИЦА N === или page=N
-        if "=== СТРАНИЦА " in raw:
-            parts = re.split(r"===\s*СТРАНИЦА\s+(\d+)\s*===", raw)
-            pages = []
-            for idx in range(1, len(parts), 2):
-                pages.append(parts[idx + 1])
-        else:
-            pages = [raw]
+        raw = doc_path.read_text(encoding="utf-8-sig")
+        numbered = _numbered_text_pages(raw)
+        pages = [text for _, text in numbered]
         is_scan = len(raw.strip()) < 40
 
-    company_inn, all_inns = extract_company_inn_from_pages(pages)
+    company_inn, all_inns = extract_company_inn_from_pages([p for p in pages if p.strip()])
     # Ищем единицу измерения по документу
     full_text = "\n".join(pages)
     unit = "тыс. руб."
@@ -290,10 +342,10 @@ def build_document_digest(
 
     url = source_url or f"local://{doc_path.name}"
     relevant_pages: list[dict[str, Any]] = []
-    for idx, ptext in enumerate(pages, start=1):
+    for number, ptext in numbered:
         has_codes = bool(re.search(r"\b(?:1100|1200|1300|1400|1500|1600|2110|2120|2200|2300|2400)\b", ptext))
-        if idx == 1 or has_codes:
-            relevant_pages.append({"page": idx, "text": ptext})
+        if (not relevant_pages and ptext.strip()) or has_codes:
+            relevant_pages.append({"page": number, "text": ptext})
 
     return {
         "file_name": doc_path.name,
@@ -304,6 +356,7 @@ def build_document_digest(
         "all_detected_inns": all_inns,
         "detected_unit": unit,
         "page_count": len(pages),
+        "page_numbers": [number for number, _ in numbered],
         "relevant_pages": relevant_pages,
     }
 
@@ -312,6 +365,7 @@ def parse_bfo_document_deterministic(
     digest: dict[str, Any],
     expected_inn: str,
     target_codes: tuple[str, ...] = ("2110", "2400", "1600", "1300"),
+    target_periods: list[int] | None = None,
 ) -> list[ExtractedFact]:
     """Детерминированно разбирает формы 0710001 (Баланс) и 0710002 (ОФР) по страничному дайджесту."""
     if digest.get("is_scan_without_text"):
@@ -351,7 +405,7 @@ def parse_bfo_document_deterministic(
                 window = " ".join(extra_lines)
                 years_found = [
                     int(y)
-                    for y in re.findall(r"(?:За|декабря)?\s*(20\d{2})\s*(?:г\.|года|год)\b", window, flags=re.I)
+                    for y in re.findall(r"(?:За|декабря)?\s*(20\d{2})\s*(?:г\.(?!\w)|года?\b)", window, flags=re.I)
                 ]
                 if not years_found and "декабря" in window.lower():
                     years_found = [int(y) for y in re.findall(r"\b(20\d{2})\b", window)]
@@ -370,9 +424,13 @@ def parse_bfo_document_deterministic(
             if code not in target_codes or not current_years:
                 continue
             nums = _parse_table_numbers(m_row.group(3))
-            if not nums:
+            # Не разбивать группы тысяч в плоском OCR-тексте на лишние годы.
+            compact = not re.search(r"\s{2,}|\t", m_row.group(3).strip())
+            if not nums or (compact and len(nums) > len(current_years)):
                 continue
             for yr, val in zip(current_years, nums):
+                if target_periods is not None and yr not in target_periods:
+                    continue
                 if (code, yr) in seen_keys:
                     continue
                 seen_keys.add((code, yr))

@@ -233,6 +233,67 @@ class EfficiencyMetricsTest(unittest.TestCase):
         self.assertIn("review_status_counts", eff)
         self.assertIn("total_tokens", report["per_dossier"][0])
 
+    def test_usage_trace_logs_live_calls_without_secrets(self) -> None:
+        import os
+        import tempfile
+        from creditlens import llm_extract
+
+        self.assertEqual(llm_extract.DEFAULT_OLLAMA_URL, "http://127.0.0.1:11434")
+        self.assertEqual(llm_extract.DEFAULT_NUM_CTX, 16384)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            trace_file = Path(tmp) / "trace.jsonl"
+            fake_usage = {
+                "prompt_tokens": 120,
+                "completion_tokens": 30,
+                "llm_seconds": 0.42,
+                "wall_seconds": 0.45,
+                "thinking_chars": 0,
+                "context_limit": 16384,
+                "context_truncated": False,
+            }
+            old_trace = os.environ.get("CREDITLENS_LLM_TRACE_PATH")
+            old_user = os.environ.get("CREDITLENS_USER")
+            os.environ["CREDITLENS_LLM_TRACE_PATH"] = str(trace_file)
+            os.environ["CREDITLENS_USER"] = "tester-user"
+            try:
+                with mock.patch.object(
+                    llm_extract,
+                    "call_llm_json",
+                    return_value=({"ok": True}, '{"ok": true}', fake_usage),
+                ):
+                    llm_extract.cached_llm_call(
+                        "fin",
+                        "test-key",
+                        "sys",
+                        "usr",
+                        cache_dir=None,
+                        allow_cache_only=False,
+                        base_url="http://user:secret-pass@127.0.0.1:11434?token=abc",
+                        provider="ollama",
+                        model="qwen3:30b-a3b",
+                        step="financial_extraction",
+                    )
+            finally:
+                if old_trace is None:
+                    os.environ.pop("CREDITLENS_LLM_TRACE_PATH", None)
+                else:
+                    os.environ["CREDITLENS_LLM_TRACE_PATH"] = old_trace
+                if old_user is None:
+                    os.environ.pop("CREDITLENS_USER", None)
+                else:
+                    os.environ["CREDITLENS_USER"] = old_user
+
+            raw = trace_file.read_text(encoding="utf-8")
+            self.assertNotIn("secret-pass", raw)
+            self.assertNotIn("super-secret-key", raw)
+            self.assertNotIn("token=abc", raw)
+            rec = strict_json(raw.strip())
+            self.assertEqual(rec["user"], "tester-user")
+            self.assertEqual(rec["base_url"], "http://127.0.0.1:11434")
+            self.assertEqual(rec["total_tokens"], 150)
+            self.assertFalse(rec["from_cache"])
+
 
 if __name__ == "__main__":
     unittest.main()

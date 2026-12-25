@@ -1,0 +1,1139 @@
+{
+  "code": "d1384019f33255c42b15727811d026dd698b392b",
+  "date": "2026-12-23",
+  "runs": [
+    {
+      "mode": "deterministic",
+      "llm_model": null,
+      "cache_only": true,
+      "fresh": false,
+      "elapsed_seconds": 0.43,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 0,
+      "context_truncated_calls": 0,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 0,
+        "llm_calls_live": 0,
+        "total_tokens": 0,
+        "tokens_sources": [],
+        "review_status_counts": {
+          "accepted_with_escalations": 8,
+          "accepted": 4
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "llm_model": "qwen3:30b-a3b",
+      "cache_only": true,
+      "fresh": false,
+      "elapsed_seconds": 0.46,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 80438,
+      "context_truncated_calls": 3,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 15,
+        "llm_calls_live": 0,
+        "total_tokens": 89519,
+        "tokens_sources": [
+          "recounted"
+        ],
+        "review_status_counts": {
+          "accepted_with_escalations": 8,
+          "accepted": 4
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 19372,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 6794,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 7492,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 9870,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 7756,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 5248,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 17762,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 4727,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 2559,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 4242,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 3697,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "llm",
+      "llm_model": "qwen3:30b-a3b",
+      "cache_only": true,
+      "fresh": false,
+      "elapsed_seconds": 0.43,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 80438,
+      "context_truncated_calls": 3,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 15,
+        "llm_calls_live": 0,
+        "total_tokens": 89519,
+        "tokens_sources": [
+          "recounted"
+        ],
+        "review_status_counts": {
+          "accepted_with_escalations": 8,
+          "accepted": 4
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 19372,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 6794,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 7492,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 9870,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 7756,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 5248,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 17762,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 0,
+          "tokens": 4727,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 2559,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 4242,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 3697,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "llm_model": "qwen3.8:27b",
+      "cache_only": false,
+      "fresh": true,
+      "elapsed_seconds": 49.17,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 0,
+      "context_truncated_calls": 0,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 14,
+        "llm_calls_live": 14,
+        "total_tokens": 39663,
+        "tokens_sources": [
+          "measured"
+        ],
+        "review_status_counts": {
+          "accepted_with_escalations": 8,
+          "accepted": 4
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 6131,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 2768,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 4883,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 5435,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 5172,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 2851,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 5410,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 2594,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 1144,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 1710,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 1565,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "llm",
+      "llm_model": "qwen3.8:27b",
+      "cache_only": false,
+      "fresh": true,
+      "elapsed_seconds": 76.48,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 0,
+      "context_truncated_calls": 0,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 14,
+        "llm_calls_live": 14,
+        "total_tokens": 39663,
+        "tokens_sources": [
+          "measured"
+        ],
+        "review_status_counts": {
+          "accepted_with_escalations": 8,
+          "accepted": 4
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 6131,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 2768,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 4883,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 5435,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 5172,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 2851,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 5410,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 2594,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 1144,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 1710,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 2,
+          "tokens": 1565,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "llm_model": "qwen3:30b-a3b",
+      "cache_only": false,
+      "fresh": true,
+      "elapsed_seconds": 13.94,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 0,
+      "context_truncated_calls": 0,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 13,
+        "llm_calls_live": 13,
+        "total_tokens": 39756,
+        "tokens_sources": [
+          "measured"
+        ],
+        "review_status_counts": {
+          "fixed_by_rerun": 9,
+          "accepted": 1,
+          "accepted_with_escalations": 2
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 6339,
+          "fallback": true
+        },
+        {
+          "id": "d02",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 2836,
+          "fallback": true
+        },
+        {
+          "id": "d03",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 5015,
+          "fallback": true
+        },
+        {
+          "id": "d04",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 5552,
+          "fallback": true
+        },
+        {
+          "id": "d05",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 5312,
+          "fallback": true
+        },
+        {
+          "id": "d06",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 2885,
+          "fallback": true
+        },
+        {
+          "id": "d07",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 5563,
+          "fallback": true
+        },
+        {
+          "id": "d08",
+          "review": "accepted",
+          "live_calls": 1,
+          "tokens": 2793,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "fixed_by_rerun",
+          "live_calls": 1,
+          "tokens": 965,
+          "fallback": true
+        },
+        {
+          "id": "d10",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 1673,
+          "fallback": true
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 823,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    },
+    {
+      "mode": "llm",
+      "llm_model": "qwen3:30b-a3b",
+      "cache_only": false,
+      "fresh": true,
+      "elapsed_seconds": 76.76,
+      "dossiers_count": 12,
+      "extraction": {
+        "text_pdf_correct": 83,
+        "text_pdf_total": 83,
+        "text_pdf_accuracy_pct": 100.0,
+        "scan_pdf_correct": 0,
+        "scan_pdf_total": 4,
+        "scan_pdf_accuracy_pct": 0.0,
+        "overall_correct": 83,
+        "overall_total": 87,
+        "overall_accuracy_pct": 95.4,
+        "missing_slots_checked": 1,
+        "hallucinated_on_missing": 0,
+        "target_threshold_pct": 95.0
+      },
+      "discrepancy_detection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "risk_detection": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "recall_pct": 100.0,
+        "precision_pct": 100.0,
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0
+      },
+      "court_cases": {
+        "total": 2,
+        "role_correct": 2,
+        "role_accuracy_pct": 100.0,
+        "awarded_amount_correct": 2,
+        "awarded_amount_accuracy_pct": 100.0,
+        "identity_status_correct": 2,
+        "identity_accuracy_pct": 100.0
+      },
+      "memo_completeness": {
+        "present_items": 45,
+        "required_items": 45,
+        "completeness_pct": 100.0,
+        "target_threshold_pct": 90.0
+      },
+      "claim_verifiability": {
+        "verified_claims": 211,
+        "total_claims": 211,
+        "verifiability_pct": 100.0,
+        "target_threshold_pct": 95.0
+      },
+      "thinking_chars": 0,
+      "context_truncated_calls": 0,
+      "critical_errors": 0,
+      "efficiency": {
+        "llm_calls": 25,
+        "llm_calls_live": 25,
+        "total_tokens": 90880,
+        "tokens_sources": [
+          "measured"
+        ],
+        "review_status_counts": {
+          "fixed_by_rerun": 10,
+          "accepted_with_escalations": 2
+        }
+      },
+      "dossiers": [
+        {
+          "id": "d01",
+          "review": "fixed_by_rerun",
+          "live_calls": 4,
+          "tokens": 18006,
+          "fallback": false
+        },
+        {
+          "id": "d02",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 5891,
+          "fallback": false
+        },
+        {
+          "id": "d03",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 10336,
+          "fallback": false
+        },
+        {
+          "id": "d04",
+          "review": "fixed_by_rerun",
+          "live_calls": 3,
+          "tokens": 17007,
+          "fallback": false
+        },
+        {
+          "id": "d05",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 10868,
+          "fallback": false
+        },
+        {
+          "id": "d06",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 6041,
+          "fallback": false
+        },
+        {
+          "id": "d07",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 11395,
+          "fallback": false
+        },
+        {
+          "id": "d08",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 5606,
+          "fallback": false
+        },
+        {
+          "id": "d09",
+          "review": "fixed_by_rerun",
+          "live_calls": 2,
+          "tokens": 2164,
+          "fallback": false
+        },
+        {
+          "id": "d10",
+          "review": "fixed_by_rerun",
+          "live_calls": 3,
+          "tokens": 2743,
+          "fallback": false
+        },
+        {
+          "id": "d11",
+          "review": "accepted_with_escalations",
+          "live_calls": 1,
+          "tokens": 823,
+          "fallback": false
+        },
+        {
+          "id": "d12",
+          "review": "accepted_with_escalations",
+          "live_calls": 0,
+          "tokens": 0,
+          "fallback": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "model": "qwen3:30b-a3b",
+  "provider": "ollama",
+  "created_at": "2026-12-24T22:15:55.486229+00:00",
+  "parsed": {
+    "company_role": "defendant",
+    "awarded_against_target_rub": 6450000.0,
+    "identity_status": "verified",
+    "outcome": "взыскано с ответчика",
+    "locator": "А56-88412/2025"
+  },
+  "raw_reply": "{\"company_role\": \"defendant\", \"awarded_against_target_rub\": 6450000.0, \"identity_status\": \"verified\", \"outcome\": \"взыскано с ответчика\", \"locator\": \"А56-88412/2025\"}",
+  "usage": {
+    "prompt_tokens": 717,
+    "completion_tokens": 69,
+    "llm_seconds": 0.452,
+    "wall_seconds": 0.453,
+    "load_seconds": 0.001,
+    "thinking_chars": 0,
+    "context_limit": 16384,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from creditlens.girbo import render_history
 from creditlens.contracts import (
     CompanyProfile,
     CourtFact,
@@ -87,6 +88,11 @@ def verify_extraction_and_build_feedback(
 
     if not feedback_parts:
         return True, [], None
+    if header_company_inn and header_company_inn != expected_inn:
+        feedback_parts.append(
+            "Извлеки данные документа даже при несовпадении ИНН. Укажи ИНН из шапки документа. "
+            "Проверка принадлежности выполняется отдельно, после извлечения."
+        )
     return False, issues, " ".join(feedback_parts)
 
 
@@ -102,6 +108,7 @@ def render_credit_memo_markdown(
     verification_trace: list[dict[str, Any]],
     review_trace: list[dict[str, Any]] | None = None,
     escalations: list[dict[str, Any]] | None = None,
+    girbo_history: dict[str, Any] | None = None,
 ) -> str:
     """Формирует проверяемый черновик кредитного заключения со ссылками на источники."""
     lines: list[str] = []
@@ -162,6 +169,9 @@ def render_credit_memo_markdown(
         lines.append("- Сопоставимых финансовых показателей не получено.")
     lines.append("")
 
+    if girbo_history:
+        lines.extend(render_history(girbo_history))
+
     # 4. Арбитражные дела
     lines.append("## 4. Правовые и судебные факты")
     if court_facts:
@@ -174,7 +184,7 @@ def render_credit_memo_markdown(
                 f"Исход: {cf.outcome}. Статус ИНН: `{cf.identity_status}`. Источник: [{cf.source_id}]({cf.source_url}) ({cf.locator})."
             )
     else:
-        lines.append("- Загруженных судебных актов в досье нет; автоматический поиск КАД имеет статус `unavailable` (требуется ручная проверка аналитиком).")
+        lines.append("- Загруженных судебных актов в досье нет; автоматический поиск КАД не подключён (требуется ручная проверка аналитиком).")
     lines.append("")
 
     # 5. Выявленные риски и вопросы к заёмщику

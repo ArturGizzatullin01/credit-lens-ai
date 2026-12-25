@@ -1,0 +1,23 @@
+{
+  "id": "d03",
+  "year": 2024,
+  "checked": "2026-12-24T21:52:04.674003+00:00",
+  "pdf": "https://bo.nalog.gov.ru/download/bfo/pdf/51651432",
+  "pdf_sha256": "81c6cd072c3ef6e471fc22a59fee4af3b883c0a156bbf5fd5c76bc1a82959e38",
+  "correction": 0,
+  "values_thousand_rub": {
+    "current1300": 25641.0,
+    "previous1300": 2408.0,
+    "current1600": 330493.0,
+    "previous1600": 161653.0,
+    "current1520": 218325.0,
+    "previous1520": 147622.0,
+    "current1700": 330493.0,
+    "previous1700": 161653.0,
+    "current2110": 819422.0,
+    "previous2110": 507694.0,
+    "current2400": 24633.0,
+    "previous2400": 2527.0
+  },
+  "same_as_dataset": true
+}

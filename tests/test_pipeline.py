@@ -185,16 +185,27 @@ class ReconciliationAndVerifierLoopTest(unittest.TestCase):
 
 
 class EndToEndDatasetAndWebUITest(unittest.TestCase):
-    def test_cached_llm_and_deterministic_metrics_exist_and_zero_critical_errors(self) -> None:
-        llm_rep_path = VAL_DIR / "metrics_report_llm.json"
-        det_rep_path = VAL_DIR / "metrics_report_deterministic.json"
-        if not llm_rep_path.exists() or not det_rep_path.exists():
-            self.skipTest("Отчёты валидации ещё не сформированы")
-        llm_rep = strict_json(llm_rep_path.read_text(encoding="utf-8"))
-        self.assertEqual(llm_rep["dossiers_count"], 12)
-        self.assertEqual(llm_rep["critical_errors"]["count"], 0)
-        self.assertEqual(llm_rep["extraction"]["hallucinated_on_missing"], 0)
-        self.assertGreaterEqual(llm_rep["extraction"]["text_pdf_accuracy_pct"], 95.0)
+    def test_recompute_all_modes_without_archived_reports(self) -> None:
+        gt = strict_json((VAL_DIR / "ground_truth.json").read_bytes())
+        for mode in ("deterministic", "llm", "hybrid"):
+            with self.subTest(mode=mode):
+                results = {
+                    case["dossier_id"]: run_dossier_pipeline(
+                        DOSSIERS_DIR / case["dossier_id"], mode=mode,
+                        cache_dir=VAL_DIR / "llm_cache", allow_cache_only=True,
+                    )
+                    for case in gt
+                }
+                report = evaluate_dataset_runs(gt, results, DOSSIERS_DIR)
+                self.assertEqual(report["dossiers_count"], 12)
+                self.assertEqual(report["critical_errors"]["count"], 0)
+                self.assertEqual(report["extraction"]["hallucinated_on_missing"], 0)
+                self.assertEqual(report["extraction"]["text_pdf_correct"], 83)
+                self.assertEqual(report["claim_verifiability"]["verified_claims"], 211)
+                self.assertEqual(report["claim_verifiability"]["total_claims"], 211)
+                self.assertEqual(report["risk_detection"]["tp"], 12)
+                self.assertEqual(report["discrepancy_detection"]["tp"], 2)
+                self.assertEqual(report["efficiency"]["llm_calls_live"], 0)
 
     def test_offline_cache_only_pipeline_run_on_cek(self) -> None:
         cek_dir = DOSSIERS_DIR / "d01_cek"

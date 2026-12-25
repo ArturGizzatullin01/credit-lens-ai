@@ -14,10 +14,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-import re
 from typing import Any
 
 from creditlens.contracts import strict_json
+from creditlens.document_evidence import document_counts
+from creditlens.evidence_checks import registry_counts
 from creditlens.telemetry import describe_distribution
 
 
@@ -174,22 +175,12 @@ def evaluate_dataset_runs(
                 court_identity_ok += 1
 
         # 5. Подтверждаемость утверждений (проверка реального наличия страницы и строки в источнике)
-        for f in pred.get("document_facts") or []:
-            claims_total += 1
-            m_page = re.search(r"#page=(\d+)$", f.get("source_url", ""))
-            if m_page and int(m_page.group(1)) >= 1 and f.get("sha256"):
-                # Сверяем с эталонной страницей, если она задана в разметке
-                exp_match = [
-                    e
-                    for e in (gt.get("expected_document_facts") or [])
-                    if e["line_code"] == f["line_code"] and e["period"] == f["period"]
-                ]
-                if not exp_match or exp_match[0].get("expected_page") in (None, int(m_page.group(1))):
-                    claims_verified += 1
-        for rf in pred.get("registry_facts") or []:
-            claims_total += 1
-            if rf.get("source_url", "").startswith("https://bo.nalog.gov.ru/") and rf.get("sha256"):
-                claims_verified += 1
+        total, verified = document_counts(dossiers_root / did, gt, pred)
+        claims_total += total
+        claims_verified += verified
+        total, verified = registry_counts(dossiers_root / did, gt["target_inn"], pred)
+        claims_total += total
+        claims_verified += verified
 
         # 6. Полнота черновика заключения
         memo_text = pred.get("credit_memo_markdown") or ""

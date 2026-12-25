@@ -57,6 +57,17 @@ def _token_value(value: Any) -> str:
     return value
 
 
+def latest_girbo_year(bfo: Any) -> str:
+    """Выбирает последний год в выгрузке, не опираясь на порядок записей."""
+    years = [
+        row["period"] for row in _object_list(bfo)
+        if isinstance(row.get("period"), str) and re.fullmatch(r"[1-9][0-9]{3}", row["period"])
+    ]
+    if not years:
+        raise SourceError("not_found", "missing_period", "Не найдено годовых периодов")
+    return max(years)
+
+
 def select_girbo_report(
     card: Any,
     bfo: Any,
@@ -70,21 +81,24 @@ def select_girbo_report(
     rows = _object_list(bfo)
     if not rows:
         raise SourceError("not_found", "empty_bfo", "В ГИР БО нет записей отчётности")
-    if any(type(row.get("period")) is not str for row in rows):
-        raise SourceError("needs_review", "unexpected_shape", "Некорректный тип периода отчётности")
-
     if target_year is None:
-        years = sorted((row["period"] for row in rows if row["period"].isdigit()), reverse=True)
-        if not years:
-            raise SourceError("not_found", "missing_period", "Не найдено годовых периодов")
-        target_year = years[0]
+        target_year = latest_girbo_year(rows)
+    # Ошибка формата в одной форме не должна блокировать проверку другого года.
+    if any(type(row.get("period")) is not str and str(row.get("period")) == target_year for row in rows):
+        raise SourceError("needs_review", "unexpected_shape", "Некорректный тип периода отчётности")
+    if not re.fullmatch(r"[1-9][0-9]{3}", target_year):
+        raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
 
-    annuals = [row for row in rows if row["period"] == target_year]
+    annuals = [row for row in rows if row.get("period") == target_year]
     if not annuals:
+        if any(not isinstance(row.get("period"), str) for row in rows):
+            raise SourceError("needs_review", "unexpected_shape", "Невозможно определить год одной из форм")
         raise SourceError("not_found", "missing_period", f"Отчёт за {target_year} год не найден")
     if len(annuals) != 1:
         raise SourceError("needs_review", "ambiguous_period", f"Несколько отчётов за {target_year} год")
     annual = annuals[0]
+    if annual.get("published", True) is not True:
+        raise SourceError("needs_review", "unpublished_report", f"Отчёт за {target_year} год не опубликован")
     if _object_value(annual.get("organizationInfo")).get("inn") != inn:
         raise SourceError("needs_review", "inn_mismatch", "ИНН отчётности не совпал с запросом")
 
@@ -98,14 +112,22 @@ def select_girbo_report(
             corrections.append(corr_obj)
     if not corrections:
         raise SourceError("not_found", "missing_financial_result", "В отчёте нет формы 0710002")
-    if len(corrections) > 1:
-        pub_num = annual.get("publishedCorrectionNumber")
-        exact = [c for c in corrections if c.get("correctionVersion") == pub_num]
-        if len(exact) != 1:
-            raise SourceError("needs_review", "ambiguous_correction", "Неоднозначная корректировка ГИР БО")
-        correction = exact[0]
-    else:
-        correction = corrections[0]
+    pub_num = annual.get("publishedCorrectionNumber")
+    if pub_num is not None:
+        if type(pub_num) is not int or pub_num < 0:
+            raise SourceError("needs_review", "invalid_version", "Некорректный номер публикации")
+        corrections = [c for c in corrections if c.get("correctionVersion") == pub_num]
+        if not corrections:
+            raise SourceError("needs_review", "unpublished_correction", "Нет опубликованной корректировки")
+    if len(corrections) != 1:
+        raise SourceError("needs_review", "ambiguous_correction", "Неоднозначная корректировка ГИР БО")
+    correction = corrections[0]
+    version = correction.get("correctionVersion")
+    if version is not None and (type(version) is not int or version < 0):
+        raise SourceError("needs_review", "invalid_version", "Некорректная версия корректировки")
+    _object_value(correction["financialResult"])
+    if correction.get("balance") is not None:
+        _object_value(correction["balance"])
 
     if _object_value(correction.get("bfoOrganizationInfo")).get("inn") != inn:
         raise SourceError("needs_review", "inn_mismatch", "ИНН внутри корректировки не совпал")
@@ -198,15 +220,11 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
 
         card = _object_value(get_json_checked(f"{GIRBO_BASE}/nbo/organizations/{org_id}", deadline=deadline))
         bfo = get_json_checked(f"{GIRBO_BASE}/nbo/organizations/{org_id}/bfo/", deadline=deadline)
-        annual, corr, period = select_girbo_report(card, bfo, inn, target_year)
-        pdf_path = out_dir / f"girbo_{period}.pdf"
-        pdf_url = f"{GIRBO_BASE}/download/bfo/pdf/{corr['id']}"
-        pdf_sha = None
-        if download_pdf:
-            try:
-                pdf_sha = save_pdf_checked(pdf_path, pdf_url, deadline=deadline)
-            except Exception as exc:
-                statuses.append(_exception_to_status("PDF ГИР БО", checked_at, exc))
+        if card.get("inn") != inn or card.get("id") != org_id:
+            raise SourceError("needs_review", "card_mismatch", "Карточка ГИР БО не совпала с запросом")
+        period = target_year or latest_girbo_year(bfo)
+        if not re.fullmatch(r"[1-9][0-9]{3}", period):
+            raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
 
         (out_dir / "girbo_card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8")
         bfo_path = out_dir / "girbo_bfo.json"
@@ -220,17 +238,28 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
                 artifact_path=bfo_path.name,
                 sha256=sha256_file(bfo_path),
                 source_url=f"{GIRBO_BASE}/organizations-card/{org_id}",
-                details={
-                    "organization_id": org_id,
-                    "period": period,
-                    "correction_id": corr["id"],
-                    "correction_version": corr.get("correctionVersion"),
-                    "pdf_file": pdf_path.name if pdf_sha else None,
-                    "pdf_sha256": pdf_sha,
-                    "pdf_url": pdf_url,
-                },
+                details={"organization_id": org_id, "period": period},
             )
         )
+        # Отказ одного PDF не отменяет выгрузку JSON и проверку второго года.
+        for year in ((period, str(int(period) - 1)) if download_pdf else ()):
+            label = f"ГИР БО ФНС PDF {year}"
+            try:
+                _, corr, _ = select_girbo_report(card, bfo, inn, year)
+                pdf_path = out_dir / f"girbo_{year}.pdf"
+                pdf_url = f"{GIRBO_BASE}/download/bfo/pdf/{corr['id']}"
+                pdf_sha = save_pdf_checked(pdf_path, pdf_url, deadline=deadline)
+                details = {
+                    "period": year, "correction_id": corr["id"],
+                    "correction_version": corr.get("correctionVersion"),
+                    "pdf_file": pdf_path.name, "pdf_sha256": pdf_sha, "pdf_url": pdf_url,
+                }
+                statuses.append(SourceStatus(label, "found", checked_at, pdf_path.name, pdf_sha, pdf_url,
+                                             details=details))
+                if year == period:
+                    statuses[0].details.update(details)
+            except Exception as exc:
+                statuses.append(_exception_to_status(label, checked_at, exc))
     except Exception as exc:
         statuses.append(_exception_to_status("ГИР БО ФНС", checked_at, exc))
 
@@ -335,6 +364,10 @@ def _exception_to_status(source: str, checked_at: str, exc: Exception) -> Source
 def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
     """Читает сохранённые статусы источников досье или формирует их по наличию файлов."""
     status_file = dossier_dir / "source_statuses.json"
+    fetch_file = dossier_dir / "fetch_status.json"
+    if fetch_file.exists():
+        saved = [SourceStatus(**row) for row in strict_json(fetch_file.read_bytes())]
+        return saved + _external_statuses(dossier_dir, utc_now_iso())
     if status_file.exists():
         raw = strict_json(status_file.read_text(encoding="utf-8"))
         return [SourceStatus(**row) for row in raw]
@@ -372,6 +405,11 @@ def load_offline_sources(dossier_dir: Path) -> list[SourceStatus]:
     else:
         statuses.append(SourceStatus(source="ЕГРЮЛ ФНС", state="not_checked", checked_at=now))
 
+    return statuses + _external_statuses(dossier_dir, now)
+
+
+def _external_statuses(dossier_dir: Path, now: str) -> list[SourceStatus]:
+    statuses: list[SourceStatus] = []
     for ext_source in ("КАД Арбитр", "ФССП", "ЕФРСБ / Федресурс", "Реестр залогов ФНП"):
         if ext_source == "КАД Арбитр" and (dossier_dir / "court_cases.json").exists():
             cf = dossier_dir / "court_cases.json"

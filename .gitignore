@@ -10,3 +10,5 @@ venv/
 
 # Локальные настройки сервера модели
 .env
+
+/data/validation/checkpoint3/replay/
