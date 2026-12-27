@@ -87,9 +87,14 @@ def plot(result):
     aria-label="{' • '.join(summary)}">{''.join(parts)}</svg></div>"""
 
 
-def gauge(counts):
+def gauge(counts, *, registry_document=False):
     total = counts["compared"] + counts["unavailable"]
     matched = counts["matched"]
+    caption = "совпало"
+    if registry_document and total:
+        noun = "значения" if total == 1 else "значений"
+        verb = "совпадает" if matched == 1 else "совпадают"
+        caption = f"{noun} одной публикации {verb}"
     segments = []
     for i in range(60):
         angle = pi * (1+i/59)
@@ -102,7 +107,8 @@ def gauge(counts):
         segments.append(f'<path class="{tone}" d="M{132+91*cos(angle)} {124+91*sin(angle)} '
                         f'L{132+112*cos(angle)} {124+112*sin(angle)}"/>')
     return f"""<div class="meter"><svg viewBox="0 0 264 132" aria-hidden="true">{''.join(segments)}</svg>
-      <div><b>{matched if total else '—'}</b>{f' из {total}' if total else ''}<small>совпало</small></div></div>
+      <div><b>{matched if total else '—'}</b>{f' из {total}' if total else ''}</div>
+      <small>{caption}</small></div>
       <div class="stat"><i></i>Совпадения<b>{matched}</b></div>
       <div class="stat"><i></i>Расхождения<b>{counts['mismatched']}</b></div>
       <div class="stat"><i></i>Без сверки<b>{counts['unavailable']}</b></div>"""
@@ -178,8 +184,9 @@ def review_focus(result):
         detail = "Сверьте сумму в документе с реестром и запросите объяснение расхождения."
     elif differences:
         row = max(differences, key=lambda x: abs(x["delta_rub"]))
-        title = f'{row["metric"]} за {row["period"]} год · разница {money(abs(row["delta_rub"]))}'
-        detail = "Две публикации ГИР БО содержат разные суммы. Уточните причину изменения."
+        difference = money(abs(row["delta_rub"])).replace(",00 ₽", " ₽")
+        title = f"Расхождение между годовыми отчётами на {difference}"
+        detail = f'{row["metric"]} за {row["period"]} год. Уточните причину изменения суммы.'
         href, action = "#history", "Сравнить отчёты"
     elif any(c["review_required"] for c in result["court_facts"]):
         title = "Судебный акт требует проверки"

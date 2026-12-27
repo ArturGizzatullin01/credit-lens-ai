@@ -21,7 +21,11 @@ const folder = process.env.SCREEN_DIR;
     );
     await page.goto(root+"/?dossier=d06_stroyproekt&mode=hybrid");
     assert.equal(await page.locator("nav [aria-current]").innerText(), "Обзор");
-    assert.match(await page.locator(".focus-note").innerText(), /165 341 000/);
+    assert.equal(await page.locator(".match h2").innerText(), "Совпадение PDF с данными ФНС");
+    assert.equal((await page.locator(".meter").innerText()).replace(/\s+/g, " "),
+      "8 из 8 значений одной публикации совпадают");
+    assert.equal(await page.locator(".focus-note strong").innerText(),
+      "Расхождение между годовыми отчётами на 165 341 000 ₽");
     await screenshot("overview");
     await page.getByText("Сравнить отчёты", {exact:true}).click();
     assert(page.url().endsWith("#history"));
@@ -41,6 +45,8 @@ const folder = process.env.SCREEN_DIR;
     assert.equal(await page.locator("#dossier").inputValue(), "d06_stroyproekt");
     assert.equal(await page.locator("#mode").inputValue(),"hybrid");
     await page.goto(root+"/?dossier=d09_synth_discrepancy&mode=hybrid#reconciliation");
+    assert.match(await page.locator(".match").innerText(), /Документ и данные ГИР БО/);
+    assert.doesNotMatch(await page.locator(".match").innerText(), /одной публикации/);
     await page.locator(".example-editor summary").click();
     const report = await page.locator("#example-text").inputValue();
     await page.fill("#example-text", report.replace("50 000","48 000"));

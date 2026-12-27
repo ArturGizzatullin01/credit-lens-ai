@@ -75,14 +75,18 @@ i { width:10px; height:10px; background:#00886b; border-radius:3px }
 .plot .value,.plot .category { fill:#33443f; font-weight:500 }
 .plot .value { font-size:12px }
 .match { display:flex; flex-direction:column }
-.meter { position:relative; margin:auto; width:min(100%,268px); padding:12px 0 16px }
+.match .title { flex-wrap:nowrap }
+.match h2 { text-wrap:balance }
+.match .title a { flex:none }
+.meter { display:grid; margin:auto; width:min(100%,268px); padding:12px 0 16px; text-align:center }
+.meter svg,.meter div { grid-area:1 / 1 }
 .meter svg { display:block; stroke-width:6; stroke-linecap:round; width:100% }
 .green { stroke:#039978 }
 .neutral { stroke:#dae2df }
 .red { stroke:#d65a43 }
-.meter div { position:absolute; inset:auto 0 21px; text-align:center; font-size:18px; color:var(--sub) }
+.meter div { align-self:end; margin-bottom:5px; font-size:18px; color:var(--sub) }
 .meter b { font-size:42px; color:var(--ink); line-height:1.1; letter-spacing:-2px }
-.meter small { display:block }
+.meter small { text-wrap:balance }
 .stat { gap:10px; color:var(--sub); padding:7px 0; font-size:14px }
 .stat b { margin-left:auto; color:var(--ink); text-align:right; font-weight:600 }
 .stat i { border-radius:50%; width:8px; height:8px }

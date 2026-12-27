@@ -265,8 +265,13 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
                 <button type="submit">Сверить копию</button>
                 <a href="/?dossier={EXAMPLE.name}&amp;mode=deterministic#reconciliation">Открыть исходный пример</a>
               </form></details>"""
-        scope_label = "PDF и JSON одного отчёта ГИР БО" if result.get("registry_document") else (
-            "Документ и данные ГИР БО" if counts["compared"] else "Нет сопоставимых данных")
+        registry_document = result.get("registry_document", False)
+        match_title = "Совпадение PDF с данными ФНС" if registry_document else "Сверка отчётности"
+        scope_label = ""
+        if not counts["compared"]:
+            scope_label = "<small>Нет сопоставимых данных</small>"
+        elif not registry_document:
+            scope_label = "<small>Документ и данные ГИР БО</small>"
         download_link = f'<a class="btn outline" download="creditlens-{html.escape(result["target_inn"])}.md" href="data:text/markdown;charset=utf-8,{download}">{icon("download")} Скачать Markdown</a>'
         right_html += f"""
         <section id="overview">
@@ -284,9 +289,9 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         <div class="panels">
           <section class="card finance"><div class="title"><h2>Финансовые показатели</h2>
           <a href="#reconciliation" aria-label="Перейти к строкам отчётности">{icon("external")}</a></div>{plot(result)}</section>
-          <section class="card match"><div class="title"><h2>Сверка отчётности</h2>
+          <section class="card match"><div class="title"><h2>{match_title}</h2>
           <a href="#reconciliation" aria-label="Подробнее о сверке">{icon("external")}</a></div>
-          <small>{scope_label}</small>{gauge(counts)}</section>
+          {scope_label}{gauge(counts, registry_document=registry_document)}</section>
           <section class="card" id="risk"><h2>Риски и вопросы <span class="counter">{n_risks}</span></h2>{''.join(risk_blocks)}</section>
           <section class="card" id="court"><h2>Судебные дела <span class="counter">{case_count}</span></h2>
             {court_cards(result["court_facts"], acts or {})}
