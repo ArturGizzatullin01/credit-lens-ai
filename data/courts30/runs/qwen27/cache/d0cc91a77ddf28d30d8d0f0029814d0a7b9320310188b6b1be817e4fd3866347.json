@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Tenstorrent",
+  "id": "gen-1798397329-ai6Aaive2HOPQaSXcB67",
+  "created": 1798397329,
+  "request_hash": "d0cc91a77ddf28d30d8d0f0029814d0a7b9320310188b6b1be817e4fd3866347",
+  "seconds": 1.371,
+  "finish_reason": "stop",
+  "content": "{\"company_role\": \"defendant\", \"party_paragraph\": 12, \"published_inn\": null, \"identity_status\": \"unverified\", \"outcome\": \"denied\", \"outcome_paragraph\": 66, \"paragraph\": 66, \"quote\": \"В удовлетворении иска отказать.\", \"joint_and_several\": false, \"ongoing_accrual\": false, \"components_rub\": [], \"cost_components_rub\": [], \"court_costs_against_target_rub\": 0, \"awarded_against_target_rub\": 0}",
+  "usage": {
+    "prompt_tokens": 2546,
+    "completion_tokens": 121,
+    "total_tokens": 2667,
+    "cost": 0.000450844
+  }
+}

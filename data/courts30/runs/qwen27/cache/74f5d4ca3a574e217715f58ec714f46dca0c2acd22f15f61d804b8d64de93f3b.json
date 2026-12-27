@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Inferact vLLM",
+  "id": "gen-1798397328-i5kKhB88xEhbFlrsPhRl",
+  "created": 1798397328,
+  "request_hash": "74f5d4ca3a574e217715f58ec714f46dca0c2acd22f15f61d804b8d64de93f3b",
+  "seconds": 1.265,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"third_party\",\n  \"party_paragraph\": 13,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 48,\n  \"paragraph\": 48,\n  \"quote\": \"Взыскать с ОБЩЕСТВА С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ \\\"МОСКОВСКАЯ ИНЖЕНЕРНАЯ ГРУППА\\\"\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [],\n  \"cost_components_rub\": [],\n  \"court_costs_against_target_rub\": 0,\n  \"awarded_against_target_rub\": 0\n}",
+  "usage": {
+    "prompt_tokens": 2728,
+    "completion_tokens": 185,
+    "total_tokens": 2913,
+    "cost": 0.00067792
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Crusoe",
+  "id": "gen-1798397330-nyQzdzdPYfye9oBK7gIQ",
+  "created": 1798397330,
+  "request_hash": "f5e6dc66b9b1289927597a43b2c2b9735037584c2baa4393d19d9128c2284da1",
+  "seconds": 1.146,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 15,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"partially_granted\",\n  \"outcome_paragraph\": 38,\n  \"paragraph\": 37,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью \\\"Абак\\\" в пользу общества с ограниченной ответственностью \\\"Гейзер\\\" 24 589,41 руб. пени\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    24589.41\n  ],\n  \"cost_components_rub\": [\n    3619\n  ],\n  \"court_costs_against_target_rub\": 3619,\n  \"awarded_against_target_rub\": 24589.41\n}",
+  "usage": {
+    "prompt_tokens": 2129,
+    "completion_tokens": 224,
+    "total_tokens": 2353,
+    "cost": 0.00098025
+  }
+}

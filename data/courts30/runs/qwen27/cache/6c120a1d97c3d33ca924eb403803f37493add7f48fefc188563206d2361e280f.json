@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397331-9oGFwP9NxzvneXNNhHhU",
+  "created": 1798397331,
+  "request_hash": "6c120a1d97c3d33ca924eb403803f37493add7f48fefc188563206d2361e280f",
+  "seconds": 1.266,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 13,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 153,\n  \"paragraph\": 154,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью СК \\\"Ихсан\\\" (ИНН <***>, ОГРН <***>) в пользу общества с ограниченной ответственностью строительная компания \\\"Промышленное гражданское строительство\\\" (ИНН <***>, ОГРН <***>) сумму долга в размере 292164 руб., проценты за пользование чужими денежными средствами в сумме 76873 руб.90 коп.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": true,\n  \"components_rub\": [\n    292164,\n    76873.9\n  ],\n  \"cost_components_rub\": [\n    10381\n  ],\n  \"court_costs_against_target_rub\": 10381,\n  \"awarded_against_target_rub\": 369037.9\n}",
+  "usage": {
+    "prompt_tokens": 2644,
+    "completion_tokens": 289,
+    "total_tokens": 2933,
+    "cost": 0.000659962
+  }
+}

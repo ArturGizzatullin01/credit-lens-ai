@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397330-bB4PePjZqdHsCPrDbONF",
+  "created": 1798397330,
+  "request_hash": "1c80dbedd27bbbda44b635958c0d372972178cdbf3a2d35c3bb78121501c71fb",
+  "seconds": 1.078,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 11,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"denied\",\n  \"outcome_paragraph\": 35,\n  \"paragraph\": 35,\n  \"quote\": \"В удовлетворении иска отказать.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [],\n  \"cost_components_rub\": [],\n  \"court_costs_against_target_rub\": 0,\n  \"awarded_against_target_rub\": 0\n}",
+  "usage": {
+    "prompt_tokens": 2317,
+    "completion_tokens": 153,
+    "total_tokens": 2470,
+    "cost": 0.000420936
+  }
+}

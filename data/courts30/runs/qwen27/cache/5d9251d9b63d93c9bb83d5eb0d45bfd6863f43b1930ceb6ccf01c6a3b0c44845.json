@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Tenstorrent",
+  "id": "gen-1798397328-l46FCbpp2OPJOh7OdnyM",
+  "created": 1798397328,
+  "request_hash": "5d9251d9b63d93c9bb83d5eb0d45bfd6863f43b1930ceb6ccf01c6a3b0c44845",
+  "seconds": 2.183,
+  "finish_reason": "stop",
+  "content": "{\"company_role\": \"defendant\", \"party_paragraph\": 14, \"published_inn\": null, \"identity_status\": \"unverified\", \"outcome\": \"granted\", \"outcome_paragraph\": 76, \"paragraph\": 76, \"quote\": \"Взыскать с общества с ограниченной ответственностью \\\"Эрстройтех\\\" (ИНН <***>) в пользу общества с ограниченной ответственностью \\\"ТГК-2 Энергосбыт\\\" (ИНН <***>) 270 572 руб. 68 коп., из них 241 783 руб. долга, 28 789 руб. 68 коп. неустойки за период с 17.12.2024 по 08.07.2025\", \"joint_and_several\": false, \"ongoing_accrual\": true, \"components_rub\": [241783, 28789.68], \"cost_components_rub\": [179.11, 9820, 8774], \"court_costs_against_target_rub\": 18773.11, \"awarded_against_target_rub\": 270572.68}",
+  "usage": {
+    "prompt_tokens": 3181,
+    "completion_tokens": 287,
+    "total_tokens": 3468,
+    "cost": 0.00081533
+  }
+}

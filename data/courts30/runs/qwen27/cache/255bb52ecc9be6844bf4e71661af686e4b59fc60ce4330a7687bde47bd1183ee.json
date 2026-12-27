@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Crusoe",
+  "id": "gen-1798397332-PljprxYvRHJUpfdOfOFB",
+  "created": 1798397332,
+  "request_hash": "255bb52ecc9be6844bf4e71661af686e4b59fc60ce4330a7687bde47bd1183ee",
+  "seconds": 1.259,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 12,\n  \"published_inn\": \"3666207765\",\n  \"identity_status\": \"verified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 40,\n  \"paragraph\": 41,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью «ФАНЕРНЫЙ ЗАВОД» в пользу общества с ограниченной ответственностью «ХОЛБИТ» 5 742 106 (пять миллионов семьсот сорок две тысячи сто шесть) руб. 62 коп\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": true,\n  \"components_rub\": [\n    5183307.59,\n    885799.03\n  ],\n  \"cost_components_rub\": [\n    64211\n  ],\n  \"court_costs_against_target_rub\": 64211,\n  \"awarded_against_target_rub\": 5742106.62\n}",
+  "usage": {
+    "prompt_tokens": 2598,
+    "completion_tokens": 272,
+    "total_tokens": 2870,
+    "cost": 0.0011167
+  }
+}
