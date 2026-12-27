@@ -313,7 +313,8 @@ def build_document_digest(
     units = {
         {"тыс": "тыс. руб.", "млн": "млн руб.", "": "руб."}[scale.casefold()]
         for scale in re.findall(
-            r"Единица\s+измерения\s*[:\-]?\s*(?:(тыс|млн)\.?\s*)?(?:руб\b\.?|₽)", full_text, flags=re.I
+            r"Единица\s+измерения\s*[:\-]?\s*(?:в\s+)?(?:(тыс|млн)\.?\s*)?"
+            r"(?:руб(?:ль|ля|лей|лях)?\b\.?|₽)", full_text, flags=re.I
         )
     }
     unit = next(iter(units)) if len(units) == 1 else None
