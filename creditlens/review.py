@@ -244,6 +244,16 @@ def review_result(
     # 5. Судебные факты: роль и взыскание должны быть согласованы, статус ИНН — подтверждаться текстом
     acts_by_case = {a.get("case_number"): a for a in court_acts}
     for cf in court_facts:
+        if cf.amount_conflicts:
+            for check in cf.amount_conflicts:
+                issues.append(ReviewIssue(
+                    "COURT_AMOUNT_CONFLICT", "escalate",
+                    f"Дело {cf.case_number}, абзац {check['paragraph']}. "
+                    f"Указано {check['stated_total_rub']:.2f} ₽, сумма компонентов "
+                    f"{check['components_total_rub']:.2f} ₽. Разница {check['difference_rub']:+.2f} ₽. "
+                    "Проверьте резолюцию вручную.", case_number=cf.case_number,
+                ))
+            continue  # Перезапуск модели не устраняет противоречие в источнике.
         if cf.extraction_mode == "unavailable":
             continue  # Ошибка вызова уже передана аналитику в pipeline.
         if cf.extraction_mode == "llm":

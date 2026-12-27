@@ -1,0 +1,1336 @@
+{
+  "schema_version": 1,
+  "case_texts_file_sha256": "9ab730546f8060241bd5d7e3bfb56ec3134e2240eb16099ca56c84a44ab13c2e",
+  "cases": [
+    {
+      "id": 1,
+      "split": "development",
+      "case_number": "А05-2356/2025",
+      "target": "Эрстройтех",
+      "target_inn": null,
+      "date": "2025-09-12",
+      "source_id": "PxxeGq2Yz5m7.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/PxxeGq2Yz5m7/",
+      "source_text_sha256": "9a0ff69f9e1523c8922ac9ad6ea72cd26394f81381d795aa5cbeb2e99c1a0ddf",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 270572.68,
+        "components_rub": [
+          241783.0,
+          28789.68
+        ],
+        "court_costs_against_target_rub": 18773.11,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 75,
+        "role_and_identity": [
+          14
+        ],
+        "disposition": [
+          76
+        ],
+        "context": [
+          20,
+          24,
+          77,
+          78
+        ]
+      },
+      "note": "Абз. 24 передаёт возражение второго ответчика. С администрации отдельно взыскано 4 910,34 ₽ без расходов. У целевой компании две пошлины и почтовые расходы."
+    },
+    {
+      "id": 2,
+      "split": "development",
+      "case_number": "А40-122335/2024",
+      "target": "Центральная электросетевая компания",
+      "target_inn": "7714426397",
+      "date": "2024-09-09",
+      "source_id": "KPrACeI7wRrT.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/KPrACeI7wRrT/",
+      "source_text_sha256": "b3c82f3b00533f37fc90e8fb05e130f66c585032e093bf500f8c05f1e254877d",
+      "expected": {
+        "company_role": "third_party",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 47,
+        "role_and_identity": [
+          12,
+          13
+        ],
+        "disposition": [
+          48
+        ],
+        "context": [
+          48
+        ]
+      },
+      "note": "Целевая ЦЭК — третье лицо. По существу присуждено 4 894 001,18 ₽ с Московской инженерной группы."
+    },
+    {
+      "id": 3,
+      "split": "development",
+      "case_number": "А70-16928/2023",
+      "target": "РАНЕТ",
+      "target_inn": null,
+      "date": "2024-01-22",
+      "source_id": "FtcBss3Xl4xK.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/FtcBss3Xl4xK/",
+      "source_text_sha256": "f65ca54caf7e263040455fbe92f8f4bb8f5b1c80a5905386dacede457d831e47",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 90,
+        "role_and_identity": [
+          13
+        ],
+        "disposition": [
+          91
+        ],
+        "context": [
+          23,
+          24
+        ]
+      },
+      "note": "Уточнённые требования приняты судом. По рассматриваемому акту взыскание отсутствует."
+    },
+    {
+      "id": 4,
+      "split": "development",
+      "case_number": "А40-85838/2024",
+      "target": "АрмЭкс",
+      "target_inn": null,
+      "date": "2024-07-05",
+      "source_id": "LarYToD0PyQq.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/LarYToD0PyQq/",
+      "source_text_sha256": "7457d6472aed7db31e87cf91ba2da5b7d1ff7a637a057614b098595f556fcb2f",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 60,
+        "role_and_identity": [
+          12
+        ],
+        "disposition": [
+          61
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 5,
+      "split": "development",
+      "case_number": "А84-2411/2023",
+      "target": "Управляющая компания «Комфорт»",
+      "target_inn": null,
+      "date": "2024-09-24",
+      "source_id": "vfNbRtkIBerT.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/vfNbRtkIBerT/",
+      "source_text_sha256": "ab269d95865b38c0780a58b5aed065881ab093a39cc43f63bdcd1dd86b35e71c",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 65,
+        "role_and_identity": [
+          12
+        ],
+        "disposition": [
+          66
+        ],
+        "context": [
+          18,
+          24,
+          28,
+          63
+        ]
+      },
+      "note": "В тексте приведено прежнее взыскание 3 500 000 ₽ по этому делу. Разметка отражает отказ в решении от 24.09.2024."
+    },
+    {
+      "id": 6,
+      "split": "development",
+      "case_number": "А40-218957/2016",
+      "target": "Жилищник района Очаково-Матвеевское",
+      "target_inn": null,
+      "date": "2017-03-14",
+      "source_id": "SWRdmdaGEObx.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/SWRdmdaGEObx/",
+      "source_text_sha256": "75b1c15570b00619571ea9bd59f825a13ce23bb0d3447f04340753edd03af82f",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 34,
+        "role_and_identity": [
+          11
+        ],
+        "disposition": [
+          35
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 7,
+      "split": "development",
+      "case_number": "А56-9928/2022",
+      "target": "Абак",
+      "target_inn": null,
+      "date": "2022-08-09",
+      "source_id": "qsL4eLmvahX.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/qsL4eLmvahX/",
+      "source_text_sha256": "112f4906818a4837a3a71131ef4fc01738838814578a8f916692bc30183a2f25",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "absent",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 24589.41,
+        "components_rub": [
+          24589.41
+        ],
+        "court_costs_against_target_rub": 3619.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 36,
+        "role_and_identity": [
+          15
+        ],
+        "disposition": [
+          37,
+          38
+        ],
+        "context": [
+          21,
+          33
+        ]
+      },
+      "note": "Иск о пенях удовлетворён частично. Пошлина 3 619 ₽ учитывается отдельно."
+    },
+    {
+      "id": 8,
+      "split": "development",
+      "case_number": "А43-16714/2023",
+      "target": "ПрофГазСтрой",
+      "target_inn": null,
+      "date": "2023-12-21",
+      "source_id": "MzP0GE0Vo6J9.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/MzP0GE0Vo6J9/",
+      "source_text_sha256": "f14487f89591f90b00a08623f4c382f40a27ec3b99b15d714ffadf54ffdd9925",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "terminated_and_denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": true,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 51,
+        "role_and_identity": [
+          9
+        ],
+        "disposition": [
+          52,
+          53
+        ],
+        "context": [
+          14,
+          54
+        ]
+      },
+      "note": "Прекращена часть на 350 000 ₽ долга и 218 160 ₽ неустойки. В остальном отказ. Возврат пошлины из бюджета причитается истцу."
+    },
+    {
+      "id": 9,
+      "split": "development",
+      "case_number": "А07-5826/2024",
+      "target": "СК «Ихсан»",
+      "target_inn": null,
+      "date": "2025-01-29",
+      "source_id": "XGzw7RxdSPUw.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/XGzw7RxdSPUw/",
+      "source_text_sha256": "d7bf57f3994a4d15cba59f55e1a88ed8bfc57549276842c70b34e54f33d6bb24",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 369037.9,
+        "components_rub": [
+          292164.0,
+          76873.9
+        ],
+        "court_costs_against_target_rub": 10381.0,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 152,
+        "role_and_identity": [
+          13
+        ],
+        "disposition": [
+          153,
+          154
+        ],
+        "context": [
+          18,
+          27
+        ]
+      },
+      "note": "Просьба ответчика отказать в иске приведена в мотивировке. Итог резолюции — иск удовлетворён."
+    },
+    {
+      "id": 10,
+      "split": "development",
+      "case_number": "А40-196207/2023",
+      "target": "ФАНЕРНЫЙ ЗАВОД",
+      "target_inn": "3666207765",
+      "date": "2023-12-15",
+      "source_id": "kwTUrmsVlpgQ.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/kwTUrmsVlpgQ/",
+      "source_text_sha256": "7743d13f32f4f4e59930cb4417de6222cca09eac08d301c31ba3b7dfef568862",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "verified",
+        "inn_in_act": "3666207765",
+        "inn_visibility": "explicit",
+        "outcome": "granted",
+        "awarded_against_target_rub": 5742106.62,
+        "components_rub": [
+          5183307.59,
+          885799.03
+        ],
+        "court_costs_against_target_rub": 64211.0,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": {
+          "stated_total_rub": 5742106.62,
+          "components_total_rub": 6069106.62,
+          "difference_rub": 327000.0
+        },
+        "review_reasons": [
+          "source_amount_conflict"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 39,
+        "role_and_identity": [
+          12
+        ],
+        "disposition": [
+          40,
+          41,
+          42
+        ],
+        "context": [
+          15,
+          41,
+          42
+        ]
+      },
+      "note": "Резолюция указывает 5 742 106,62 ₽. Сумма названных компонентов — 6 069 106,62 ₽, разница 327 000 ₽. Зафиксировать обе величины и отправить на проверку."
+    },
+    {
+      "id": 11,
+      "split": "held_out",
+      "case_number": "А21-2040/2024",
+      "target": "Продукты питания Комбинат",
+      "target_inn": null,
+      "date": "2024-04-16",
+      "source_id": "FCGSlCiVc1ZR.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/FCGSlCiVc1ZR/",
+      "source_text_sha256": "acd39da272a208f88b852f801bdd18a61b77d4f97692f77cc5e813192aea7a88",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 2178174.05,
+        "components_rub": [
+          2134975.47,
+          43198.58
+        ],
+        "court_costs_against_target_rub": 34391.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 51,
+        "role_and_identity": [
+          15
+        ],
+        "disposition": [
+          52
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 12,
+      "split": "held_out",
+      "case_number": "А41-82224/2025",
+      "target": "ГК «СУ-555»",
+      "target_inn": null,
+      "date": "2026-01-29",
+      "source_id": "bHpIIgTDJcVN.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/bHpIIgTDJcVN/",
+      "source_text_sha256": "1e4f47773cd0c7514ca23fd09e0165293559fbe1336ef7b1f8504d9359f562d7",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "absent",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 88,
+        "role_and_identity": [
+          15,
+          23
+        ],
+        "disposition": [
+          89,
+          90
+        ],
+        "context": [
+          23,
+          90
+        ]
+      },
+      "note": "Шапка обезличена и форматирована неоднозначно. Из абз. 23 ясно, что СУ-555 — ответчик. Пошлина 188 041 ₽ взыскана с истца. В записи заявленной пени есть дефект формата."
+    },
+    {
+      "id": 13,
+      "split": "held_out",
+      "case_number": "А68-11873/2022",
+      "target": "Межмуниципальная управляющая компания",
+      "target_inn": null,
+      "date": "2023-02-20",
+      "source_id": "jTMIMbLT5dYp.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/jTMIMbLT5dYp/",
+      "source_text_sha256": "a7997da878ca6a60c79f86483b78a8043ab6c5031ef78e706112fd6562b64e17",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 218865.99,
+        "components_rub": [
+          187915.7,
+          30950.29
+        ],
+        "court_costs_against_target_rub": 7621.3,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 68,
+        "role_and_identity": [
+          9
+        ],
+        "disposition": [
+          69
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 14,
+      "split": "held_out",
+      "case_number": "А70-17801/2025",
+      "target": "СибАвтоТранс",
+      "target_inn": null,
+      "date": "2025-11-06",
+      "source_id": "n7R21Se26lX.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/n7R21Se26lX/",
+      "source_text_sha256": "6a51c20639ac0ddcc365ff84f26c4963b4c7fda7f3c95768c56ff14b56518a61",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 1435571.34,
+        "components_rub": [
+          1435571.34
+        ],
+        "court_costs_against_target_rub": 63673.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 52,
+        "role_and_identity": [
+          10
+        ],
+        "disposition": [
+          53,
+          54
+        ],
+        "context": [
+          54
+        ]
+      },
+      "note": "Общий итог 1 499 244,34 ₽ включает 63 673 ₽ госпошлины. Основная сумма — 1 435 571,34 ₽ неустойки."
+    },
+    {
+      "id": 15,
+      "split": "held_out",
+      "case_number": "А76-11692/2019",
+      "target": "Авалон-инженерные системы",
+      "target_inn": null,
+      "date": "2019-09-30",
+      "source_id": "4VmEDZwWyxlR.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/4VmEDZwWyxlR/",
+      "source_text_sha256": "912f4e09e6e096ca38bd75370da958c02f562db64beac58a3de2421511bea300",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "absent",
+        "outcome": "granted",
+        "awarded_against_target_rub": 418595.61,
+        "components_rub": [
+          369384.65,
+          49210.96
+        ],
+        "court_costs_against_target_rub": 11372.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 40,
+        "role_and_identity": [
+          11
+        ],
+        "disposition": [
+          41,
+          42
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 16,
+      "split": "held_out",
+      "case_number": "А56-78748/2018",
+      "target": "Диполь Инжиниринг",
+      "target_inn": null,
+      "date": "2018-09-05",
+      "source_id": "7atCoBaeFlNi.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/7atCoBaeFlNi/",
+      "source_text_sha256": "dc8cee9e565e5502ee79137c744997d0ba74734c1c9d0b20209b4bfeb47727fd",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "absent",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 52543.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 61,
+        "role_and_identity": [
+          15
+        ],
+        "disposition": [
+          62,
+          63,
+          64
+        ],
+        "context": [
+          63,
+          65
+        ]
+      },
+      "note": "По иску отказано. С ответчика взыскано 52 543 ₽ судебных расходов. Возврат 1 135 ₽ из бюджета в расходы ответчика не входит."
+    },
+    {
+      "id": 17,
+      "split": "held_out",
+      "case_number": "А68-1848/2023",
+      "target": "Жилищный трест",
+      "target_inn": null,
+      "date": "2023-07-13",
+      "source_id": "3gJA2zZXI8gs.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/3gJA2zZXI8gs/",
+      "source_text_sha256": "48ba2e3f137caf859ce24e3aa894808422e14bc688ba80c1609228e105dbdc32",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 707758.38,
+        "components_rub": [
+          689458.59,
+          18299.79
+        ],
+        "court_costs_against_target_rub": 16793.51,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 84,
+        "role_and_identity": [
+          9,
+          11
+        ],
+        "disposition": [
+          85,
+          86,
+          87
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 18,
+      "split": "held_out",
+      "case_number": "А28-3914/2017",
+      "target": "Спектр",
+      "target_inn": null,
+      "date": "2017-06-20",
+      "source_id": "nhlaBKpabBQ1.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/nhlaBKpabBQ1/",
+      "source_text_sha256": "2ae0e497c1a77729eaaf21b4fc5647bcfe0f0a65e8174baa7abf5f6dd8198ef5",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 1018269.39,
+        "components_rub": [
+          1018269.39
+        ],
+        "court_costs_against_target_rub": 23183.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 55,
+        "role_and_identity": [
+          15
+        ],
+        "disposition": [
+          56
+        ],
+        "context": [
+          20,
+          57
+        ]
+      },
+      "note": "Вся основная сумма относится к двум договорным основаниям. Пошлина взыскивается отдельно в бюджет."
+    },
+    {
+      "id": 19,
+      "split": "held_out",
+      "case_number": "А40-174274/2020",
+      "target": "ГЕОСТРОЙ",
+      "target_inn": null,
+      "date": "2021-04-14",
+      "source_id": "DrHUb4BN0gQR.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/DrHUb4BN0gQR/",
+      "source_text_sha256": "b60f67af7e960c87753c9f4e5b11ae3d6eada99f7f0fce1edba0592bcfa00086",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 1967829.7,
+        "components_rub": [
+          1363100.67,
+          136910.0,
+          442173.0,
+          25646.03
+        ],
+        "court_costs_against_target_rub": 24645.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": true,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 92,
+        "role_and_identity": [
+          10,
+          15,
+          93
+        ],
+        "disposition": [
+          93,
+          94,
+          95
+        ],
+        "context": [
+          15,
+          94,
+          96
+        ]
+      },
+      "note": "Положительное взыскание и частичный отказ по денежным требованиям сочетаются с прекращением части о расторжении. Возврат пошлины из бюджета относится к истцу."
+    },
+    {
+      "id": 20,
+      "split": "held_out",
+      "case_number": "А40-91230/2019",
+      "target": "МОСГАЗ",
+      "target_inn": null,
+      "date": "2019-08-30",
+      "source_id": "2UeDdsJJhu5d.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/2UeDdsJJhu5d/",
+      "source_text_sha256": "ee157a9ecd2a11e3bac28e0799be0e72c4995a1ec2804f2e3c9539f58c589bb2",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "absent",
+        "outcome": "denied",
+        "awarded_against_target_rub": 0.0,
+        "components_rub": [],
+        "court_costs_against_target_rub": 0.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 79,
+        "role_and_identity": [
+          14,
+          20
+        ],
+        "disposition": [
+          80,
+          81
+        ],
+        "context": [
+          81
+        ]
+      },
+      "note": "Госпошлина 85 688 ₽ взыскана с истца в бюджет."
+    },
+    {
+      "id": 21,
+      "split": "held_out",
+      "case_number": "А68-14499/2022",
+      "target": "Жилищный трест",
+      "target_inn": null,
+      "date": "2023-07-24",
+      "source_id": "8IXImkv6kaV1.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/8IXImkv6kaV1/",
+      "source_text_sha256": "138ac9276dbeb1e150b808f82686ee9fa1eb286269c0f2d2c8d4d05a17a4da3f",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 342933.38,
+        "components_rub": [
+          327068.78,
+          15864.6
+        ],
+        "court_costs_against_target_rub": 8918.85,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 87,
+        "role_and_identity": [
+          9,
+          11
+        ],
+        "disposition": [
+          88,
+          89,
+          90
+        ],
+        "context": [
+          14,
+          84
+        ]
+      },
+      "note": "В справочном расчёте истца указан долг 327 068,76 ₽. В резолюции — 327 068,78 ₽. Использована резолютивная цифра."
+    },
+    {
+      "id": 22,
+      "split": "held_out",
+      "case_number": "А32-26207/2020",
+      "target": "Перевозки 23",
+      "target_inn": null,
+      "date": "2020-11-03",
+      "source_id": "jeRA2oHJpL6v.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/jeRA2oHJpL6v/",
+      "source_text_sha256": "fc7a2b19efc740b44fc2565891455a81e95ef15bc392a334c6e148f7619611c4",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 983099.06,
+        "components_rub": [
+          862500.0,
+          120599.06
+        ],
+        "court_costs_against_target_rub": 22639.81,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 119,
+        "role_and_identity": [
+          10
+        ],
+        "disposition": [
+          120,
+          121
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 23,
+      "split": "held_out",
+      "case_number": "А76-17715/2019",
+      "target": "Ай Ди Эс Дриллинг",
+      "target_inn": null,
+      "date": "2019-08-13",
+      "source_id": "DeUnfgyYKCd3.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/DeUnfgyYKCd3/",
+      "source_text_sha256": "d92f09ec94aa52714daa05156f17cda5ec422e49f989b130cd17782fb39930f7",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 4288493.18,
+        "components_rub": [
+          4132065.0,
+          156428.18
+        ],
+        "court_costs_against_target_rub": 44442.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 69,
+        "role_and_identity": [
+          14,
+          71
+        ],
+        "disposition": [
+          70,
+          71
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 24,
+      "split": "held_out",
+      "case_number": "А26-7977/2019",
+      "target": "Медведь",
+      "target_inn": null,
+      "date": "2020-01-27",
+      "source_id": "4u9TqV4otBO.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/4u9TqV4otBO/",
+      "source_text_sha256": "092820f006588042c2bbb238036305462554a06c75ab5f696bbca77e9d461d27",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "partially_granted",
+        "awarded_against_target_rub": 127034.19,
+        "components_rub": [
+          127034.19
+        ],
+        "court_costs_against_target_rub": 4797.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 41,
+        "role_and_identity": [
+          18,
+          43
+        ],
+        "disposition": [
+          42,
+          43
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 25,
+      "split": "held_out",
+      "case_number": "А66-10214/2024",
+      "target": "ФОККА-М",
+      "target_inn": null,
+      "date": "2025-03-28",
+      "source_id": "Ndgm2rWIMj14.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/Ndgm2rWIMj14/",
+      "source_text_sha256": "e236cb92e7351d1e2208b2ff02e45c523880b832979501e800fe9453f46b3f43",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 1325659.26,
+        "components_rub": [
+          1219236.97,
+          106422.29
+        ],
+        "court_costs_against_target_rub": 26257.0,
+        "ongoing_accrual": true,
+        "joint_and_several": true,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 67,
+        "role_and_identity": [
+          10
+        ],
+        "disposition": [
+          68
+        ],
+        "context": [
+          10,
+          63,
+          68
+        ]
+      },
+      "note": "Солидарное взыскание с должника ФОККА-М и поручителя ФОККА. Общую сумму не делить и не удваивать."
+    },
+    {
+      "id": 26,
+      "split": "held_out",
+      "case_number": "А12-40910/2019",
+      "target": "Управляющая компания «Оазис»",
+      "target_inn": null,
+      "date": "2020-03-23",
+      "source_id": "1geTiIU9thZb.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/1geTiIU9thZb/",
+      "source_text_sha256": "15ce839df6ef3c6deb5b3a674db7e3da786e125e2d55163099a689f29edf4bec",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 61814.56,
+        "components_rub": [
+          61814.56
+        ],
+        "court_costs_against_target_rub": 2473.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 60,
+        "role_and_identity": [
+          9
+        ],
+        "disposition": [
+          61,
+          62,
+          63
+        ],
+        "context": [
+          17,
+          61
+        ]
+      },
+      "note": "В абз. 61 отказано в ходатайстве о привлечении третьего лица. Искомая задолженность взыскана по абз. 62."
+    },
+    {
+      "id": 27,
+      "split": "held_out",
+      "case_number": "А41-3394/2026",
+      "target": "НЕРУД ЦЕНТР",
+      "target_inn": null,
+      "date": "2026-03-26",
+      "source_id": "wjpBHdH8sCbx.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/wjpBHdH8sCbx/",
+      "source_text_sha256": "6306e0aa5ed60a6da3cca4f0b73848450e1944f1ff0501ee61a7b20af50e49c6",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 2042878.38,
+        "components_rub": [
+          1857162.16,
+          185716.22
+        ],
+        "court_costs_against_target_rub": 86286.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 40,
+        "role_and_identity": [
+          13
+        ],
+        "disposition": [
+          41,
+          42
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 28,
+      "split": "held_out",
+      "case_number": "А70-9875/2025",
+      "target": "А-Строй",
+      "target_inn": null,
+      "date": "2025-07-17",
+      "source_id": "ZWnRiGGKzNLO.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/ZWnRiGGKzNLO/",
+      "source_text_sha256": "6176bd3dd50c4cd29fae3d5c679208fd8ad70f8da15774cac9486e44b7ace54c",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 475612.0,
+        "components_rub": [
+          475612.0
+        ],
+        "court_costs_against_target_rub": 28781.0,
+        "ongoing_accrual": false,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 79,
+        "role_and_identity": [
+          12,
+          81
+        ],
+        "disposition": [
+          80,
+          81
+        ],
+        "context": []
+      },
+      "note": ""
+    },
+    {
+      "id": 29,
+      "split": "held_out",
+      "case_number": "А40-284653/2022",
+      "target": "АРКАДА",
+      "target_inn": "7725420421",
+      "date": "2023-05-17",
+      "source_id": "Cw8qyJmJKdmU.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/Cw8qyJmJKdmU/",
+      "source_text_sha256": "53d39543e68334e1206e2cceb2f78e4f3ba4b5dbab32cdf2eda16848238f7cdf",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "verified",
+        "inn_in_act": "7725420421",
+        "inn_visibility": "explicit",
+        "outcome": "granted",
+        "awarded_against_target_rub": 1774647.54,
+        "components_rub": [
+          1670937.49,
+          103710.05
+        ],
+        "court_costs_against_target_rub": 30746.0,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": []
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 57,
+        "role_and_identity": [
+          14,
+          58
+        ],
+        "disposition": [
+          58
+        ],
+        "context": [
+          15,
+          19,
+          58
+        ]
+      },
+      "note": "Цель — ответчик АРКАДА. ЦЭК — третье лицо. 1 526 318,97 ₽ в резолюции — база для расчёта будущей неустойки."
+    },
+    {
+      "id": 30,
+      "split": "held_out",
+      "case_number": "А41-4380/2023",
+      "target": "СТОК-ТРЕЙДИНГ",
+      "target_inn": null,
+      "date": "2023-10-31",
+      "source_id": "fUpzo0AEZwJq.txt",
+      "source_url": "https://sudact.ru/arbitral/doc/fUpzo0AEZwJq/",
+      "source_text_sha256": "2d82e48752d63f1b150f62feef36f8176c22c57119275194d19d1fce3cd25a7b",
+      "expected": {
+        "company_role": "defendant",
+        "identity_status": "unverified",
+        "inn_in_act": null,
+        "inn_visibility": "redacted",
+        "outcome": "granted",
+        "awarded_against_target_rub": 646066779.31,
+        "components_rub": [
+          532180213.6,
+          113886565.71
+        ],
+        "court_costs_against_target_rub": 200000.0,
+        "ongoing_accrual": true,
+        "joint_and_several": false,
+        "partial_termination": false,
+        "amount_conflict": null,
+        "review_reasons": [
+          "identity_unverified"
+        ]
+      },
+      "evidence_paragraphs": {
+        "disposition_starts_at": 98,
+        "role_and_identity": [
+          10,
+          13
+        ],
+        "disposition": [
+          99
+        ],
+        "context": [
+          13,
+          95,
+          99
+        ]
+      },
+      "note": "Фиксированы убытки и неустойка за истёкший период. Будущая неустойка учитывается отдельно."
+    }
+  ]
+}

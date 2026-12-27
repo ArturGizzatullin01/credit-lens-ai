@@ -12,3 +12,4 @@ venv/
 .env
 
 /data/validation/checkpoint3/replay/
+/data/courts30/replay/

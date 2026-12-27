@@ -10,7 +10,7 @@ _CLAIM = "claim_amount_rub"
 _AWARD = "awarded_against_target_rub"
 _MONEY = re.compile(
     r"(?<![\d.,-])(?P<number>\d{1,3}(?:\s+\d{3})+|\d+)(?P<fraction>[.,]\d{1,2})?"
-    r"\s*(?P<scale>млн|тыс)?\.?\s*(?:₽|р(?:уб(?:лей|ля|ль)?)?\b\.?)"
+    r"(?:\s*\([а-яёА-ЯЁ -]+\))?\s*(?P<scale>млн|тыс)?\.?\s*(?:₽|р(?:уб(?:лей|ля|ль)?)?\b\.?)"
     r"(?:\s*(?P<kopeks>\d{1,2})\s*коп(?:еек|ейки|ейка)?\b\.?)?", re.I,
 )
 _AWARD_VERB = re.compile(r"\b(?:взыскать|взыскано|взыскал[аи]?)\b", re.I)
@@ -35,6 +35,47 @@ def _words(text: str) -> str:
     return " ".join(re.findall(r"\w+", text.casefold()))
 
 
+def disposition_start(paragraphs: list[str]) -> int | None:
+    """Локальный номер заголовка резолюции, в том числе с разрядкой букв."""
+    for n in range(len(paragraphs), 0, -1):
+        if re.fullmatch(r"р\s*е\s*ш\s*и\s*л\s*:?", paragraphs[n - 1], re.I):
+            return n
+    return None
+
+
+def court_arithmetic(act: dict) -> list[dict]:
+    """Сверка явных итогов и перечислений внутри одного абзаца резолюции."""
+    paragraphs = court_paragraphs(act)
+    start = disposition_start(paragraphs)
+    checks = []
+    if start is None:
+        return checks
+    for n, line in enumerate(paragraphs[start:], start + 1):
+        if not re.match(r"взыскать\b", line, re.I):
+            continue
+        parts = re.split(r"\b(?:включая|из них|в том числе)\b", line, maxsplit=1, flags=re.I)
+        if len(parts) != 2:
+            continue
+        totals = list(_amounts(parts[0]))
+        # Новое взыскание, будущие начисления и отдельные расходы не прибавляем.
+        listing = re.split(r"\b(?:а также|взыскать|начиная с)\b", parts[1], maxsplit=1, flags=re.I)[0]
+        components = [value for _, value in _amounts(listing)]
+        if len(totals) != 1 or len(components) < 2:
+            continue
+        stated = totals[0][1]
+        calculated = sum(components)
+        checks.append(dict(paragraph=n, stated_total_rub=float(stated),
+                           components_rub=list(map(float, components)), components_total_rub=float(calculated),
+                           difference_rub=float(calculated - stated)))
+    return checks
+
+
+def _party(text: str) -> str:
+    # В targets.json названия даны без организационно-правовой формы.
+    return re.sub(r"^(?:обществ[оау] с ограниченной ответственностью|акционерн\w+ обществ[оау]|ооо|ао) ",
+                  "", _words(text))
+
+
 def _debtors(text: str, target: str):
     """Распознаём простые обороты «взыскать с А ... руб., с Б ... руб.»."""
     verb = _AWARD_VERB.search(text)
@@ -52,7 +93,8 @@ def _debtors(text: str, target: str):
             # Не отождествляем ООО «Альфа» с ООО «Альфа-Сервис».
             quoted = re.match(r'[^«"]*[«"][^»"]+[»"]', name)
             is_target = bool(target) and (
-                _words(quoted[0]) == target if quoted else (_words(name) + " ").startswith(target + " ")
+                (_words(quoted[0]) == target or _party(quoted[0]) == target)
+                if quoted else (_words(name) + " ").startswith(target + " ")
             )
             yield is_target, amount
 
@@ -73,6 +115,8 @@ def court_evidence_errors(cf: CourtFact, act: dict, target_inn: str) -> list[str
     paragraphs = court_paragraphs(act)
     errors = []
     target = _words(cf.company_name_in_act)
+    if cf.identity_status == "verified" and not target_inn:
+        errors.append("identity_status: нет ИНН для подтверждения компании")
     if cf.company_role != "defendant" and cf.awarded_against_target_rub is not None and cf.awarded_against_target_rub > 0:
         errors.append("company_role: взыскание с заёмщика противоречит указанной роли")
     for field in ("company_role", "identity_status", _CLAIM, _AWARD, "outcome"):

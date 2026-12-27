@@ -798,7 +798,7 @@ def extract_court_act_llm(
         locator=locator,
         evidence=evidence,
         extraction_mode=mode,
-        decision_date=act_record.get("decision_date"),
+        decision_date=act_record.get("decision_date") or act_record.get("date"),
     )
 
 
@@ -842,7 +842,7 @@ def parse_court_act_deterministic(act_record: dict[str, Any], target_inn: str, t
 
     return CourtFact(
         case_number=act_record["case_number"],
-        decision_date=act_record.get("decision_date"),
+        decision_date=act_record.get("decision_date") or act_record.get("date"),
         target_inn=target_inn,
         company_name_in_act=target_name,
         company_role=role,

@@ -23,7 +23,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from creditlens.court_evidence import court_evidence_errors
+from creditlens.court_evidence import court_arithmetic, court_evidence_errors
 from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
 from creditlens.girbo import girbo_history, history_findings, read_registry
 from creditlens.ingest import fetch_company_online, load_offline_sources, sha256_file, utc_now_iso
@@ -310,6 +310,10 @@ def run_dossier_pipeline(
         if number in seen_cases:
             raise ValueError(f"Допускается один акт по делу {number}")
         seen_cases.add(number)
+    conflicts_by_case = {
+        act["case_number"]: [item for item in court_arithmetic(act) if item["difference_rub"]]
+        for act in court_acts
+    }
     court_facts: list[CourtFact] = []
     if court_acts:
         with tel.stage("court_extraction"):
@@ -326,7 +330,7 @@ def run_dossier_pipeline(
                         outcome="не установлен", instance=act.get("instance", "первая инстанция"),
                         identity_status="unverified", source_id=act.get("source_id", f"court_{number}.txt"),
                         source_url=act.get("source_url", f"local://court/{number}"), locator="",
-                        extraction_mode="unavailable", review_required=True, decision_date=act.get("decision_date"),
+                        extraction_mode="unavailable", review_required=True, decision_date=act.get("decision_date") or act.get("date"),
                     ))
                     warnings.append(ReviewIssue("COURT_EXTRACTION_FAILED", "escalate",
                                                 f"Дело {number}: {exc}", case_number=number))
@@ -337,6 +341,10 @@ def run_dossier_pipeline(
     escalations: list[dict[str, Any]] = []
 
     def build_outputs() -> tuple[list, list, str]:
+        for fact in court_facts:
+            fact.amount_conflicts = conflicts_by_case[fact.case_number]
+            if fact.amount_conflicts:
+                fact.review_required = True
         with tel.stage("reconcile_and_risks"):
             header_inn = (doc_digest or {}).get("detected_company_inn")
             pages = (doc_digest or {}).get("relevant_pages") or []

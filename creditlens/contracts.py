@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 import json
 import math
+import re
 from typing import Any
 import urllib.parse
 
@@ -187,7 +188,14 @@ class CompanyProfile:
 
 def court_paragraphs(act_record: dict[str, Any]) -> list[str]:
     """Номер абзаца в ответе модели равен индексу непустой строки плюс один."""
-    return [line.strip() for line in act_record["text"].splitlines() if line.strip()]
+    lines = [line.strip() for line in act_record["text"].splitlines() if line.strip()]
+    if lines and re.match(r"^\[1\]\s", lines[0]):
+        for n, line in enumerate(lines, 1):
+            prefix = f"[{n}]"
+            if not line.startswith(prefix) or not line[len(prefix):].strip():
+                raise ValueError(f"Нарушена нумерация судебного акта, ожидался абзац {n}")
+            lines[n-1] = line[len(prefix):].strip()
+    return lines
 
 
 @dataclass(frozen=True)
@@ -218,6 +226,7 @@ class CourtFact:
     extraction_mode: str = "deterministic"
     review_required: bool = False
     evidence_errors: list[str] = field(default_factory=list)
+    amount_conflicts: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

@@ -18,6 +18,7 @@ from creditlens.contracts import strict_json
 from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_PROVIDER
 from creditlens.pipeline import run_dossier_pipeline
 from creditlens.preprocess import build_document_digest
+from creditlens.web_courts import render_courts
 from creditlens.web_evidence import render_history, render_pages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +27,14 @@ VALIDATION_DIR = REPO_ROOT / "data" / "validation"
 CACHE_DIR = VALIDATION_DIR / "llm_cache"
 DEMO_MODEL = DEFAULT_LLM_MODEL if DEFAULT_LLM_MODEL in CP3_MODELS else "qwen3:30b-a3b"
 
+BRAND = """    <a class="brand" href="/" aria-label="CreditLens AI">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <g transform="rotate(24 18 18)" style="isolation:isolate">
+          <ellipse cx="12" cy="18" rx="10.5" ry="15" fill="#008268"/>
+          <ellipse cx="24" cy="18" rx="10.5" ry="15" fill="#25d39c" style="mix-blend-mode:multiply"/>
+        </g>
+      </svg>CreditLens</a>
+"""
 CSS = Path(__file__).with_name("dashboard.css").read_text(encoding="utf-8")
 SCRIPT = Path(__file__).with_name("dashboard.js").read_text(encoding="utf-8")
 SCRIPT_HASH = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
@@ -304,13 +313,9 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
 </head>
 <body>
   <aside>
-    <a class="brand" href="/" aria-label="CreditLens AI">
-      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-        <path d="M29 9A14 14 0 1 0 29 27" stroke="#008268" stroke-width="6" fill="none"/>
-        <path d="M13 18l5 5L32 9" fill="none" stroke="#12bc88" stroke-width="5"/>
-      </svg>CreditLens</a>
+    {BRAND}
     <div class="side-content">
-      <nav>{nav}</nav>
+      <nav>{nav}<a href="/courts">{icon("court")} Все 30 решений</a></nav>
       <div class="demo" id="demo">
         <h3>Демонстрация</h3>
           <form method="GET" action="/">
@@ -389,6 +394,17 @@ class CreditLensHandler(BaseHTTPRequestHandler):
             return
 
         qs = urllib.parse.parse_qs(parsed.query)
+        if parsed.path == "/courts":
+            index = qs.get("case", ["1"])[0]
+            if not re.fullmatch(r"[1-9]|[12][0-9]|30", index):
+                self._send_html("Дело не найдено", 404)
+                return
+            try:
+                self._send_html(render_courts(int(index), BRAND, CSS))
+            except (ValueError, KeyError, OSError) as exc:
+                logging.getLogger(__name__).error("courts_dataset_failed type=%s", type(exc).__name__)
+                self._send_html("Проверьте комплектность и версию судебного набора.", 500)
+            return
         dossiers = _list_dossiers()
         default_id = dossiers[0][0] if dossiers else None
         selected = qs.get("dossier", [default_id])[0]
