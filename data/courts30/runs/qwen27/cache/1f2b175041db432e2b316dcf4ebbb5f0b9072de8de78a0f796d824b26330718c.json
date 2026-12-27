@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Inferact vLLM",
+  "id": "gen-1798397486-VbGrmIIubA0nUQrY8esX",
+  "created": 1798397486,
+  "request_hash": "1f2b175041db432e2b316dcf4ebbb5f0b9072de8de78a0f796d824b26330718c",
+  "seconds": 1.624,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 10,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"partially_granted\",\n  \"outcome_paragraph\": 95,\n  \"paragraph\": 93,\n  \"quote\": \"Взыскать с ООО «ГЕОСТРОЙ» (ОГРН: <***>, ИНН: <***>) в пользу ООО «ДИМАКС» (ОГРН: <***>, ИНН: <***>) задолженность в размере 1 363 100,67 руб., неустойку за просрочку оплаты арендных платежей в размере 136 910 руб., стоимость невозвращенного оборудования в размере 442 173 руб., неустойку за просрочку возврата оборудования в размере 25 646,03 руб., в возмещении судебных расходов 24 645 руб. госпошлины.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    1363100.67,\n    136910.0,\n    442173.0,\n    25646.03\n  ],\n  \"cost_components_rub\": [\n    24645.0\n  ],\n  \"court_costs_against_target_rub\": 24645.0,\n  \"awarded_against_target_rub\": 1967829.7\n}",
+  "usage": {
+    "prompt_tokens": 2750,
+    "completion_tokens": 384,
+    "total_tokens": 3134,
+    "cost": 0.0009994
+  }
+}

@@ -101,5 +101,5 @@ class CourtDatasetTest(unittest.TestCase):
         self.assertIn('id="p76"', first)
         conflict = render_courts(10, "", "")
         self.assertIn("327 000,00 ₽", conflict)
-        self.assertNotIn("<th>Qwen 27B</th>", conflict)
+        self.assertIn("<th>Qwen 27B</th>", conflict)
         self.assertIn("52 543,00 ₽", render_courts(16, "", ""))

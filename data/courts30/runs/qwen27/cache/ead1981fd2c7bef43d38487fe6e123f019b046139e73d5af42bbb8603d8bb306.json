@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Tenstorrent",
+  "id": "gen-1798397493-oIkwxjtJqrlOFP5ONZ6J",
+  "created": 1798397493,
+  "request_hash": "ead1981fd2c7bef43d38487fe6e123f019b046139e73d5af42bbb8603d8bb306",
+  "seconds": 1.958,
+  "finish_reason": "stop",
+  "content": "{\"company_role\": \"defendant\", \"party_paragraph\": 12, \"published_inn\": null, \"identity_status\": \"unverified\", \"outcome\": \"granted\", \"outcome_paragraph\": 80, \"paragraph\": 81, \"quote\": \"Взыскать с общества с ограниченной ответственностью «А-Строй» (ОГРН <***>, ИНН <***>) в пользу общества с ограниченной ответственностью «Факел» (ИНН <***>, ОГРН <***>) 475 612 руб. 00 коп. основного долга по договору поставки от 27.03.2023 № 29/1, 28 781 руб. судебных расходов по уплате государственной пошлины.\", \"joint_and_several\": false, \"ongoing_accrual\": false, \"components_rub\": [475612], \"cost_components_rub\": [28781], \"court_costs_against_target_rub\": 28781, \"awarded_against_target_rub\": 475612}",
+  "usage": {
+    "prompt_tokens": 2869,
+    "completion_tokens": 246,
+    "total_tokens": 3115,
+    "cost": 0.000618298
+  }
+}

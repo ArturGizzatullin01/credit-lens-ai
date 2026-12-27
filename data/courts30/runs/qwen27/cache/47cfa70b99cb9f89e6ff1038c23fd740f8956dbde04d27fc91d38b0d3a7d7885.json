@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Crusoe",
+  "id": "gen-1798397494-XoNSMGghTGgniN82kr7C",
+  "created": 1798397494,
+  "request_hash": "47cfa70b99cb9f89e6ff1038c23fd740f8956dbde04d27fc91d38b0d3a7d7885",
+  "seconds": 1.166,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 10,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 99,\n  \"paragraph\": 99,\n  \"quote\": \"Взыскать с ООО \\\"СТОК-ТРЕЙДИНГ\\\" в пользу ООО \\\"НОСИМО\\\" 532 180 213,60 рублей убытков, 113 886 565,71 рублей неустойки\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": true,\n  \"components_rub\": [\n    532180213.6,\n    113886565.71\n  ],\n  \"cost_components_rub\": [\n    200000\n  ],\n  \"court_costs_against_target_rub\": 200000,\n  \"awarded_against_target_rub\": 646066779.31\n}",
+  "usage": {
+    "prompt_tokens": 2524,
+    "completion_tokens": 271,
+    "total_tokens": 2795,
+    "cost": 0.0010962
+  }
+}

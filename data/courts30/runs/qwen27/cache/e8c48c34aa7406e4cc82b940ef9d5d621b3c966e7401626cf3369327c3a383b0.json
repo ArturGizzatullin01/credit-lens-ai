@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Modal",
+  "id": "gen-1798397488-sxE016a4IWOXo3SHVgDH",
+  "created": 1798397488,
+  "request_hash": "e8c48c34aa7406e4cc82b940ef9d5d621b3c966e7401626cf3369327c3a383b0",
+  "seconds": 2.012,
+  "finish_reason": "stop",
+  "content": "{\n  \"awarded_against_target_rub\": 983099.06,\n  \"company_role\": \"defendant\",\n  \"components_rub\": [\n    862500,\n    120599.06\n  ],\n  \"cost_components_rub\": [\n    22639.81\n  ],\n  \"court_costs_against_target_rub\": 22639.81,\n  \"identity_status\": \"unverified\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"outcome\": \"partially_granted\",\n  \"outcome_paragraph\": 121,\n  \"paragraph\": 120,\n  \"party_paragraph\": 10,\n  \"published_inn\": null,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью «Перевозки 23» (ИНН <***>) в пользу индивидуального предпринимателя ФИО1 (ИНН <***>) 862 500 руб. задолженности, возникшей по договору фрахтования от 05.07.2017 № 126/А, и 120 599 руб. 06 коп. неустойки, начисленной за период с 20.10.2017 по 02.07.2020, а также 22 639 руб. 81 коп. расходов по оплате государственной пошлины.\"\n}",
+  "usage": {
+    "prompt_tokens": 2350,
+    "completion_tokens": 368,
+    "total_tokens": 2718,
+    "cost": 0.0009404
+  }
+}

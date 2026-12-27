@@ -23,6 +23,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from creditlens.court_accrual import accrual_paragraphs
 from creditlens.court_evidence import court_arithmetic, court_evidence_errors
 from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
 from creditlens.girbo import girbo_history, history_findings, read_registry
@@ -314,6 +315,16 @@ def run_dossier_pipeline(
         act["case_number"]: [item for item in court_arithmetic(act) if item["difference_rub"]]
         for act in court_acts
     }
+    # В досье у CourtFact нет разбивки на слагаемые. Защищаем и первый, и повторный ответ.
+    bases_by_case = {act["case_number"]: accrual_paragraphs(act) for act in court_acts}
+    for number, positions in bases_by_case.items():
+        if positions:
+            warnings.append(ReviewIssue(
+                "COURT_ACCRUAL_BASE", "escalate",
+                f"Дело {number}, абз. {', '.join(map(str, positions))}. "
+                "Проверьте, не включена ли база для будущих начислений в сумму взыскания.",
+                case_number=number,
+            ))
     court_facts: list[CourtFact] = []
     if court_acts:
         with tel.stage("court_extraction"):
@@ -343,7 +354,7 @@ def run_dossier_pipeline(
     def build_outputs() -> tuple[list, list, str]:
         for fact in court_facts:
             fact.amount_conflicts = conflicts_by_case[fact.case_number]
-            if fact.amount_conflicts:
+            if fact.amount_conflicts or bases_by_case[fact.case_number]:
                 fact.review_required = True
         with tel.stage("reconcile_and_risks"):
             header_inn = (doc_digest or {}).get("detected_company_inn")

@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Inferact vLLM",
+  "id": "gen-1798397484-SZ8EefsVfCGeTXUjfoNS",
+  "created": 1798397484,
+  "request_hash": "24e2f2ddea7894bff7faf5acba263936f171e988b5084279b726cd73513199b9",
+  "seconds": 1.177,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 15,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"denied\",\n  \"outcome_paragraph\": 89,\n  \"paragraph\": 89,\n  \"quote\": \"В удовлетворении иска отказать.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [],\n  \"cost_components_rub\": [],\n  \"court_costs_against_target_rub\": 0,\n  \"awarded_against_target_rub\": 0\n}",
+  "usage": {
+    "prompt_tokens": 1897,
+    "completion_tokens": 154,
+    "total_tokens": 2051,
+    "cost": 0.00035998
+  }
+}

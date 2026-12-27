@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397487-6WbrlTbuTJnYy6N9ZC7f",
+  "created": 1798397487,
+  "request_hash": "79a111a58f3a249a27fd298cad9542249836081c93ce6b7a942fe3fb8e8c4e24",
+  "seconds": 1.159,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 9,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"partially_granted\",\n  \"outcome_paragraph\": 88,\n  \"paragraph\": 89,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью «Жилищный трест» (ОГРН <***>) в пользу акционерного общества «ТНС Энерго Тула» (ОГРН <***>) долг в размере 327 068 руб. 78 коп., пени в размере 15 864 руб. 60 коп.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": true,\n  \"components_rub\": [\n    327068.78,\n    15864.6\n  ],\n  \"cost_components_rub\": [\n    8777,\n    141.85\n  ],\n  \"court_costs_against_target_rub\": 8918.85,\n  \"awarded_against_target_rub\": 342933.38\n}",
+  "usage": {
+    "prompt_tokens": 2997,
+    "completion_tokens": 289,
+    "total_tokens": 3286,
+    "cost": 0.000687496
+  }
+}

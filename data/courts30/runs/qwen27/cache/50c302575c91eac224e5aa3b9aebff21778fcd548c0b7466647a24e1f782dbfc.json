@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397484-qLyNJxZ3wbGRKB8C3fRz",
+  "created": 1798397484,
+  "request_hash": "50c302575c91eac224e5aa3b9aebff21778fcd548c0b7466647a24e1f782dbfc",
+  "seconds": 1.187,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 10,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 53,\n  \"paragraph\": 54,\n  \"quote\": \"Взыскать с ООО «СибАвтоТранс» ИНН <***> в пользу ООО «Аспект Север» ИНН <***> денежные средства в общем размере 1 499 244,34 руб., из них 1 435 571,34 руб. неустойки\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    1435571.34\n  ],\n  \"cost_components_rub\": [\n    63673\n  ],\n  \"court_costs_against_target_rub\": 63673,\n  \"awarded_against_target_rub\": 1435571.34\n}",
+  "usage": {
+    "prompt_tokens": 2226,
+    "completion_tokens": 257,
+    "total_tokens": 2483,
+    "cost": 0.000577118
+  }
+}

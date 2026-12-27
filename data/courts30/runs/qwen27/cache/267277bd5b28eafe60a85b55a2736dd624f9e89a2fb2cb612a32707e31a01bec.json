@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397483-dX9O7HleRd33ixful4Hj",
+  "created": 1798397483,
+  "request_hash": "267277bd5b28eafe60a85b55a2736dd624f9e89a2fb2cb612a32707e31a01bec",
+  "seconds": 1.444,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 15,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 52,\n  \"paragraph\": 52,\n  \"quote\": \"Взыскать с Общества с ограниченной ответственностью «Продукты питания Комбинат» в пользу Общества с ограниченной ответственностью «Регион-Снабжение» задолженность за поставленный товар по договору поставки № 89/23/РС в размере 2 134 975,47 руб., пени по состоянию на 09.02.2024 в размере 43 198,58 руб.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    2134975.47,\n    43198.58\n  ],\n  \"cost_components_rub\": [\n    34391\n  ],\n  \"court_costs_against_target_rub\": 34391,\n  \"awarded_against_target_rub\": 2178174.05\n}",
+  "usage": {
+    "prompt_tokens": 2438,
+    "completion_tokens": 303,
+    "total_tokens": 2741,
+    "cost": 0.000665874
+  }
+}

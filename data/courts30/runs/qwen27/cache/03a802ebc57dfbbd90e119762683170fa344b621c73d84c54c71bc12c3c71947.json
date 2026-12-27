@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397492-Ivlm9GNVCCK8X0hrStNs",
+  "created": 1798397492,
+  "request_hash": "03a802ebc57dfbbd90e119762683170fa344b621c73d84c54c71bc12c3c71947",
+  "seconds": 1.018,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 13,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 41,\n  \"paragraph\": 41,\n  \"quote\": \"Взыскать с ООО \\\"НЕРУД ЦЕНТР\\\" в пользу ООО \\\"МОСОБЛСПЕЦСТРОЙ. ПМК-495\\\" 1 857 162,16 рублей задолженности, 185 716,22 рублей неустойки, 83 055 рублей государственной пошлины.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    1857162.16,\n    185716.22\n  ],\n  \"cost_components_rub\": [\n    83055,\n    3231\n  ],\n  \"court_costs_against_target_rub\": 86286,\n  \"awarded_against_target_rub\": 2042878.38\n}",
+  "usage": {
+    "prompt_tokens": 2036,
+    "completion_tokens": 292,
+    "total_tokens": 2328,
+    "cost": 0.000617248
+  }
+}

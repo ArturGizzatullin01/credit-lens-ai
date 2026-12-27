@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Tenstorrent",
+  "id": "gen-1798397488-UwycF0xcs8zPZns0xgke",
+  "created": 1798397488,
+  "request_hash": "7d4e9a743d84e51e72bea03cb2a70f3da58a304b945273f49f79a0a5c0398701",
+  "seconds": 2.144,
+  "finish_reason": "stop",
+  "content": "{\"company_role\": \"defendant\", \"party_paragraph\": 14, \"published_inn\": null, \"identity_status\": \"unverified\", \"outcome\": \"granted\", \"outcome_paragraph\": 70, \"paragraph\": 71, \"quote\": \"Взыскать с общества с ограниченной ответственностью «Ай Ди Эс Дриллинг» (ОГРН <***>, ИНН <***>, г. Москва) в пользу общества с ограниченной ответственностью «Барит Урала» (ОГРН <***>, ИНН <***>, г. Челябинск) основной долг по договору поставки № 410 от 17.09.2014 в размере 4 132 065 руб. 00 коп., пени в размере 156 428 руб. 18 коп., расходы на оплату государственной пошлины в размере 44 442 руб. 00 коп.\", \"joint_and_several\": false, \"ongoing_accrual\": false, \"components_rub\": [4132065, 156428.18], \"cost_components_rub\": [44442], \"court_costs_against_target_rub\": 44442, \"awarded_against_target_rub\": 4288493.18}",
+  "usage": {
+    "prompt_tokens": 2805,
+    "completion_tokens": 301,
+    "total_tokens": 3106,
+    "cost": 0.00078605
+  }
+}

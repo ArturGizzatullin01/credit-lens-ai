@@ -11,6 +11,8 @@ import re
 
 from creditlens import llm_extract
 from creditlens.contracts import CourtFact, court_paragraphs
+from creditlens.court_accrual import accrual_paragraphs
+from creditlens.court_control import inspect_prediction
 from creditlens.court_evidence import court_arithmetic, court_evidence_errors
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "courts30"
@@ -143,6 +145,16 @@ def check_prediction(raw, act, target, inn):
         if value is not None and (type(value) not in (int, float, Decimal)
                                   or not money(value).is_finite() or value < 0):
             raise ValueError(f"{act['case_number']}: неверная сумма в поле {key}")
+    if "party_paragraph" in raw and "components_rub" in raw:
+        result = inspect_prediction(raw, act, target)
+        errors = result["issues"] + result["manual"]
+        if accrual_paragraphs(act):
+            errors.append("Проверьте базу для будущих начислений.")
+        if raw.get("review_required") and not errors:
+            errors.append("В исходном отчёте назначена ручная проверка.")
+        if raw.get("identity_status") == "verified" and raw.get("published_inn") != inn:
+            errors.append("identity_status: ИНН не совпал с проверяемым или не задан")
+        return errors
     evidence = dict(raw.get("evidence") or {})
     if "paragraph" in raw or "quote" in raw:
         evidence.setdefault("awarded_against_target_rub", {

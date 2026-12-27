@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "PrimeIntellect",
+  "id": "gen-1798397491-Gu6uA3OiVZCNby9F2c6X",
+  "created": 1798397491,
+  "request_hash": "a661a7e75780b9cbe6f613acee8d1e41a67d2462348d54eb7669a213f86e2b75",
+  "seconds": 1.878,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 9,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 57,\n  \"awarded_against_target_rub\": 61814.56,\n  \"components_rub\": [\n    61814.56\n  ],\n  \"court_costs_against_target_rub\": 2473.0,\n  \"cost_components_rub\": [\n    2000.0,\n    473.0\n  ],\n  \"paragraph\": 62,\n  \"quote\": \"Взыскать с Общества с ограниченной ответственностью «Управляющая компания «Оазис» (400074, <...>, ИНН <***>, ОГРН <***>) в пользу Публичного акционерного общества «Волгоградэнергосбыт» (400001, <...>, ИНН <***>, ОГРН <***>) задолженность в размере 61 814,56 руб.\"\n  ,\n  \"ongoing_accrual\": false\n  ,\n  \"joint_and_several\": false\n}",
+  "usage": {
+    "prompt_tokens": 2389,
+    "completion_tokens": 293,
+    "total_tokens": 2682,
+    "cost": 0.00121796
+  }
+}

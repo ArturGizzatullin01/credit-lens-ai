@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Inferact vLLM",
+  "id": "gen-1798397486-UZZnVI25Ge0g42VdqCZP",
+  "created": 1798397486,
+  "request_hash": "b5205ceec584b1264a899e219262cce3dfb2f8b1f9ae40dcea567806c8e5e12c",
+  "seconds": 1.856,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 15,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 56,\n  \"paragraph\": 56,\n  \"quote\": \"взыскать с общества с ограниченной ответственностью «Спектр» (ИНН <***>, ОГРН <***>, адрес: 610044, Россия, <...>) в пользу общества с ограниченной ответственностью «Сибирский уголь» (ИНН <***>, ОГРН <***>, адрес: 610030, Россия, <...>) задолженность по договору поставки от 11.01.2016 № 7 и по договору перевода долга от 12.12.2016, в общей сумме 1 018 269 (один миллион восемнадцать тысяч двести шестьдесят девять) рублей 39 копеек.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    941947.0,\n    76322.39\n  ],\n  \"cost_components_rub\": [\n    23183.0\n  ],\n  \"court_costs_against_target_rub\": 23183.0,\n  \"awarded_against_target_rub\": 1018269.39\n}",
+  "usage": {
+    "prompt_tokens": 2776,
+    "completion_tokens": 359,
+    "total_tokens": 3135,
+    "cost": 0.00096304
+  }
+}

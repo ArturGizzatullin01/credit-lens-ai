@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Wafer",
+  "id": "gen-1798397483-9ztxzMtywD3XGAshedzm",
+  "created": 1798397483,
+  "request_hash": "ef5f524a14b10d4026b8e1562cb96e6ba7adc1ccfa55ec0d306fdcc72265060f",
+  "seconds": 1.428,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 9,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"granted\",\n  \"outcome_paragraph\": 69,\n  \"paragraph\": 69,\n  \"quote\": \"Взыскать с общества с ограниченной ответственностью «Межмуниципальная управляющая компания» (ОГРН <***>) в пользу акционерного общества «ТНС Энерго Тула» (ОГРН <***>) долг в размере 187 915 руб. 70 коп., пени в размере 30 950 руб. 29 коп.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": true,\n  \"components_rub\": [\n    187915.7,\n    30950.29\n  ],\n  \"cost_components_rub\": [\n    7377,\n    244.3\n  ],\n  \"court_costs_against_target_rub\": 7621.3,\n  \"awarded_against_target_rub\": 218865.99\n}",
+  "usage": {
+    "prompt_tokens": 2788,
+    "completion_tokens": 288,
+    "total_tokens": 3076,
+    "cost": 0.000669624
+  }
+}

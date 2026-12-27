@@ -4,7 +4,9 @@ from html import escape
 from pathlib import Path
 
 from creditlens.contracts import court_paragraphs
-from creditlens.courts30 import DATA, compare, load, load_dataset
+from creditlens.court_control import AWARD, COSTS
+from creditlens.court_report import EXTRA, report as build_report
+from creditlens.courts30 import DATA, load
 from creditlens.dashboard import ROLES, icon, money
 
 
@@ -22,53 +24,68 @@ METRICS = {**FIELDS, "outcome_and_amount": "Исход и сумма", "all_four
 
 @lru_cache(maxsize=1)
 def _dataset():
-    acts, cases = load_dataset()
-    return acts, cases, compare(acts, cases, load(DATA / "qwen_demo.json"))
+    return build_report()
+
+
+@lru_cache(maxsize=1)
+def _original():
+    return load(DATA / "qwen_demo.json")
 
 
 def _results(row):
-    has_model = row["qwen"]["raw"] is not None
-    cols = ("parser", "qwen") if has_model else ("parser",)
     body = []
-    for key, title in FIELDS.items():
+    for key, title in {**FIELDS,COSTS:"Судебные расходы"}.items():
         def display(val):
             if val is None:
                 return "Нет ответа"
-            return money(val) if key == "awarded_against_target_rub" else LABELS[val]
+            return money(val) if key in (AWARD, COSTS) else LABELS[val]
 
         cells = [f'<td>{title}</td><td data-label="Разметка Якова"><b>{display(row["expected"][key])}</b></td>']
-        for col in cols:
+        for col,name in (("parser","Парсер"),("qwen","Qwen 27B")):
+            if key not in row[col]["observed"]:
+                cells.append(f'<td data-label="{name}">Не извлекает</td>')
+                continue
             value = row[col]["observed"][key]
             mismatch = row[col]["matches"][key] is False
             tag = '<small>Расхождение</small>' if mismatch else ''
-            name = "Парсер" if col == "parser" else "Qwen 27B"
             cells.append(f'<td data-label="{name}" class="{"wrong" if mismatch else ""}">'
                          f'<span>{display(value)}{tag}</span></td>')
         body.append('<tr>' + ''.join(cells) + '</tr>')
     return f"""<div class="scroll"><table class="comparison"><thead><tr>
-      <th>Показатель</th><th>Разметка Якова</th><th>Парсер</th>{'<th>Qwen 27B</th>' if has_model else ''}
+      <th>Показатель</th><th>Разметка Якова</th><th>Парсер</th><th>Qwen 27B</th>
       </tr></thead><tbody>{''.join(body)}</tbody></table></div>"""
 
 
+def _trace(row):
+    records=[]
+    for i,attempt in enumerate(row["attempts"]):
+        selected = ' · в таблице' if row["chosen"] == i else ''
+        notes = ' '.join(attempt["check"]["issues"]) or 'Замечаний к формату и цитатам нет.'
+        records.append(f'<b>Ответ {i+1}{selected}</b><p>{escape(notes)}</p>')
+    if row["changes"]:
+        records.append('<b>После разбора ошибок</b><p>'+escape(' '.join(row["changes"]))+'</p>')
+    for item in _original():
+        if item["case_number"] == row["case_number"]:
+            records.append(f'<b>Пример из архива Михаила</b><p>Сумма {money(item[AWARD])} совпала. '
+                           'Модель ошибочно подтвердила скрытый ИНН. В новом прогоне ИНН отмечен как неподтверждённый.</p>')
+    return '<details class="attempts"><summary>Как получен результат</summary>'+''.join(records)+'</details>'
+
+
 def _checks(row):
-    checks = row["control"]
+    updated = row["revision"]
+    model = updated["raw"]
+    check = updated["check"]
     parts = []
-    if row["qwen"]["raw"]:
-        quote_ok = row["qwen"]["citation_status"] == "verbatim_in_disposition"
-        paragraph = row["qwen"]["raw"]["paragraph"]
-        if quote_ok:
-            parts.append(f'<p>Цитата о взыскании совпадает с текстом абзаца {paragraph} резолюции.</p>')
-        if checks["prediction_errors"]:
-            problems = {e.split(":")[0] for e in checks["prediction_errors"]}
-            explanations = {
-                "identity_status": "Модель подтвердила ИНН, хотя в цитате он скрыт.",
-                "company_role": "Отдельной цитаты для роли нет.",
-                "outcome": "Исход иска не указан.",
-                "awarded_against_target_rub": "Проверьте сумму взыскания.",
-            }
-            detail = " ".join(text for key, text in explanations.items() if key in problems)
-            parts.append(f'<div class="warning"><b>Ответ модели требует проверки</b><p>{detail}</p></div>')
-    for item in checks["arithmetic"]:
+    if row.get("method") == "rule":
+        components = " + ".join(money(v) for v in model["components_rub"])
+        bases = ", ".join(money(v) for v in row["bases"])
+        parts.append(f"""<div class="warning"><b>Перепроверить сумму</b>
+          <p>Qwen учла {bases} как отдельное взыскание. Это база для будущей неустойки.</p>
+          <p>Повторный ответ модели не исправил ошибку.</p></div>
+          <div class="calculation"><b>Расчёт контролёра после доработки</b>
+          <p>{components}</p><strong class="total">= {money(model[AWARD])}</strong>
+          <small>Предварительная сумма для ручной проверки</small></div>""")
+    for item in row["arithmetic"]:
         conflict = item["difference_rub"]
         calc = " + ".join(money(v) for v in item["components_rub"])
         parts.append(f"""<div class="{'warning' if conflict else 'calculation'}">
@@ -76,16 +93,28 @@ def _checks(row):
           <p>В тексте {money(item['stated_total_rub'])}</p>
           <p>{calc} = {money(item['components_total_rub'])}</p>
           {f'<strong>Разница {money(conflict)}</strong>' if conflict else ''}</div>""")
-    if not checks["arithmetic"]:
-        parts.append("<p>В резолюции не найдено перечисление с явным итогом для автоматической сверки.</p>")
+    if updated["review_required"] and row.get("method") != "rule" and not check.get("source_conflict"):
+        reasons = ' '.join(check["manual"] + check["issues"])
+        parts.append(f'<div class="warning"><b>Ручная проверка</b><p>{escape(reasons)}</p></div>')
+    if updated["matches"]["quote"]:
+        parts.append("<p>Цитата дословно совпала с текстом резолюции.</p>")
+    links = [f'<a href="#p{model[k]}">{label} · {model[k]}</a>' for k,label in (
+        ("party_paragraph","Роль"),("outcome_paragraph","Исход"),("paragraph","Сумма" if model[AWARD] else "Основание"))]
+    parts.append('<div class="sources">'+' '.join(links)+'</div>')
+    if row["changes"] and not row.get("bases"):
+        parts.append('<small>Ссылки уточнены после разбора ошибок.</small>')
+    if not updated["matches"]["party_paragraph"]:
+        parts.append("<p>Абзац о роли компании отличается от выбранного в разметке.</p>")
+    parts.append(_trace(row))
     return "".join(parts)
 
 
 def _paragraphs(case, act, row):
     refs = case["evidence_paragraphs"]
     selected = set(refs["role_and_identity"] + refs["disposition"] + refs["context"])
-    selected.update(r["paragraph"] for r in row["control"]["arithmetic"])
-    model = row["qwen"]["raw"] or {}
+    selected.update(r["paragraph"] for r in row["arithmetic"])
+    model = row["revision"]["raw"]
+    selected.update(model[k] for k in ("party_paragraph","outcome_paragraph","paragraph"))
     blocks = []
     for n, line in enumerate(court_paragraphs(act), 1):
         content = escape(line)
@@ -95,27 +124,58 @@ def _paragraphs(case, act, row):
         blocks.append(f'<div class="para" id="p{n}"><a href="#p{n}">{n}</a><div>{content}</div></div>')
     # Ссылки из выдержек открывают нужный абзац в полном тексте с помощью :target.
     excerpts = "".join(blocks[i-1].replace(f' id="p{i}"', "") for i in sorted(selected))
+    excerpts = excerpts.replace("<mark>", '<mark id="quote">', 1)
     return f"""<section class="card" id="quotes"><h2>Абзацы решения</h2>
-      <p>Фрагменты выбраны по разметке и проверке сумм. Нажмите номер абзаца для перехода к полному тексту.</p>
+      <p>Цитата выделена жёлтым. Нажмите номер абзаца, чтобы открыть его в полном тексте.</p>
       {excerpts}</section>
       <section class="card fulltext"><a href="#full" id="full">Показать весь текст решения</a>
       <div class="all-lines"><h2>Текст из набора</h2>{''.join(blocks)}</div></section>"""
 
 
 def _metrics(report):
-    results = report["summary"]["parser"]
-    body = []
-    for key, title in METRICS.items():
-        cells = ''.join(f'<td>{r["metrics"][key]["correct"]} из {r["cases"]}</td>' for r in results.values())
-        body.append(f"<tr><td>{title}</td>{cells}</tr>")
-    return f"""<section class="card" id="scores"><h2>Парсер · совпадения с разметкой</h2>
-      <div class="scroll"><table><tr><th>Показатель</th><th>Настройка · 1–10</th>
-      <th>Отложенные · 11–30</th><th>Все дела</th></tr>{''.join(body)}</table></div>
-      <p>Набор разделён по решениям. Компании могут повторяться. На отложенных делах нет поштучных ответов Qwen.</p>
+    results = report["summary"]
+
+    def table(group):
+        body = []
+        for key,title in {**METRICS, **EXTRA}.items():
+            cells = []
+            for col in ("parser","first","qwen"):
+                stats = results[col][group]["metrics"].get(key)
+                text = f'{stats["correct"]} из {stats["total"]}' if stats else "—"
+                cells.append(f"<td>{text}</td>")
+            body.append(f"<tr><td>{title}</td>{''.join(cells)}</tr>")
+        return f"""<div class="scroll"><table><tr><th>Показатель</th><th>Парсер</th>
+          <th>Qwen · первый ответ</th><th>Qwen · после проверки</th></tr>{''.join(body)}</table></div>"""
+
+    retries = [r for r in report["cases"] if r["split"]=="held_out" and len(r["attempts"])>1]
+    chosen = sum(r["chosen"] == 1 for r in retries)
+    original = results["qwen"]["held_out"]
+    updated = results["revision"]["held_out"]
+    return f"""<section class="card" id="scores"><h2>Совпадения с разметкой · дела 11–30</h2>
+      <p>Сравниваем парсер, первый ответ Qwen и ответ, выбранный контролёром. Прочерк означает, что парсер не извлекает поле.</p>
+      {table("held_out")}
+      <p>Контролёр запросил повторный ответ в {len(retries)} делах и выбрал его в {chosen} из них.
+      На ручную проверку отправлено {original['manual']} из 20 дел. Пропущенную ошибку в сумме можно увидеть
+      в <a href="?case=29">деле «Аркады»</a>.</p>
+      <p>После доработки на этих же данных исход и сумма совпали в {updated['metrics']['outcome_and_amount']['correct']} из 20 дел.
+      Дел для ручной проверки — {updated['manual']} из 20. Это повторная проверка на знакомом наборе.</p>
+      <details><summary>Дела 1–10 · настройка запроса</summary>{table("development")}</details>
+      <p>Группы разделены по решениям. Компании могут повторяться. Подтверждение ИНН означает наличие номера в тексте акта.</p>
       </section>"""
 
 
 def render_courts(index, brand, css):
+    _,cases,_ = _dataset()
+    title = escape(cases[index-1]["case_number"])
+    return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CreditLens · {title}</title><style>{css}{STYLE}</style></head>
+    <body class="courts">
+    <header>{brand}<a href="/">К досье</a><a href="#scores">Результаты</a></header>
+    {case_view(index)}</body></html>"""
+
+
+def case_view(index):
     acts, cases, report = _dataset()
     case, row = cases[index-1], report["cases"][index-1]
     expected = case["expected"]
@@ -125,30 +185,26 @@ def render_courts(index, brand, css):
     tags = ["Солидарное взыскание" if expected["joint_and_several"] else "",
             "Есть дальнейшие начисления" if expected["ongoing_accrual"] else ""]
     subtitle = "Настройка" if case["split"] == "development" else "Отложенное дело"
-    qwen = ("Сохранённый ответ Qwen 27B. Цитата модели выделена в тексте."
-            if row["qwen"]["raw"] else "Ответ модели для этого дела не приложен.")
-    return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CreditLens · {escape(case["case_number"])}</title><style>{css}{STYLE}</style></head>
-    <body class="courts">
-    <header>{brand}<a href="/">К досье</a><a href="#scores">Метрики парсера</a></header>
-    <main>
+    qwen = "Qwen3.8 27B · " + ("первый ответ" if not row["chosen"] else "повторный ответ")
+    if len(row["attempts"]) == 2:
+        qwen += " · две попытки"
+    note = f'<b>Комментарий к разметке</b><p>{escape(case["note"])}</p>' if case["note"] else ""
+    return f"""<main>
     <div class="heading"><div class="company-icon">{icon("court")}</div>
     <div><h1>Судебные решения</h1><div class="subtitle">30 дел · первая инстанция · без сети</div></div>
-    <form action="/courts"><select aria-label="Судебное дело" name="case">{options}</select>
+    <form action="?"><select aria-label="Судебное дело" name="case">{options}</select>
     <button type="submit">Открыть</button></form></div>
-    <div class="examples"><a href="/courts?case=1">Два ответчика</a><a href="/courts?case=10">Ошибка в сумме</a>
-    <a href="/courts?case=16">Судебные расходы</a><a href="/courts?case=25">Солидарное взыскание</a>
-    <a href="/courts?case=26">Отказ в ходатайстве</a></div>
+    <div class="examples"><a href="?case=1">Два ответчика</a><a href="?case=10">Ошибка в сумме</a>
+    <a href="?case=16">Судебные расходы</a><a href="?case=25">Солидарное взыскание</a>
+    <a href="?case=26">Отказ в ходатайстве</a><a href="?case=29">База неустойки</a></div>
     <div class="panels"><section class="card"><div class="title">
     <h2>{escape(case["target"])}</h2><span class="badge b-ok">{subtitle} · {index:02}</span></div>
     <p><a href="{escape(act['source_url'])}" target="_blank" rel="noopener">№ {escape(case['case_number'])} ↗</a>
     · {act['date']}</p>
     {_results(row)}<small>{qwen}</small>
-    <footer><b>Комментарий к разметке</b><p>{escape(case['note'])}</p>
-    Судебные расходы с компании · <b>{money(expected["court_costs_against_target_rub"])}</b>
+    <footer>{note}
     <p>{' · '.join(filter(None,tags))}</p></footer></section>
     <section class="card"><h2>Проверка по тексту</h2>{_checks(row)}
-    <a class="btn outline" href="#quotes">Перейти к абзацам {icon('arrow')}</a></section></div>
+    <a class="btn outline" href="#quote">Показать цитату {icon('arrow')}</a></section></div>
     {_paragraphs(case,act,row)}{_metrics(report)}
-    <p>Суммы относятся к представленному акту. Обжалование и исполнение не проверялись.</p></main></body></html>"""
+    <p>Суммы относятся к представленному акту. Обжалование и исполнение не проверялись.</p></main>"""

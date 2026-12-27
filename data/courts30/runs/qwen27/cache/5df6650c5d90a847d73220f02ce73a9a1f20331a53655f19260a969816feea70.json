@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "provider": "Inferact vLLM",
+  "id": "gen-1798397490-QLJJr7DDnfRjJLAmbvsj",
+  "created": 1798397490,
+  "request_hash": "5df6650c5d90a847d73220f02ce73a9a1f20331a53655f19260a969816feea70",
+  "seconds": 1.655,
+  "finish_reason": "stop",
+  "content": "{\n  \"company_role\": \"defendant\",\n  \"party_paragraph\": 12,\n  \"published_inn\": null,\n  \"identity_status\": \"unverified\",\n  \"outcome\": \"partially_granted\",\n  \"outcome_paragraph\": 42,\n  \"paragraph\": 43,\n  \"quote\": \"Взыскать с Общества с ограниченной ответственностью «Медведь» (ОГРН: <***>, ИНН: <***>, адрес: 185035, <...>) в пользу Общества с ограниченной ответственностью «Карелбиоватт» (ОГРН: <***>, ИНН: <***>, адрес: 185035, <...>) задолженность по договору поставки № 01/12/12-KBW от 01.08.2018 года в размере 127 034 руб. 19 коп. и расходы по оплате государственной пошлины в размере 4 797 руб. 00 коп. В остальной части в удовлетворении иска отказать.\",\n  \"joint_and_several\": false,\n  \"ongoing_accrual\": false,\n  \"components_rub\": [\n    127034.19\n  ],\n  \"cost_components_rub\": [\n    4797.0\n  ],\n  \"court_costs_against_target_rub\": 4797.0,\n  \"awarded_against_target_rub\": 127034.19\n}",
+  "usage": {
+    "prompt_tokens": 2388,
+    "completion_tokens": 358,
+    "total_tokens": 2746,
+    "cost": 0.00090712
+  }
+}
