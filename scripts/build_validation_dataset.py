@@ -1,6 +1,9 @@
 """Сборка воспроизводимого валидационного набора из 12 досье и разметки ground_truth.json.
 
-Состав (по плану главы 4 Якова — 10–15 досье):
+Заново создаёт учебные примеры и расчётную разметку в новой папке.
+Исходные выгрузки компаний берутся из data/dossiers. Эталонный набор не перезаписывается.
+
+Состав набора
 - 8 реальных публичных компаний (ЕГРЮЛ PDF + ГИР БО JSON + PDF БФО):
   d01..d08 (включая ЦЭК из ЧП1 с реальной вторичной публикацией дела А40-122335/2024,
   компании с аудиторским ИНН на стр. 1, нулевой выручкой, убытком, снижением выручки, периодом 2024).
@@ -12,6 +15,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -21,14 +25,11 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from creditlens.contracts import strict_json, to_rubles
+from creditlens.contracts import strict_json
 from creditlens.preprocess import build_document_digest, parse_bfo_document_deterministic, parse_girbo_json_facts
 from creditlens.reconcile import evaluate_risk_rules, reconcile_facts
 
-CP1_SOURCES = REPO_ROOT.parent / "checkpoint" / "sources"
-FETCH_TMP = Path("/tmp/creditlens_cp2_fetch")
-DOSSIERS_DIR = REPO_ROOT / "data" / "dossiers"
-VAL_DIR = REPO_ROOT / "data" / "validation"
+SOURCE_DIR = REPO_ROOT / "data" / "dossiers"
 
 
 def _make_minimal_scan_pdf(path: Path) -> None:
@@ -57,11 +58,21 @@ def _make_minimal_scan_pdf(path: Path) -> None:
     path.write_bytes(bytes(buf))
 
 
-def main() -> int:
-    if DOSSIERS_DIR.exists():
-        shutil.rmtree(DOSSIERS_DIR)
-    DOSSIERS_DIR.mkdir(parents=True, exist_ok=True)
-    VAL_DIR.mkdir(parents=True, exist_ok=True)
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "data" / "rebuild",
+                        help="Новая папка для копии досье и расчётной разметки")
+    out = parser.parse_args(argv).output_dir.resolve()
+    if out.is_relative_to(SOURCE_DIR.resolve()):
+        parser.error("Нельзя записывать результаты внутрь исходных досье.")
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error("Папка уже существует. Выберите новую папку через --output-dir.")
+    dossiers_dir = out / "dossiers"
+    val_dir = out / "validation"
+    dossiers_dir.mkdir()
+    val_dir.mkdir()
 
     real_specs = [
         ("d01_cek", "7714426397", "2025", "CP1", "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)"),
@@ -78,9 +89,9 @@ def main() -> int:
     target_codes = ("2110", "2400", "1600", "1300")
 
     for did, inn, yr, origin, desc in real_specs:
-        ddir = DOSSIERS_DIR / did
+        ddir = dossiers_dir / did
         ddir.mkdir(parents=True, exist_ok=True)
-        src = CP1_SOURCES if origin == "CP1" else (FETCH_TMP / inn)
+        src = SOURCE_DIR / did
 
         shutil.copy2(src / "girbo_card.json", ddir / "girbo_card.json")
         shutil.copy2(src / "girbo_bfo.json", ddir / "girbo_bfo.json")
@@ -201,8 +212,8 @@ def main() -> int:
 
     # --- СИНТЕТИЧЕСКИЕ СТРЕСС-ДОСЬЕ (d09..d12) ---
 
-    # d09: Расхождение выручки и чистой прибыли (канонический пример Артура/Якова 50 000 тыс. ₽ vs 48 000 тыс. ₽ = +2 млн ₽)
-    d09 = DOSSIERS_DIR / "d09_synth_discrepancy"
+    # d09: Расхождение выручки и чистой прибыли (50 000 тыс. ₽ vs 48 000 тыс. ₽ = +2 млн ₽)
+    d09 = dossiers_dir / "d09_synth_discrepancy"
     d09.mkdir(parents=True, exist_ok=True)
     inn09 = "7700000009"
     card09 = {
@@ -318,7 +329,7 @@ def main() -> int:
     )
 
     # d10: Разные единицы измерения (документ в млн руб., ГИР БО в тыс. руб. — совпадение!) + пропуск 1300 за 2024 ('-') + ответчик в суде с подтверждённым ИНН
-    d10 = DOSSIERS_DIR / "d10_synth_units_and_court_defendant"
+    d10 = dossiers_dir / "d10_synth_units_and_court_defendant"
     d10.mkdir(parents=True, exist_ok=True)
     inn10 = "7800000010"
     card10 = {
@@ -452,7 +463,7 @@ def main() -> int:
     )
 
     # d11: Чужой ИНН в загруженном документе заёмщика (защита от присоединения чужих данных)
-    d11 = DOSSIERS_DIR / "d11_synth_foreign_inn"
+    d11 = dossiers_dir / "d11_synth_foreign_inn"
     d11.mkdir(parents=True, exist_ok=True)
     inn11 = "6600000011"
     foreign_inn = "5499999911"
@@ -541,7 +552,7 @@ def main() -> int:
     )
 
     # d12: Скан-PDF без текстового слоя (OCR ещё не подключён — измеряем точность на скане 0/4 без галлюцинаций + флаг OCR_REQUIRED)
-    d12 = DOSSIERS_DIR / "d12_synth_scan_no_ocr"
+    d12 = dossiers_dir / "d12_synth_scan_no_ocr"
     d12.mkdir(parents=True, exist_ok=True)
     inn12 = "5200000012"
     card12 = {
@@ -618,7 +629,7 @@ def main() -> int:
         }
     )
 
-    gt_path = VAL_DIR / "ground_truth.json"
+    gt_path = val_dir / "ground_truth.json"
     gt_path.write_text(json.dumps(ground_truth, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Собрано досье: {len(ground_truth)}, разметка: {gt_path}")
     return 0

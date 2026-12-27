@@ -16,7 +16,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from creditlens.contracts import strict_json
 from creditlens.document_evidence import document_counts
 from creditlens.evidence_checks import registry_counts
 from creditlens.telemetry import describe_distribution

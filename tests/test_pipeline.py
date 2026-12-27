@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import tempfile
 import threading
 import unittest
 import urllib.request
@@ -21,12 +20,10 @@ from creditlens.llm_extract import _extract_json_block, parse_court_act_determin
 from creditlens.metrics import evaluate_dataset_runs
 from creditlens.pipeline import run_dossier_pipeline
 from creditlens.preprocess import (
-    build_document_digest,
     extract_company_inn_from_pages,
-    parse_bfo_document_deterministic,
     parse_egrul_pdf,
 )
-from creditlens.reconcile import evaluate_risk_rules, reconcile_facts
+from creditlens.reconcile import reconcile_facts
 from creditlens.verifier import verify_extraction_and_build_feedback
 from creditlens.web_ui import CreditLensHandler, HTTPServer
 

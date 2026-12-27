@@ -1,14 +1,14 @@
-"""Рисует схему C4 Containers для отчёта ЧП2 в стиле схемы C4 Context из ЧП1 (SVG, только stdlib).
+"""Рисует схему C4 Containers в формате SVG с помощью стандартной библиотеки.
 
     python3 scripts/draw_c4_containers.py
-    # PNG на macOS: qlmanage -t -s 2000 -o docs/checkpoint-2 docs/checkpoint-2/creditlens-c4-containers.svg
+    # PNG на macOS: qlmanage -t -s 2000 -o docs/architecture docs/architecture/creditlens-c4-containers.svg
 """
 from __future__ import annotations
 
 from html import escape
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "docs" / "checkpoint-2" / "creditlens-c4-containers.svg"
+OUT = Path(__file__).resolve().parent.parent / "docs" / "architecture" / "creditlens-c4-containers.svg"
 
 W, H = 1480, 940
 INK, MUTED, LINE, FILL_SYS, FILL_INNER = "#111111", "#555555", "#5f5f5f", "#e6e6e6", "#f4f4f4"

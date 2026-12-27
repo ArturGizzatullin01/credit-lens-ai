@@ -79,7 +79,7 @@ def _list_dossiers() -> list[tuple[str, str]]:
 
 def _render_metrics_banner(cp3: bool = False) -> str:
     label = "Архив ЧП2"
-    mfile = VALIDATION_DIR / "metrics_report_llm.json"
+    mfile = VALIDATION_DIR / "checkpoint2" / "metrics_report_llm.json"
     if cp3:
         label = f"ЧП3 · Кэш {html.escape(DEMO_MODEL)}"
         name = CP3_MODELS.get(DEMO_MODEL)

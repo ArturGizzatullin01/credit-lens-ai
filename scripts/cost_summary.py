@@ -1,10 +1,12 @@
 """Сводная таблица качества и затрат по отчётам metrics_report_*.json (Markdown для отчёта).
 
-    python3 scripts/cost_summary.py                       # все отчёты в data/validation
+    python3 scripts/cost_summary.py                       # архивные замеры ЧП2
+    python3 scripts/cost_summary.py --dir data/validation/checkpoint3/replay/30b
     python3 scripts/cost_summary.py llm llm_qwen3-4b      # выбранные прогоны
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -19,10 +21,16 @@ def _n(v: float | int | None, digits: int = 0) -> str:
 
 
 def main(argv: list[str]) -> int:
-    names = argv or sorted(p.stem.removeprefix("metrics_report_") for p in VAL_DIR.glob("metrics_report_*.json"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dir", type=Path, default=VAL_DIR / "checkpoint2", help="Каталог с отчётами")
+    parser.add_argument("names", nargs="*", help="Имена прогонов без metrics_report_ и .json")
+    args = parser.parse_args(argv)
+    names = args.names or sorted(p.stem.removeprefix("metrics_report_") for p in args.dir.glob("metrics_report_*.json"))
+    if not names:
+        parser.error(f"Нет отчётов в {args.dir}")
     rows = []
     for name in names:
-        rep = json.loads((VAL_DIR / f"metrics_report_{name}.json").read_text(encoding="utf-8"))
+        rep = json.loads((args.dir / f"metrics_report_{name}.json").read_text(encoding="utf-8"))
         eff = rep.get("efficiency") or {}
         ext, disc, rk = rep["extraction"], rep["discrepancy_detection"], rep["risk_detection"]
         tok = eff.get("tokens_per_dossier") or {}
