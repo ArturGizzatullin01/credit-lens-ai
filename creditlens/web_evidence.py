@@ -44,14 +44,14 @@ def render_history(history: dict[str, Any] | None) -> str:
         )
     prior, latest = int(previous["year"]), int(current["year"])
     return f"""
-    <section class="card history">
+    <section class="card history" id="history">
       <h2>ГИР БО · Два отчёта за {prior} и {latest} годы</h2>
       <div class="sources">{'<br>'.join(sources)}</div>
       <p>Показатели за {prior} год в рублях. Разница показывает, как изменилась
       сумма в сравнительной колонке отчёта за {latest} год.</p>
-      <table><thead><tr><th>Строка</th><th class="num">За {prior}</th>
+      <div class="scroll"><table><thead><tr><th>Строка</th><th class="num">За {prior}</th>
       <th class="num">В отчёте {latest}</th><th class="num">Разница</th><th>Сверка</th></tr></thead>
-      <tbody>{''.join(rows)}</tbody></table>
+      <tbody>{''.join(rows)}</tbody></table></div>
       <p>Различия между версиями требуют проверки. Сверка документа заёмщика приведена отдельно.</p>
     </section>"""
 

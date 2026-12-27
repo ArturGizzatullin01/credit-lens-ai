@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -11,6 +13,7 @@ import logging
 from creditlens.dossier import InputError, MAX_BODY, MODES, parse_form, run_custom
 import urllib.parse
 
+from creditlens.dashboard import ROLES, court_cards, gauge, icon, plot
 from creditlens.contracts import strict_json
 from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_PROVIDER
 from creditlens.pipeline import run_dossier_pipeline
@@ -23,60 +26,9 @@ VALIDATION_DIR = REPO_ROOT / "data" / "validation"
 CACHE_DIR = VALIDATION_DIR / "llm_cache"
 DEMO_MODEL = DEFAULT_LLM_MODEL if DEFAULT_LLM_MODEL in CP3_MODELS else "qwen3:30b-a3b"
 
-CSS = """
-:root {
-  --bg: #f4f6f9; --card: #ffffff; --navy: #162436; --teal: #0e7c7b;
-  --text: #1c2833; --muted: #5d6d7e; --border: #dce2e8;
-  --red-bg: #fdecea; --red: #b02a37; --green-bg: #e8f5e9; --green: #1e7e34;
-  --amber-bg: #fff8e1; --amber: #996500;
-}
-* { box-sizing: border-box; }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-header { background: var(--navy); color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
-header h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.2px; }
-header .sub { font-size: 13px; color: #a9cce3; }
-main { max-width: 1320px; margin: 22px auto; padding: 0 20px 40px; }
-.grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-.card h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--navy); }
-select, input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px; }
-button { background: var(--teal); color: #fff; border: none; border-radius: 6px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 14px; }
-button:hover { background: #0b6160; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { background: #f8fafc; color: var(--navy); font-weight: 600; }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.badge { white-space: nowrap; display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; }
-.b-ok { background: var(--green-bg); color: var(--green); }
-.b-err { background: var(--red-bg); color: var(--red); }
-.b-warn { background: var(--amber-bg); color: var(--amber); }
-.risk-item { padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 13.5px; border: 1px solid var(--border); }
-.risk-high { background: var(--red-bg); border-color: #f5c2c7; }
-.risk-medium { background: var(--amber-bg); border-color: #ffecb5; }
-.risk-info { background: #f1f5f9; }
-pre.memo { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px; white-space: pre-wrap; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 440px; overflow-y: auto; }
-.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
-.kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-.kpi .val { font-size: 20px; font-weight: 700; color: var(--navy); }
-.kpi .lbl { font-size: 12px; color: var(--muted); }
-a { color: var(--teal); text-decoration: none; }
-
-.history { font-size: 13px; }
-.history p:last-child { color: var(--muted); margin-bottom: 0; }
-.original { display: none; }
-.original:target { display: block; }
-.original pre.memo { white-space: pre; overflow: auto; }
-@media (max-width: 940px) { .grid { grid-template-columns: minmax(0, 1fr); } }
-a:hover { text-decoration: underline; }
-.grid > div { min-width: 0; }
-.card { overflow-x: auto; overflow-wrap: break-word; }
-select, input, textarea { max-width: 100%; }
-small, .hint { color: var(--muted); font-size: 13px; }
-summary { cursor: pointer; font-weight: 600; color: var(--teal); }
-summary + * { margin-top: 12px; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } header .sub { display:none; } main { padding: 0 10px; } }
-"""
+CSS = Path(__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+SCRIPT = Path(__file__).with_name("dashboard.js").read_text(encoding="utf-8")
+SCRIPT_HASH = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
 
 
 def _badge(state: str) -> str:
@@ -93,7 +45,7 @@ def _badge(state: str) -> str:
 def _fmt_mln(rub: int | None) -> str:
     if rub is None:
         return "н/д"
-    return f"{rub / 1_000_000:,.3f} млн ₽".replace(",", " ")
+    return f"{rub / 1_000_000:,.3f} млн ₽".replace(",", " ").replace(".", ",")
 
 
 def _list_dossiers() -> list[tuple[str, str]]:
@@ -147,7 +99,7 @@ def _render_metrics_banner(cp3: bool = False) -> str:
     """
 
 
-def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None, *, pages: list[dict] | None = None, cp3: bool = False) -> str:
+def render_page(selected_dossier: str | None, mode: str, result: dict | None, error_msg: str | None = None, *, pages: list[dict] | None = None, acts: dict[str, str] | None = None, cp3: bool = False) -> str:
     dossiers = _list_dossiers()
     opts = []
     for did, lbl in dossiers:
@@ -158,11 +110,21 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
     mode_hyb = "selected" if mode == "hybrid" else ""
     mode_det = "selected" if mode == "deterministic" else ""
 
+    menu = [("overview","Обзор"), ("reconciliation","Сверка отчётности"), ("history","Отчёты ГИР БО"),
+            ("risk","Риски"), ("court","Судебные дела"), ("sources","Источники"), ("memo","Заключение")]
+    nav = "".join(f'<a href="#{key}">{icon("finance" if key=="reconciliation" else key)}{title}</a>'
+                  for key, title in menu) if result else ""
     right_html = ""
     if error_msg:
         right_html += f'<div class="card"><div class="risk-item risk-high"><strong>Ошибка:</strong> {html.escape(error_msg)}</div></div>'
 
     if result:
+        def risk_line(title, detail, severity, code, refs=""):
+            tone = "high" if severity == "high" else "info" if severity == "info" else "medium"
+            return (f'<details class="risk-item risk-{tone}"><summary><span class="marker">{icon("risk")}</span>'
+                    f'<span><strong>{html.escape(title)}</strong><small>{html.escape(detail)}</small></span>'
+                    f'{icon("down")}</summary><div class="refs"><code>{html.escape(code)}</code> {refs}</div></details>')
+
         prof = result.get("profile")
         prof_html = "<p>Профиль ЕГРЮЛ не загружен.</p>"
         if prof:
@@ -187,7 +149,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         page_ids = {f"page={p['page']}" for p in pages or []}
         rec_rows = []
         for r in result.get("reconciliation") or []:
-            d_str = f"{r['delta_rub']/1_000_000:+,.3f} млн ₽".replace(",", " ") if r.get("delta_rub") is not None else (r.get("reason") or "—")
+            d_str = f"{r['delta_rub']/1_000_000:+,.3f} млн ₽".replace(",", " ").replace(".", ",") if r.get("delta_rub") is not None else (r.get("reason") or "—")
             d_str = {"missing_in_document": "Нет в документе", "missing_in_registry": "Нет в реестре",
                      "foreign_inn_document": "Чужой ИНН"}.get(d_str, d_str)
             links = []
@@ -203,7 +165,7 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             elif r.get("registry_ref"):
                 links.append(f'<a href="{html.escape(r["registry_ref"])}" target="_blank">ГИР БО</a>')
             rec_rows.append(
-                f"<tr><td>{html.escape(r['metric'])} (<code>{html.escape(r['line_code'])}</code>)</td>"
+                f"<tr class='{ 'different' if r['status']=='mismatch' else '' }'><td>{html.escape(r['metric'])} (<code>{html.escape(r['line_code'])}</code>)</td>"
                 f"<td class='num'>{r['period']}</td>"
                 f"<td class='num'>{_fmt_mln(r.get('document_value_rub'))}</td>"
                 f"<td class='num'>{_fmt_mln(r.get('registry_value_rub'))}</td>"
@@ -215,14 +177,19 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         risk_blocks = []
         for rk in result.get("risks") or []:
             sev = rk.get("severity", "info")
-            refs = ", ".join(f"<code>{html.escape(u)}</code>" for u in rk.get("evidence_refs") or [])
-            risk_blocks.append(
-                f'<div class="risk-item risk-{html.escape(sev)}">'
-                f'<strong>[{html.escape(sev.upper())}] {html.escape(rk["title"])}</strong> (<code>{html.escape(rk["code"])}</code>)<br>'
-                f'{html.escape(rk["description"])}'
-                + (f'<br><small>Ссылки: {refs}</small>' if refs else '')
-                + '</div>'
+            refs = " · ".join(
+                f'<a href="{html.escape(u)}" target="_blank" rel="noopener">Источник {idx}</a>'
+                if u.startswith("https://") else f"<code>{html.escape(u)}</code>"
+                for idx, u in enumerate(rk.get("evidence_refs") or [], 1)
             )
+            title = rk["title"]
+            for key, role in ROLES.items():
+                title = title.replace(key, role.lower())
+            detail = re.sub(r"(?<=\d)\.(?=\d+ млн)", ",", rk["description"])
+            risk_blocks.append(risk_line(title, detail, sev, rk["code"], refs))
+        for issue in result.get("escalations", []):
+            risk_blocks.append(risk_line("Проверить вручную", issue["detail"], "medium", issue["code"]))
+        n_risks = len(risk_blocks)
         if not risk_blocks:
             risk_blocks.append('<div class="risk-item risk-info">По доступным данным правила риска не сработали. Учитывайте ограничения проверки.</div>')
 
@@ -250,57 +217,68 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         review_rows = []
         for rnd in result.get("review_trace") or []:
             codes = ", ".join(i["code"] for i in rnd.get("issues") or []) or "замечаний нет"
-            acts = "; ".join(
+            actions = "; ".join(
                 a["step"]
                 + (" (парсер)" if a.get("extractor") == "deterministic_fallback" else "")
                 + (f" (пропущен: {a['skipped']})" if a.get("skipped") else "")
                 for a in rnd.get("actions") or []
             ) or "—"
-            review_rows.append(f"<tr><td>#{rnd['round']}</td><td>{html.escape(codes)}</td><td>{html.escape(acts)}</td></tr>")
-        esc_html = "".join(
-            f'<div class="risk-item risk-medium"><code>{html.escape(e["code"])}</code>: {html.escape(e["detail"])}</div>'
-            for e in result.get("escalations") or []
-        )
+            review_rows.append(f"<tr><td>#{rnd['round']}</td><td>{html.escape(codes)}</td><td>{html.escape(actions)}</td></tr>")
         notes = "".join(f"<p>{html.escape(note)}</p>" for note in result["notes"])
+        scope = next((note for note in result["notes"] if not note.startswith("Синтетическое")), "")
         counts = result["counts"]
         memo = result["credit_memo_markdown"]
         download = urllib.parse.quote(memo, safe="")
         source = "Демонстрация · офлайн" if selected_dossier else "Собственное досье"
         tokens = tel.get("total_tokens")
+        company = re.sub(r'"([^"]+)"', r'«\1»', result['company_name'])
+        synthetic = "Синтетическое демонстрационное досье." in result["notes"]
+        case_count = len(result["court_facts"])
+        label = "Синтетическое досье" if synthetic else (prof or {}).get("status", "")
+        download_link = f'<a class="btn outline" download="creditlens-{html.escape(result["target_inn"])}.md" href="data:text/markdown;charset=utf-8,{download}">{icon("download")} Скачать Markdown</a>'
         right_html += f"""
-        <div class="card">
-          <small>{source} · {html.escape(result['mode'])} · {html.escape(result['target_year'])}</small>
-          <h2>{html.escape(result['company_name'])} · ИНН {html.escape(result['target_inn'])}</h2>
-          {notes}
-          <div class="kpi-row">
-            <div class="kpi"><div class="val">{counts['extracted']}</div><div class="lbl">Извлечено из документа</div></div>
-            <div class="kpi"><div class="val">{counts['compared']}</div><div class="lbl">Сопоставлено · совпало {counts['matched']}</div></div>
-            <div class="kpi"><div class="val">{counts['mismatched']}</div><div class="lbl">Расхождений · без сверки {counts['unavailable']}</div></div>
+        <section id="overview">
+          <div class="heading">
+            <div class="company-icon">{icon("building")}</div>
+            <div><h1>{html.escape(company)} {f'<span class="badge {"b-ok" if label=="Действующее" else "b-warn"}">{html.escape(label)}</span>' if label else ""}</h1>
+              <div class="subtitle">ИНН {html.escape(result["target_inn"])} <span>·</span> Отчётный год {html.escape(result["target_year"])}
+              <button type="button" class="link" data-dialog="profile">Реквизиты {icon("external")}</button></div>
+            </div>
+            <a class="btn outline" href="#memo">{icon("memo")} Заключение</a>
           </div>
-          <strong>Контролёр</strong> · <code>{html.escape(result['review_status'])}</code>
-          <details><summary>Регистрационный профиль</summary>{prof_html}</details>
+          <dialog id="profile"><div class="title"><h2>Реквизиты компании</h2><button data-close aria-label="Закрыть">{icon("close")}</button></div>{prof_html}</dialog>
+        </section>
+        <div class="panels">
+          <section class="card finance"><div class="title"><h2>Финансовые показатели</h2>
+          <a href="#reconciliation" aria-label="Перейти к строкам отчётности">{icon("external")}</a></div>{plot(result)}</section>
+          <section class="card match"><div class="title"><h2>Сверка отчётности</h2>
+          <a href="#reconciliation" aria-label="Подробнее о сверке">{icon("external")}</a></div>{gauge(counts)}</section>
+          <section class="card" id="risk"><h2>Риски и вопросы <span class="counter">{n_risks}</span></h2>{''.join(risk_blocks)}</section>
+          <section class="card" id="court"><h2>Судебные дела <span class="counter">{case_count}</span></h2>
+            {court_cards(result["court_facts"], acts or {})}
+          </section>
         </div>
-        {render_history(result.get("girbo_history"))}
-        <div class="card" id="reconciliation">
-          <h2>Финансовые показатели по годам</h2>
-          <table><tr><th>Показатель</th><th>Год</th><th>Документ</th><th>ГИР БО</th><th>Разница</th><th>Статус</th><th>Источник</th></tr>
-          {''.join(rec_rows) or '<tr><td colspan="7">Нет финансовых данных</td></tr>'}</table>
-        </div>
-        <div class="card">
-          <h2>Риски и ограничения</h2>{''.join(risk_blocks)}
-          <h2>Требует решения аналитика</h2>{esc_html or "Нет открытых вопросов контролёра."}
-        </div>
-        <div class="card">
-          <h2>Источники</h2>
-          <table><tr><th>Источник</th><th>Статус</th><th>Файл или причина</th></tr>{''.join(st_rows)}</table>
-        </div>
+        <section class="card" id="reconciliation">
+          <h2>Сверка документа с ГИР БО</h2>
+          <p>{html.escape(scope)}</p>
+          <p>Извлечено {counts['extracted']} · сопоставлено {counts['compared']} · совпало {counts['matched']}</p>
+          <div class="scroll"><table><tr><th>Показатель</th><th>Год</th><th>Документ</th><th>ГИР БО</th><th>Разница</th><th>Статус</th><th>Источник</th></tr>
+          {''.join(rec_rows) or '<tr><td colspan="7">Нет финансовых данных</td></tr>'}</table></div>
+          <details><summary>Примечания к проверке</summary>{notes}</details>
+        </section>
         {render_pages(pages or [])}
-        <div class="card">
-          <h2>Черновик заключения</h2>
-          <a download="creditlens-{html.escape(result['target_inn'])}.md" href="data:text/markdown;charset=utf-8,{download}">Скачать Markdown ↓</a>
-          <pre class="memo">{html.escape(memo)}</pre>
-        </div>
-        <details class="card"><summary>Диагностика · {tel['wall_seconds']:.2f} с · вызовов LLM {tel['llm_calls']}</summary>
+        {render_history(result.get("girbo_history"))}
+        <section class="card" id="sources">
+          <h2>Источники</h2>
+          <div class="scroll"><table><tr><th>Источник</th><th>Статус</th><th>Файл или причина</th></tr>{''.join(st_rows)}</table></div>
+        </section>
+        <section class="card" id="memo">
+          <div class="title"><h2>Черновик заключения</h2>{download_link}</div>
+          <p>Кредитное решение принимает аналитик. Проверьте источники и открытые вопросы перед передачей заключения.</p>
+          <details><summary>Просмотреть текст Markdown</summary><pre class="memo">{html.escape(memo)}</pre></details>
+        </section>
+        <details class="card" id="diagnostics"><summary>Диагностика · {tel['wall_seconds']:.2f} с · вызовов LLM {tel['llm_calls']}</summary>
+          <p>{source} · {html.escape(result['mode'])} · Контролёр · {html.escape(result['review_status'])}</p>
           <p>{html.escape(result['provider'])} · {html.escape(result['llm_model'] or 'без модели')} ·
           успешных {tel['llm_calls_successful']}, ошибок {tel['llm_calls_failed']}, из кэша {tel['llm_calls_cached']},
           повторов {tel['retries']}, резервных запусков {len(tel['fallbacks'])}</p>
@@ -313,9 +291,9 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         </details>
         """
 
-    options = f"""<option value="hybrid" {mode_hyb}>Hybrid · модель и резервный парсер</option>
-                  <option value="llm" {mode_llm}>LLM · только модель</option>
-                  <option value="deterministic" {mode_det}>Табличный парсер без модели</option>"""
+    options = f"""<option value="hybrid" {mode_hyb}>Модель и парсер</option>
+                  <option value="llm" {mode_llm}>Только модель</option>
+                  <option value="deterministic" {mode_det}>Только парсер</option>"""
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -325,32 +303,16 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
   <style>{CSS}</style>
 </head>
 <body>
-  <header><h1>CreditLens AI · Досье компании</h1><div class="sub">ИТМО · Чекпоинт 3</div></header>
-  <main>
-    <div class="grid">
-      <div>
-        <div class="card">
-          <h2>Собственное досье</h2>
-          <form method="POST" action="/custom" enctype="multipart/form-data">
-            <label for="inn">ИНН юридического лица</label>
-            <input id="inn" name="inn" type="text" inputmode="numeric" pattern="[0-9]{{10}}" placeholder="10 цифр" required>
-            <label for="year">Отчётный год</label>
-            <input id="year" name="year" type="text" inputmode="numeric" pattern="20[0-9]{{2}}" placeholder="Последний доступный">
-            <p class="hint">Для предварительного анализа по ФНС достаточно ИНН. Для сверки приложите один документ или вставьте текст.</p>
-            <label for="file">Отчётность · PDF или TXT до 12 МБ</label>
-            <input type="file" id="file" name="file" accept=".pdf,.txt">
-            <label for="text">Фрагмент отчётности</label>
-            <textarea id="text" name="text" rows="4" placeholder="ИНН, единицы измерения, годы и строки таблицы"></textarea>
-            <label><input type="checkbox" name="check_pdf" value="1"> Сравнить PDF и JSON ГИР БО вместо своего документа</label>
-            <label for="custom-mode">Извлечение из документа</label>
-            <select id="custom-mode" name="mode">{options}</select>
-            <p class="hint">ИНН отправляется в ФНС. В режимах Hybrid и LLM текст страниц передаётся настроенному серверу модели ({html.escape(DEFAULT_PROVIDER)} · {html.escape(DEFAULT_LLM_MODEL)}).</p>
-            <button type="submit">Проверить компанию</button>
-          </form>
-        </div>
-        <div class="card">
-          <h2>Демонстрация · без сети</h2>
-          <small>{"ЧП3 · " + DEMO_MODEL if cp3 else "Архив ЧП2 · qwen3:30b-a3b"}</small>
+  <aside>
+    <a class="brand" href="/" aria-label="CreditLens AI">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M29 9A14 14 0 1 0 29 27" stroke="#008268" stroke-width="6" fill="none"/>
+        <path d="M13 18l5 5L32 9" fill="none" stroke="#12bc88" stroke-width="5"/>
+      </svg>CreditLens</a>
+    <div class="side-content">
+      <nav>{nav}</nav>
+      <div class="demo" id="demo">
+        <h3>Демонстрация</h3>
           <form method="GET" action="/">
             <label for="dossier">Локальное досье</label>
             <select id="dossier" name="dossier">{''.join(opts)}</select>
@@ -358,14 +320,42 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             <select id="mode" name="mode">{options}</select>
             <button type="submit">Запустить демо</button>
           </form>
-        </div>
-        <details class="card"><summary>Метрики набора</summary>{_render_metrics_banner(cp3)}</details>
+        <small>{"ЧП3 · " + html.escape(DEMO_MODEL) if cp3 else "Архив ЧП2 · qwen3:30b-a3b"}</small>
       </div>
-      <div>
-        {right_html}
-      </div>
+      <button class="link tools" data-dialog="metrics">{icon("settings")} Метрики набора</button>
     </div>
-  </main>
+  </aside>
+  <div class="workspace">
+    <header>
+      <button id="menu" aria-label="Меню" aria-expanded="false">{icon("menu")}</button>
+      <b>Досье компании</b>
+      <span class="context">{"Демо · без сети" if selected_dossier else "Собственное досье"}</span>
+      <button data-dialog="custom">{icon("plus")} Новое досье</button>
+    </header>
+    <main>{right_html}</main>
+  </div>
+  <dialog id="metrics"><div class="title"><h2>Метрики набора</h2><button data-close aria-label="Закрыть">{icon("close")}</button></div>{_render_metrics_banner(cp3)}</dialog>
+  <dialog id="custom">
+    <div class="title"><h2>Новое досье</h2><button data-close aria-label="Закрыть">{icon("close")}</button></div>
+          <form method="POST" action="/custom" enctype="multipart/form-data">
+            <div class="pair"><div><label for="inn">ИНН юридического лица</label>
+            <input id="inn" name="inn" type="text" inputmode="numeric" pattern="[0-9]{{10}}" placeholder="10 цифр" required>
+            </div><div><label for="year">Отчётный год</label>
+            <input id="year" name="year" type="text" inputmode="numeric" pattern="20[0-9]{{2}}" placeholder="Последний доступный">
+            </div></div><p class="hint">Для предварительного анализа по ФНС достаточно ИНН. Для сверки приложите один документ или вставьте текст.</p>
+            <label for="file">Отчётность · PDF или TXT до 12 МБ</label>
+            <label class="upload" for="file">{icon("sources")} <span id="filename">Выберите файл</span>
+            <input type="file" id="file" name="file" accept=".pdf,.txt"></label>
+            <label for="text">Фрагмент отчётности</label>
+            <textarea id="text" name="text" rows="4" placeholder="ИНН, единицы измерения, годы и строки таблицы"></textarea>
+            <label><input type="checkbox" name="check_pdf" value="1"> Сравнить PDF и JSON ГИР БО вместо своего документа</label>
+            <label for="custom-mode">Извлечение из документа</label>
+            <select id="custom-mode" name="mode">{options}</select>
+            <p class="hint">ИНН отправляется в ФНС. В режимах с моделью текст страниц передаётся настроенному серверу модели ({html.escape(DEFAULT_PROVIDER)} · {html.escape(DEFAULT_LLM_MODEL)}).</p>
+            <button type="submit">Проверить компанию</button>
+          </form>
+  </dialog>
+  <script>{SCRIPT}</script>
 </body>
 </html>"""
 
@@ -381,7 +371,7 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "same-origin")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
@@ -409,6 +399,7 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         result = None
         err = None
         pages = []
+        acts = {}
         if parsed.path != "/" or selected not in dict(dossiers):
             self._send_html("Досье не найдено", 404)
             return
@@ -422,12 +413,15 @@ class CreditLensHandler(BaseHTTPRequestHandler):
                 )
                 directory = DOSSIERS_DIR / selected
                 meta = strict_json((directory / "dossier_meta.json").read_text(encoding="utf-8"))
+                court_path = directory / "court_cases.json"
+                if court_path.is_file():
+                    acts = {a["case_number"]: a["text"] for a in strict_json(court_path.read_bytes())}
                 if meta.get("borrower_document"):
                     pages = build_document_digest(directory / meta["borrower_document"])["relevant_pages"]
             except Exception as exc:
                 logging.getLogger(__name__).error("demo_failed type=%s", type(exc).__name__)
                 err = "Не удалось открыть пример. Проверьте выгрузки и наличие pdftotext."
-        self._send_html(render_page(selected, mode, result, err, pages=pages, cp3=self.cache_dir != CACHE_DIR))
+        self._send_html(render_page(selected, mode, result, err, pages=pages, acts=acts, cp3=self.cache_dir != CACHE_DIR))
 
     def do_POST(self) -> None:
         if self.path != "/custom":
