@@ -22,10 +22,10 @@ from creditlens.contracts import (
     CompanyProfile,
     ExtractedFact,
     SourceError,
-    normalize_unit,
     strict_json,
     to_rubles,
 )
+from creditlens.financial_table import Issue, financial_cells
 from creditlens.ingest import select_girbo_report, utc_now_iso
 
 METRIC_NAMES: dict[str, str] = {
@@ -247,40 +247,15 @@ def extract_company_inn_from_pages(pages: list[str]) -> tuple[str | None, list[s
     company_inns = re.findall(
         r"(?:ИНН|налогоплательщика)\s*[:№]?\s*(\d{10})\b", head_part, flags=re.I
     )
-    if company_inns:
+    if len(set(company_inns)) == 1:
         return company_inns[0], all_inns
     return None, all_inns
 
 
-def _parse_table_numbers(tail: str) -> list[int | None]:
-    """Разбирает колонки чисел БФО вида '1 061 635   760 054   -' или '(13 333)  15 911'."""
-    # Разделяем колонки двумя и более пробелами или табуляцией
-    raw_cols = [c.strip() for c in re.split(r"\s{2,}|\t+", tail.strip()) if c.strip()]
-    if len(raw_cols) == 1 and " " in raw_cols[0]:
-        # Fallback для компактного фрагмента без двойных пробелов: '337759 365255' или '(13333) 15911'
-        compact = raw_cols[0].split()
-        if all(re.fullmatch(r"(?:-|\(\d+\)|-?\d+)", tok) for tok in compact):
-            raw_cols = compact
-
-    parsed: list[int | None] = []
-    for col in raw_cols:
-        if col in ("-", "—", "–"):
-            parsed.append(None)
-            continue
-        neg = False
-        cleaned = col
-        if cleaned.startswith("(") and cleaned.endswith(")"):
-            neg = True
-            cleaned = cleaned[1:-1].strip()
-        elif cleaned.startswith("-"):
-            neg = True
-            cleaned = cleaned[1:].strip()
-        digits = re.sub(r"[\s\u00a0]+", "", cleaned)
-        if not digits.isdigit():
-            continue
-        num = int(digits)
-        parsed.append(-num if neg else num)
-    return parsed
+def financial_table_issues(
+    digest: dict[str, Any], target_codes: tuple[str, ...], target_periods: list[int] | None,
+) -> list[Issue]:
+    return financial_cells(digest, target_codes, target_periods)[1]
 
 
 _TEXT_PAGE = re.compile(
@@ -335,10 +310,13 @@ def build_document_digest(
     company_inn, all_inns = extract_company_inn_from_pages([p for p in pages if p.strip()])
     # Ищем единицу измерения по документу
     full_text = "\n".join(pages)
-    unit = "тыс. руб."
-    unit_m = re.search(r"Единица\s+измерения\s*[:\-]?\s*(тыс\.?\s*руб\.?|млн\.?\s*руб\.?|руб\.?|тыс\.?\s*₽|млн\.?\s*₽)", full_text, flags=re.I)
-    if unit_m:
-        unit = normalize_unit(unit_m.group(1).replace("млн.", "млн"))
+    units = {
+        {"тыс": "тыс. руб.", "млн": "млн руб.", "": "руб."}[scale.casefold()]
+        for scale in re.findall(
+            r"Единица\s+измерения\s*[:\-]?\s*(?:(тыс|млн)\.?\s*)?(?:руб\b\.?|₽)", full_text, flags=re.I
+        )
+    }
+    unit = next(iter(units)) if len(units) == 1 else None
 
     url = source_url or f"local://{doc_path.name}"
     relevant_pages: list[dict[str, Any]] = []
@@ -386,74 +364,29 @@ def parse_bfo_document_deterministic(
     now = utc_now_iso()
 
     facts: list[ExtractedFact] = []
-    seen_keys: set[tuple[str, int]] = set()
-    current_years: list[int] = []
-
-    for pinfo in digest["relevant_pages"]:
-        page_num = pinfo["page"]
-        lines = pinfo["text"].splitlines()
-        for idx, line in enumerate(lines):
-            # Проверяем заголовки годов таблицы: "на 31 декабря 2025 г.", "2024 года", "2023 год", "За 2025 г."
-            has_row_code = bool(re.search(r"\b(1300|1400|1500|1600|2110|2400)\b", line))
-            if not has_row_code and any(kw in line.lower() for kw in ("декабря", "код", "за 20")):
-                extra_lines = [line]
-                for offset in (1, 2):
-                    if idx + offset < len(lines) and not re.search(r"\b(1300|1400|1500|1600|2110|2400)\b", lines[idx + offset]):
-                        extra_lines.append(lines[idx + offset])
-                    else:
-                        break
-                window = " ".join(extra_lines)
-                years_found = [
-                    int(y)
-                    for y in re.findall(r"(?:За|декабря)?\s*(20\d{2})\s*(?:г\.(?!\w)|года?\b)", window, flags=re.I)
-                ]
-                if not years_found and "декабря" in window.lower():
-                    years_found = [int(y) for y in re.findall(r"\b(20\d{2})\b", window)]
-                dedup = []
-                for y in years_found:
-                    if y not in dedup:
-                        dedup.append(y)
-                if len(dedup) >= 2:
-                    current_years = dedup
-
-            # Ищем строку с кодом показателя
-            m_row = re.search(r"^(.*?)\b(1300|1400|1500|1600|2110|2400)\b\s+(.*)$", line)
-            if not m_row:
-                continue
-            code = m_row.group(2)
-            if code not in target_codes or not current_years:
-                continue
-            nums = _parse_table_numbers(m_row.group(3))
-            # Не разбивать группы тысяч в плоском OCR-тексте на лишние годы.
-            compact = not re.search(r"\s{2,}|\t", m_row.group(3).strip())
-            if not nums or (compact and len(nums) > len(current_years)):
-                continue
-            for yr, val in zip(current_years, nums):
-                if target_periods is not None and yr not in target_periods:
-                    continue
-                if (code, yr) in seen_keys:
-                    continue
-                seen_keys.add((code, yr))
-                if val is None:
-                    continue
-                facts.append(
-                    ExtractedFact(
-                        fact_id=f"doc_{code}_{yr}",
-                        inn=doc_inn or expected_inn,
-                        metric=METRIC_NAMES[code],
-                        form=FORM_BY_CODE[code],
-                        line_code=code,
-                        period=yr,
-                        value=val,
-                        unit=unit,
-                        value_rub=to_rubles(val, unit),
-                        source_id=file_name,
-                        source_kind="borrower_document_deterministic",
-                        source_url=f"{base_url}#page={page_num}",
-                        locator=f"{file_name}, стр. {page_num}, строка {code}",
-                        retrieved_at=now,
-                        sha256=sha,
-                        identity_status=id_status,
-                    )
-                )
+    cells, _ = financial_cells(digest, target_codes, target_periods)
+    for (code, yr), candidates in cells.items():
+        page_num, val = candidates[0].page, candidates[0].value
+        if val is None:
+            continue
+        facts.append(
+            ExtractedFact(
+                fact_id=f"doc_{code}_{yr}",
+                inn=doc_inn or expected_inn,
+                metric=METRIC_NAMES[code],
+                form=FORM_BY_CODE[code],
+                line_code=code,
+                period=yr,
+                value=val,
+                unit=unit or "не подтверждена",
+                value_rub=to_rubles(val, unit) if unit else None,
+                source_id=file_name,
+                source_kind="borrower_document_deterministic",
+                source_url=f"{base_url}#page={page_num}",
+                locator=f"{file_name}, стр. {page_num}, строка {code}",
+                retrieved_at=now,
+                sha256=sha,
+                identity_status=id_status,
+            )
+        )
     return facts

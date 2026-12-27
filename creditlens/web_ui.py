@@ -10,15 +10,17 @@ import json
 import re
 from pathlib import Path
 import logging
-from creditlens.dossier import InputError, MAX_BODY, MODES, parse_form, run_custom
+from creditlens.dossier import EXAMPLE, InputError, MAX_BODY, MODES, parse_form, recheck_example, run_custom
 import urllib.parse
 
-from creditlens.dashboard import ROLES, court_cards, gauge, icon, plot
+from creditlens.dashboard import ROLES, court_cards, gauge, icon, plot, review_focus
 from creditlens.contracts import strict_json
 from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_PROVIDER
 from creditlens.pipeline import run_dossier_pipeline
 from creditlens.preprocess import build_document_digest
-from creditlens.web_courts import render_courts
+from creditlens.memo_view import render_memo
+from creditlens.web_act import court_fields, render_act
+from creditlens.web_courts import STYLE as COURT_STYLE, render_courts
 from creditlens.web_evidence import render_history, render_pages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +38,7 @@ BRAND = """    <a class="brand" href="/" aria-label="CreditLens AI">
       </svg>CreditLens</a>
 """
 CSS = Path(__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+MEMO_CSS = Path(__file__).with_name("memo.css").read_text(encoding="utf-8")
 SCRIPT = Path(__file__).with_name("dashboard.js").read_text(encoding="utf-8")
 SCRIPT_HASH = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
 
@@ -160,7 +163,10 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         for r in result.get("reconciliation") or []:
             d_str = f"{r['delta_rub']/1_000_000:+,.3f} млн ₽".replace(",", " ").replace(".", ",") if r.get("delta_rub") is not None else (r.get("reason") or "—")
             d_str = {"missing_in_document": "Нет в документе", "missing_in_registry": "Нет в реестре",
-                     "foreign_inn_document": "Чужой ИНН"}.get(d_str, d_str)
+                     "foreign_inn_document": "Чужой ИНН", "unit_unverified": "Масштаб не указан",
+                     "unverified_inn": "ИНН не подтверждён", "ungrounded_value": "Нет подтверждения",
+                     "financial_value_conflict": "Разные суммы",
+                     "financial_column_ambiguous": "Неясна колонка"}.get(d_str, d_str)
             links = []
             if r.get("document_ref"):
                 ref = r["document_ref"]
@@ -244,6 +250,23 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
         synthetic = "Синтетическое демонстрационное досье." in result["notes"]
         case_count = len(result["court_facts"])
         label = "Синтетическое досье" if synthetic else (prof or {}).get("status", "")
+        editor = ""
+        if selected_dossier == EXAMPLE.name:
+            edited = result.get("edited_text")
+            if edited is not None:
+                label = "Изменённая копия · без сети"
+            text = edited if edited is not None else (EXAMPLE / "borrower_report.txt").read_text(encoding="utf-8")
+            editor = f"""<details class="example-editor"><summary>Изменить отчёт и сверить без сети</summary>
+              <p>Меняется только копия d09. Локальный парсер сравнит её с той же учебной выгрузкой.
+              Попробуйте заменить выручку 50 000 на 48 000 или убрать единицу измерения.</p>
+              <form method="post" action="/recheck#reconciliation">
+                <label for="example-text">Отчётность в текстовом виде</label>
+                <textarea id="example-text" name="text" rows="17" maxlength="20000" required>{html.escape(text)}</textarea>
+                <button type="submit">Сверить копию</button>
+                <a href="/?dossier={EXAMPLE.name}&amp;mode=deterministic#reconciliation">Открыть исходный пример</a>
+              </form></details>"""
+        scope_label = "PDF и JSON одного отчёта ГИР БО" if result.get("registry_document") else (
+            "Документ и данные ГИР БО" if counts["compared"] else "Нет сопоставимых данных")
         download_link = f'<a class="btn outline" download="creditlens-{html.escape(result["target_inn"])}.md" href="data:text/markdown;charset=utf-8,{download}">{icon("download")} Скачать Markdown</a>'
         right_html += f"""
         <section id="overview">
@@ -257,19 +280,23 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
           </div>
           <dialog id="profile"><div class="title"><h2>Реквизиты компании</h2><button data-close aria-label="Закрыть">{icon("close")}</button></div>{prof_html}</dialog>
         </section>
+        {review_focus(result)}
         <div class="panels">
           <section class="card finance"><div class="title"><h2>Финансовые показатели</h2>
           <a href="#reconciliation" aria-label="Перейти к строкам отчётности">{icon("external")}</a></div>{plot(result)}</section>
           <section class="card match"><div class="title"><h2>Сверка отчётности</h2>
-          <a href="#reconciliation" aria-label="Подробнее о сверке">{icon("external")}</a></div>{gauge(counts)}</section>
+          <a href="#reconciliation" aria-label="Подробнее о сверке">{icon("external")}</a></div>
+          <small>{scope_label}</small>{gauge(counts)}</section>
           <section class="card" id="risk"><h2>Риски и вопросы <span class="counter">{n_risks}</span></h2>{''.join(risk_blocks)}</section>
           <section class="card" id="court"><h2>Судебные дела <span class="counter">{case_count}</span></h2>
             {court_cards(result["court_facts"], acts or {})}
+            <a class="new-act" href="/court" target="_blank" rel="noopener">{icon("plus")} Разобрать свой акт</a>
           </section>
         </div>
         <section class="card" id="reconciliation">
           <h2>Сверка документа с ГИР БО</h2>
           <p>{html.escape(scope)}</p>
+          {editor}
           <p>Извлечено {counts['extracted']} · сопоставлено {counts['compared']} · совпало {counts['matched']}</p>
           <div class="scroll"><table><tr><th>Показатель</th><th>Год</th><th>Документ</th><th>ГИР БО</th><th>Разница</th><th>Статус</th><th>Источник</th></tr>
           {''.join(rec_rows) or '<tr><td colspan="7">Нет финансовых данных</td></tr>'}</table></div>
@@ -282,8 +309,9 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
           <div class="scroll"><table><tr><th>Источник</th><th>Статус</th><th>Файл или причина</th></tr>{''.join(st_rows)}</table></div>
         </section>
         <section class="card" id="memo">
-          <div class="title"><h2>Черновик заключения</h2>{download_link}</div>
-          <p>Кредитное решение принимает аналитик. Проверьте источники и открытые вопросы перед передачей заключения.</p>
+          <div class="title"><h2>Черновик заключения</h2><div class="memo-actions">{download_link}
+          <button type="button" class="btn" id="print-memo">{icon("download")} Печать / PDF</button></div></div>
+          <div class="memo-report">{render_memo(result)}</div>
           <details><summary>Просмотреть текст Markdown</summary><pre class="memo">{html.escape(memo)}</pre></details>
         </section>
         <details class="card" id="diagnostics"><summary>Диагностика · {tel['wall_seconds']:.2f} с · вызовов LLM {tel['llm_calls']}</summary>
@@ -303,19 +331,23 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
     options = f"""<option value="hybrid" {mode_hyb}>Модель и парсер</option>
                   <option value="llm" {mode_llm}>Только модель</option>
                   <option value="deterministic" {mode_det}>Только парсер</option>"""
+    trials = "/courts"
+    if selected_dossier:
+        trials += "?" + urllib.parse.urlencode({"dossier": selected_dossier, "mode": mode})
+    new_tab = '' if selected_dossier and not (result or {}).get("edited_text") else 'target="_blank" rel="noopener"'
     return f"""<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CreditLens AI · Досье компании</title>
-  <style>{CSS}</style>
+  <style>{CSS}{MEMO_CSS}</style>
 </head>
 <body>
   <aside>
     {BRAND}
     <div class="side-content">
-      <nav>{nav}<a href="/courts">{icon("court")} Все 30 решений</a></nav>
+      <nav>{nav}<a href="{html.escape(trials)}" {new_tab}>{icon("court")} Все 30 решений</a></nav>
       <div class="demo" id="demo">
         <h3>Демонстрация</h3>
           <form method="GET" action="/">
@@ -354,9 +386,12 @@ def render_page(selected_dossier: str | None, mode: str, result: dict | None, er
             <label for="text">Фрагмент отчётности</label>
             <textarea id="text" name="text" rows="4" placeholder="ИНН, единицы измерения, годы и строки таблицы"></textarea>
             <label><input type="checkbox" name="check_pdf" value="1"> Сравнить PDF и JSON ГИР БО вместо своего документа</label>
+            <details class="act-fields"><summary>Приложить судебное решение</summary>
+            {court_fields()}<p class="hint">Общий размер загрузки до 12 МБ. Для разбора без ФНС
+            <a href="/court" target="_blank" rel="noopener">откройте отдельную форму</a>.</p></details>
             <label for="custom-mode">Извлечение из документа</label>
             <select id="custom-mode" name="mode">{options}</select>
-            <p class="hint">ИНН отправляется в ФНС. В режимах с моделью текст страниц передаётся настроенному серверу модели ({html.escape(DEFAULT_PROVIDER)} · {html.escape(DEFAULT_LLM_MODEL)}).</p>
+            <p class="hint">ИНН отправляется в ФНС. В режимах с моделью ИНН, название и тексты документов передаются серверу модели ({html.escape(DEFAULT_PROVIDER)} · {html.escape(DEFAULT_LLM_MODEL)}).</p>
             <button type="submit">Проверить компанию</button>
           </form>
   </dialog>
@@ -394,13 +429,19 @@ class CreditLensHandler(BaseHTTPRequestHandler):
             return
 
         qs = urllib.parse.parse_qs(parsed.query)
+        if parsed.path == "/court":
+            self._send_html(render_act(BRAND, CSS + COURT_STYLE, sample=qs.get("example") == ["1"]))
+            return
         if parsed.path == "/courts":
             index = qs.get("case", ["1"])[0]
             if not re.fullmatch(r"[1-9]|[12][0-9]|30", index):
                 self._send_html("Дело не найдено", 404)
                 return
             try:
-                self._send_html(render_courts(int(index), BRAND, CSS))
+                dossier = qs.get("dossier", [""])[0]
+                mode = qs.get("mode", ["hybrid"])[0]
+                back = (dossier, mode) if dossier in dict(_list_dossiers()) and mode in MODES else None
+                self._send_html(render_courts(int(index), BRAND, CSS, back=back))
             except (ValueError, KeyError, OSError) as exc:
                 logging.getLogger(__name__).error("courts_dataset_failed type=%s", type(exc).__name__)
                 self._send_html("Проверьте комплектность и версию судебного набора.", 500)
@@ -440,33 +481,48 @@ class CreditLensHandler(BaseHTTPRequestHandler):
         self._send_html(render_page(selected, mode, result, err, pages=pages, acts=acts, cp3=self.cache_dir != CACHE_DIR))
 
     def do_POST(self) -> None:
-        if self.path != "/custom":
+        if self.path not in ("/custom", "/court", "/recheck"):
             self._send_html("Not found", 404)
             return
         origin = self.headers.get("Origin")
         if origin and origin != "http://" + self.headers.get("Host", ""):
             self._send_html("Запрос с другого сайта отклонён", 403)
             return
-        mode = "hybrid"
+        court_only = self.path == "/court"
+        mode = "deterministic" if court_only else "hybrid"
         cp3 = self.cache_dir != CACHE_DIR
+        fields = {}
+        def form_error(message, status):
+            page = (render_act(BRAND, CSS + COURT_STYLE, error=message, values=fields) if court_only
+                    else render_page(None, mode, None, message, cp3=cp3))
+            self._send_html(page, status)
+
         try:
             length = self.headers.get("Content-Length", "")
             if not length.isdecimal() or len(length) > 10 or not 0 < int(length) <= MAX_BODY:
-                self._send_html(render_page(None, mode, None, "Размер запроса вне допустимого диапазона.", cp3=cp3), 413)
+                form_error("Размер запроса вне допустимого диапазона.", 413)
                 return
             raw = self.rfile.read(int(length))
             if len(raw) != int(length):
                 raise InputError("Загрузка прервалась.")
             fields, suffix, data = parse_form(self.headers.get("Content-Type", ""), raw)
+            if self.path == "/recheck":
+                if suffix or set(fields) != {"text"}:
+                    raise InputError("Для копии d09 нужен только текст отчётности.")
+                result = recheck_example(fields["text"])
+                self._send_html(render_page(EXAMPLE.name, "deterministic", result, pages=result["pages"], cp3=cp3))
+                return
             mode = fields.get("mode", mode)
-            result = run_custom(fields, suffix, data)
-            body = render_page(None, mode, result, pages=result.get("pages"), cp3=cp3)
+            result = run_custom(fields, suffix, data, court_only=court_only)
+            body = (render_act(BRAND, CSS + COURT_STYLE, result=result) if court_only
+                    else render_page(None, mode, result, pages=result.get("pages"),
+                                     acts=result.get("uploaded_acts"), cp3=cp3))
         except InputError as exc:
-            self._send_html(render_page(None, mode, None, str(exc), cp3=cp3), 400)
+            form_error(str(exc), 400)
             return
         except Exception as exc:
             logging.getLogger(__name__).error("custom_failed type=%s", type(exc).__name__)
-            self._send_html(render_page(None, mode, None, "Не удалось обработать досье. Проверьте входные данные.", cp3=cp3), 500)
+            form_error("Не удалось обработать досье. Проверьте входные данные.", 500)
             return
         self._send_html(body)
 

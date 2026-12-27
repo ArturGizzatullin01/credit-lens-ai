@@ -2,6 +2,8 @@
 from html import escape
 from math import ceil, floor, log10, pi, cos, sin
 
+from creditlens.court_policy import display_fact
+
 ICONS = {
     "overview": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
     "finance": "M4 20V10m6 10V4m6 16v-7m5 7H2",
@@ -111,7 +113,8 @@ ROLES = {"third_party": "Третье лицо", "plaintiff": "Истец", "def
 
 def court_cards(facts, acts):
     blocks = []
-    for f in facts:
+    for raw in facts:
+        f = display_fact(raw)
         verified = f["identity_status"] == "verified"
         review = f.get("review_required") or not verified
         link = f["source_url"]
@@ -122,17 +125,71 @@ def court_cards(facts, acts):
                   "awarded_against_target_rub": "Взыскание", "outcome": "Исход"}
         for k, citation in f.get("evidence", {}).items():
             refs.append(f'<p>{fields[k]} · абзац {int(citation["paragraph"])}</p><blockquote>{escape(citation["quote"])}</blockquote>')
-        evidence = '<details><summary>Цитаты из акта</summary>'+''.join(refs)+'</details>' if refs else ""
+        origin = "Цитаты нашёл локальный парсер" if f.get("extraction_mode") == "legacy" else "Цитаты из акта"
+        evidence = f'<details><summary>{origin}</summary>'+''.join(refs)+'</details>' if refs else ""
         if f['case_number'] in acts:
             text = acts[f['case_number']]
             paragraphs = ''.join(f'<li>{escape(line.strip())}</li>' for line in text.splitlines() if line.strip())
             evidence += f'<details><summary>Текст из досье</summary><ol>{paragraphs}</ol></details>'
         note = "ИНН не подтверждён" if not verified else "Нужна проверка" if review else "ИНН подтверждён"
+        outcome = "Нужна проверка" if review else escape(f["outcome"])
         amount = "Не подтверждено" if review else money(f["awarded_against_target_rub"])
         blocks.append(f"""<article class="case"><b>№ {escape(f['case_number'])}</b>
           <p>{escape(f['instance'].capitalize())} · {escape((f.get('decision_date') or '') + ' · ' + note if f.get('decision_date') else note)}</p>
           <div class="stat">Роль компании<b>{ROLES[f['company_role']]}</b></div>
-          <div class="stat">{"Сумма иска" if f.get("extraction_mode")=="llm" else "Сумма по делу"}<b>{money(f['claim_amount_rub'])}</b></div>
+          <div class="stat">Сумма иска<b>{money(f['claim_amount_rub'])}</b></div>
+          <div class="stat">Исход<b>{outcome}</b></div>
           <div class="stat">Взыскание<b>{amount}</b></div>
           {evidence}<footer>{source}</footer></article>""")
     return ''.join(blocks) or '<p class="empty">Акты не приложены. Автоматический поиск по картотеке не выполнялся.</p>'
+
+
+def review_focus(result):
+    """На первом экране — проверяемое расхождение и ближайшее действие аналитика."""
+    codes = {i["code"] for i in result["escalations"]}
+    history = (result.get("girbo_history") or {}).get("comparisons", [])
+    differences = [r for r in history if r["status"] == "mismatch"]
+    mismatches = [r for r in result["reconciliation"] if r["status"] == "mismatch"]
+    href, action = "#reconciliation", "Открыть сверку"
+    if "FOREIGN_INN_DOCUMENT" in codes:
+        title = "ИНН в документе не совпадает с заявкой"
+        detail = "Сверка заблокирована. Запросите отчётность нужной компании."
+    elif "UNVERIFIED_INN" in codes:
+        title = "Не удалось установить ИНН компании в отчётности"
+        detail = "Сверка заблокирована. Проверьте титульный лист и реквизиты компании."
+    elif "FINANCIAL_UNIT_UNVERIFIED" in codes:
+        title = "Не удалось подтвердить единицу измерения"
+        detail = "Проверьте масштаб сумм в документе. Эти данные исключены из сверки."
+    elif any(c.startswith("UNGROUNDED_VALUE:") for c in codes):
+        title = "Часть сумм не подтверждена документом"
+        detail = "Эти суммы исключены из сверки. Проверьте год и исходные строки."
+        href, action = "#risk", "Проверить строки"
+    elif codes & {"FINANCIAL_COLUMN_AMBIGUOUS", "FINANCIAL_VALUE_CONFLICT"}:
+        title = "В отчётности есть неоднозначные значения"
+        detail = "Спорные ячейки исключены из сверки. Проверьте исходные строки и подписи годов."
+        href, action = "#risk", "Проверить строки"
+    elif "OCR_REQUIRED" in codes:
+        title = "В документе нет доступного текста"
+        detail = "Для сверки потребуется текстовая версия или проверенная расшифровка скана."
+        href, action = "#risk", "Открыть вопросы"
+    elif mismatches:
+        row = max(mismatches, key=lambda x: abs(x["delta_rub"]))
+        title = f'{row["metric"]} за {row["period"]} год · разница {money(abs(row["delta_rub"]))}'
+        detail = "Сверьте сумму в документе с реестром и запросите объяснение расхождения."
+    elif differences:
+        row = max(differences, key=lambda x: abs(x["delta_rub"]))
+        title = f'{row["metric"]} за {row["period"]} год · разница {money(abs(row["delta_rub"]))}'
+        detail = "Две публикации ГИР БО содержат разные суммы. Уточните причину изменения."
+        href, action = "#history", "Сравнить отчёты"
+    elif any(c["review_required"] for c in result["court_facts"]):
+        title = "Судебный акт требует проверки"
+        detail = "Уточните состав участников и основание суммы перед подготовкой заключения."
+        href, action = "#court", "Перейти к делу"
+    elif "NO_FINANCIAL_DATA" in codes:
+        title = "Для сверки недостаточно подтверждённых данных"
+        detail = "Проверьте документы и доступность источников."
+        href, action = "#sources", "Проверить источники"
+    else:
+        return ""
+    return f"""<div class="focus-note">{icon("risk")}<div><strong>{escape(title)}</strong>
+        <span>{escape(detail)}</span></div><a href="{href}">{action} {icon("arrow")}</a></div>"""

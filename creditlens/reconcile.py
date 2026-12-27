@@ -15,6 +15,7 @@ from creditlens.contracts import (
     SourceStatus,
 )
 from creditlens.preprocess import METRIC_NAMES
+from creditlens.court_policy import needs_review
 
 # Допуск на округление при переводе млн руб. <-> тыс. руб. (до 500 тыс. руб., если одна из единиц — млн руб., иначе 1 тыс. руб.)
 ROUNDING_TOLERANCE_RUB = 1_000
@@ -42,7 +43,7 @@ def reconcile_facts(
         metric = METRIC_NAMES.get(code, f"Строка {code}")
         item_id = f"rec_{code}_{period}"
 
-        if df is not None and df.identity_status == "mismatch":
+        if df is not None and df.identity_status != "verified":
             items.append(
                 ReconciliationItem(
                     item_id=item_id,
@@ -57,7 +58,7 @@ def reconcile_facts(
                     delta_pct=None,
                     document_ref=df.source_url,
                     registry_ref=rf.source_url if rf else None,
-                    reason="foreign_inn_document",
+                    reason="foreign_inn_document" if df.identity_status == "mismatch" else "unverified_inn",
                 )
             )
             continue
@@ -279,7 +280,17 @@ def evaluate_risk_rules(
 
     # 7. Арбитражные риски (разделяем ответчика с реальным взысканием и третье лицо / скрытый ИНН)
     for cf in court_facts:
-        if cf.review_required:
+        if cf.identity_status != "verified":
+            risks.append(RiskFlag(
+                risk_id=f"risk_court_unverified_{cf.case_number}",
+                code="COURT_IDENTITY_UNVERIFIED", severity="info",
+                title=f"Дело {cf.case_number}. Принадлежность компании не подтверждена",
+                description=("ИНН в акте отличается от ИНН заёмщика." if cf.identity_status == "mismatch"
+                             else "ИНН заёмщика не подтверждён в публикации.") +
+                            " Сверьте участников по первоисточнику. Сумма не отнесена к заёмщику.",
+                evidence_refs=[cf.source_url], is_critical=False,
+            ))
+        elif needs_review(cf):
             risks.append(RiskFlag(
                 risk_id=f"risk_court_review_{cf.case_number}",
                 code="COURT_NEEDS_REVIEW", severity="info",
@@ -300,21 +311,6 @@ def evaluate_risk_rules(
                     ).replace(",", " "),
                     evidence_refs=[cf.source_url],
                     is_critical=True,
-                )
-            )
-        elif cf.identity_status == "unverified":
-            risks.append(
-                RiskFlag(
-                    risk_id=f"risk_court_unverified_{cf.case_number}",
-                    code="COURT_IDENTITY_UNVERIFIED",
-                    severity="info",
-                    title=f"Дело {cf.case_number}: роль «{cf.company_role}», ИНН в публикации скрыт",
-                    description=(
-                        "Во вторичной публикации акта ИНН участников не указан; "
-                        "взыскание с заёмщика не установлено, требуется проверка первичного акта в КАД."
-                    ),
-                    evidence_refs=[cf.source_url],
-                    is_critical=False,
                 )
             )
 

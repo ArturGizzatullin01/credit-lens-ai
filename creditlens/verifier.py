@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from creditlens.girbo import render_history
+from creditlens.court_policy import needs_review
 from creditlens.contracts import (
     CompanyProfile,
     CourtFact,
@@ -176,7 +177,7 @@ def render_credit_memo_markdown(
     lines.append("## 4. Правовые и судебные факты")
     if court_facts:
         for cf in court_facts:
-            if cf.review_required:
+            if needs_review(cf):
                 lines.append(
                     f"- **Дело {cf.case_number}** ({cf.instance}): требуется проверка аналитиком. "
                     f"Сумма взыскания с заёмщика не подтверждена. Источник: [{cf.source_id}]({cf.source_url})."

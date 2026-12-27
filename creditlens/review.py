@@ -21,7 +21,7 @@ import re
 from typing import Any
 
 from creditlens.contracts import CourtFact, ExtractedFact, ReconciliationItem, RiskFlag
-from creditlens.preprocess import _parse_table_numbers
+from creditlens.financial_table import financial_cells
 
 REVIEW_ACTIONS = ("rerun", "rerender", "escalate", "info")
 MEMO_REQUIRED_HEADERS = ("## 1.", "## 2.", "## 3.", "## 4.", "## 5.")
@@ -50,27 +50,6 @@ class ReviewIssue:
         return data
 
 
-def table_rows_for_code(page_text: str, line_code: str) -> list[list[int | None]]:
-    """Возвращает числовые колонки всех строк страницы, где стоит код строки БФО."""
-    rows: list[list[int | None]] = []
-    for line in page_text.splitlines():
-        m = re.search(rf"(?<!\d){line_code}(?!\d)", line)
-        if not m:
-            continue
-        nums = _parse_table_numbers(line[m.end():])
-        if nums:
-            rows.append(nums)
-    return rows
-
-
-def period_column(period: int, target_periods: list[int]) -> int | None:
-    """Номер колонки года в строке формы: отчётный год, предыдущий, позапрошлый (у баланса)."""
-    if not target_periods:
-        return None
-    col = max(target_periods) - period
-    return col if 0 <= col <= 2 else None
-
-
 def _page_of(fact: ExtractedFact) -> int | None:
     m = re.search(r"#page=(\d+)$", fact.source_url or "")
     return int(m.group(1)) if m else None
@@ -81,42 +60,33 @@ def check_fact_grounding(
     digest: dict[str, Any],
     target_periods: list[int],
 ) -> str:
-    """Проверяет, что значение факта стоит на указанной странице в строке с его кодом.
-
-    Возвращает: grounded | wrong_column | value_not_in_row | code_not_on_page | no_page_anchor.
-    """
+    """Сверяет год по заголовку исходной таблицы, в том числе при перестановке колонок."""
     page = _page_of(fact)
     if page is None:
         return "no_page_anchor"
-    pages = {p["page"]: p["text"] for p in digest.get("relevant_pages") or []}
-    rows = table_rows_for_code(pages.get(page, ""), fact.line_code)
-    if not rows:
+    if not digest.get("detected_unit") or fact.unit != digest["detected_unit"]:
+        return "unit_unverified"
+    cells, issues = financial_cells(digest, (fact.line_code,), target_periods)
+    for code, slot, _ in issues:
+        if slot == (fact.line_code, fact.period):
+            return code.lower()
+    values = {year: c.value for (_, year), rows in cells.items() for c in rows if c.page == page}
+    if not values:
         return "code_not_on_page"
-    col = period_column(fact.period, target_periods)
-    if col is not None and any(col < len(r) and r[col] == fact.value for r in rows):
+    if fact.period in target_periods and fact.value is not None and values.get(fact.period) == fact.value:
         return "grounded"
-    if any(fact.value in r for r in rows):
+    if fact.value in values.values():
         return "wrong_column"
     return "value_not_in_row"
 
 
 def slot_presence(digest: dict[str, Any], line_code: str, period: int, target_periods: list[int]) -> tuple[str, list[int]]:
-    """Есть ли в документе число для (код, год): value | dash | absent и страницы, где стоит строка."""
-    col = period_column(period, target_periods)
-    if col is None:
+    """Есть ли в документе однозначное значение или явный прочерк в колонке года."""
+    cells, _ = financial_cells(digest, (line_code,), target_periods)
+    rows = cells.get((line_code, period))
+    if not rows or not digest.get("detected_unit"):
         return "absent", []
-    pages_with_code: list[int] = []
-    state = "absent"
-    for p in digest.get("relevant_pages") or []:
-        for nums in table_rows_for_code(p["text"], line_code):
-            # Строка формы содержит как минимум две колонки периодов
-            if len(nums) < 2 or col >= len(nums):
-                continue
-            pages_with_code.append(p["page"])
-            if nums[col] is not None:
-                return "value", pages_with_code
-            state = "dash"
-    return state, pages_with_code
+    return ("dash" if rows[0].value is None else "value"), [c.page for c in rows]
 
 
 def review_result(
@@ -144,7 +114,7 @@ def review_result(
                                   "Финансовые показатели отсутствуют. Запросить отчётность и проверить источники."))
     if any(f.identity_status == "unverified" for f in doc_facts):
         issues.append(ReviewIssue("UNVERIFIED_INN", "escalate",
-                                  "Принадлежность документа не подтверждена. Сверка предварительная."))
+                                  "Принадлежность документа не подтверждена. Сверка заблокирована."))
 
     # 1. Документ не относится к заёмщику — перезапуск не поможет.
     # ИНН берём из фактов, а если фактов нет — с титульного листа (парсер мог не прочитать таблицы)
@@ -270,6 +240,13 @@ def review_result(
                     f"Дело {cf.case_number}: проверьте принадлежность акта, роль, исход и сумму взыскания.",
                     case_number=cf.case_number,
                 ))
+            continue
+        if cf.review_required:
+            issues.append(ReviewIssue(
+                "COURT_NEEDS_REVIEW", "escalate",
+                f"Дело {cf.case_number}. Проверьте участника и основание суммы по тексту решения.",
+                case_number=cf.case_number,
+            ))
             continue
         act_text = str(acts_by_case.get(cf.case_number, {}).get("text", ""))
         problems: list[str] = []

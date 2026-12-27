@@ -33,6 +33,8 @@ async function smoke(browser, file) {
   assert.match(await page.locator(".calculation").innerText(), /1 774 647,54/);
   await page.locator('a[href="#scores"]').click();
   assert.match(await page.locator("#scores").innerText(), /19 из 20/);
+  assert.match(await page.locator("#scores").innerText(), /14 из 20/);
+  assert.match(await page.locator("#scores").innerText(), /Автоматически принято 0 из 20/);
   for (const width of [390, 1280]) {
     await page.setViewportSize({width, height: 820});
     for (let i=1; i<=30; i++) {

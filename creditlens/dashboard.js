@@ -13,7 +13,7 @@ document.addEventListener('click', e => {
 });
 const links = [...document.querySelectorAll('nav a')];
 function highlight() {
-  const active = links.find(a => a.hash === location.hash) || links[0];
+  const active = links.find(a => a.hash && a.hash === location.hash) || links[0];
   links.forEach(a => a === active ? a.setAttribute('aria-current','location') : a.removeAttribute('aria-current'));
 }
 window.addEventListener('hashchange', highlight);
@@ -26,10 +26,13 @@ document.querySelectorAll('form').forEach(form => form.addEventListener('submit'
 window.addEventListener('pageshow', event => {
   if (event.persisted) document.querySelectorAll('form button').forEach(button => {
     button.disabled = false;
-    button.textContent = button.closest('#custom') ? 'Проверить компанию' : 'Запустить демо';
+    button.textContent = button.closest('#custom') ? 'Проверить компанию' :
+      button.closest('.example-editor') ? 'Сверить копию' : 'Запустить демо';
   });
 });
 const file = document.getElementById('file');
 file.addEventListener('change', () => {
   document.getElementById('filename').textContent = file.files[0]?.name || 'Выберите файл';
 });
+
+document.querySelector('#print-memo')?.addEventListener('click', () => window.print());

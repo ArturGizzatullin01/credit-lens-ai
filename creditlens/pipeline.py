@@ -24,7 +24,9 @@ import re
 from typing import Any
 
 from creditlens.court_accrual import accrual_paragraphs
-from creditlens.court_evidence import court_arithmetic, court_evidence_errors
+from creditlens.court_parser import parse_court_act
+from creditlens.court_policy import check_model_fact, needs_review
+from creditlens.court_evidence import court_arithmetic
 from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
 from creditlens.girbo import girbo_history, history_findings, read_registry
 from creditlens.ingest import fetch_company_online, load_offline_sources, sha256_file, utc_now_iso
@@ -35,10 +37,10 @@ from creditlens.llm_extract import (
     ModelError,
     extract_court_act_llm,
     extract_financial_facts_llm,
-    parse_court_act_deterministic,
 )
 from creditlens.preprocess import (
     build_document_digest,
+    financial_table_issues,
     parse_bfo_document_deterministic,
     parse_egrul_pdf,
 )
@@ -135,7 +137,7 @@ def _extract_court_fact(
     trigger: str = "initial",
 ) -> CourtFact:
     if mode == "deterministic":
-        return parse_court_act_deterministic(act, target_inn, company_label)
+        return parse_court_act(act, target_inn, company_label)
     archive = Path(__file__).resolve().parents[1] / "data" / "validation"
     cache = llm_kwargs.get("cache_dir")
     legacy = bool(llm_kwargs["allow_cache_only"] and cache and cache.resolve() in (
@@ -152,13 +154,7 @@ def _extract_court_fact(
         **llm_kwargs,
     )
 
-    if fact.extraction_mode == "llm":
-        fact.evidence_errors = court_evidence_errors(fact, act, target_inn)
-        fact.review_required = bool(
-            fact.evidence_errors or fact.identity_status != "verified"
-            or fact.awarded_against_target_rub is None or fact.company_role == "unknown"
-            or fact.outcome.strip().casefold() in ("", "unknown")
-        )
+    check_model_fact(fact, act, target_inn, company_label)
     return fact
 
 
@@ -281,7 +277,13 @@ def run_dossier_pipeline(
     # Шаг 4а. Извлечение показателей (внутренний цикл самопроверки)
     doc_facts: list[ExtractedFact] = []
     verification_trace: list[dict[str, Any]] = []
-    if doc_digest is not None:
+    # Сначала проверяем исходную таблицу. Ни модель, ни повторный запрос не могут
+    # разрешить конфликт двух значений одного показателя без участия аналитика.
+    table_issues = financial_table_issues(doc_digest, TARGET_CODES, target_periods) if doc_digest and not is_scan else []
+    blocked = {slot: code for code, slot, _ in table_issues if slot is not None}
+    unknown_unit = any(code == "FINANCIAL_UNIT_UNVERIFIED" for code, _, _ in table_issues)
+    warnings.extend(ReviewIssue(code, "escalate", detail, slot=slot) for code, slot, detail in table_issues)
+    if doc_digest is not None and not unknown_unit:
         with tel.stage("financial_extraction"):
             doc_facts, verification_trace = _extract_document_facts(
                 mode, doc_digest, target_inn, target_periods, max_attempts, llm_kwargs
@@ -332,7 +334,6 @@ def run_dossier_pipeline(
                 try:
                     court_facts.append(_extract_court_fact(mode, act, target_inn, company_label, llm_kwargs))
                 except ModelError as exc:
-                    # Резервный парсер путает отказ в части и полный отказ.
                     # Сохраняем ссылку на дело без предположений о сумме и роли.
                     number = act["case_number"]
                     court_facts.append(CourtFact(
@@ -352,10 +353,11 @@ def run_dossier_pipeline(
     escalations: list[dict[str, Any]] = []
 
     def build_outputs() -> tuple[list, list, str]:
+        if blocked or unknown_unit:
+            doc_facts[:] = [f for f in doc_facts if not unknown_unit and (f.line_code, f.period) not in blocked]
         for fact in court_facts:
             fact.amount_conflicts = conflicts_by_case[fact.case_number]
-            if fact.amount_conflicts or bases_by_case[fact.case_number]:
-                fact.review_required = True
+            fact.review_required = needs_review(fact) or bool(bases_by_case[fact.case_number])
         with tel.stage("reconcile_and_risks"):
             header_inn = (doc_digest or {}).get("detected_company_inn")
             pages = (doc_digest or {}).get("relevant_pages") or []
@@ -364,10 +366,10 @@ def run_dossier_pipeline(
             present_pairs = [
                 pair
                 for pair in expected_pairs
-                if any((f.line_code, f.period) == pair for f in reg_facts)
+                if pair in blocked or any((f.line_code, f.period) == pair for f in reg_facts)
                 or any((f.line_code, f.period) == pair for f in doc_facts)
             ]
-            if online_inn and doc_digest:
+            if doc_digest:
                 # ИНН из запроса или ответа модели не доказывает принадлежность документа.
                 header = doc_digest.get("detected_company_inn")
                 for fact in doc_facts:
@@ -377,6 +379,11 @@ def run_dossier_pipeline(
                         fact.identity_status = "mismatch"
                         fact.inn = header
             rec = reconcile_facts(target_inn, doc_facts, reg_facts, present_pairs)
+            for item in rec:
+                if unknown_unit:
+                    item.reason = "unit_unverified"
+                elif (item.line_code, item.period) in blocked:
+                    item.reason = blocked[(item.line_code, item.period)].lower()
             rks = evaluate_risk_rules(
                 target_inn, profile, doc_facts, reg_facts, rec, court_facts, source_statuses,
                 is_scan_without_text=is_scan, header_inn=header_inn, header_ref=header_ref,
@@ -412,7 +419,7 @@ def run_dossier_pipeline(
         if invalid_response:
             issues.append(ReviewIssue("INVALID_FINANCIAL_RESPONSE", "escalate",
                                       "Модель не вернула корректный JSON. Проверьте документ вручную."))
-        if doc_digest and not is_scan and not doc_facts:
+        if doc_digest and not is_scan and not doc_facts and not table_issues:
             issues.append(ReviewIssue("EMPTY_EXTRACTION", "escalate", "Из документа не удалось извлечь показатели."))
         document_years = {f.period for f in doc_facts}
         if not document_years and doc_digest and not is_scan:
@@ -472,10 +479,17 @@ def run_dossier_pipeline(
 
     # Эскалации аналитику из последнего раунда
     last_issues = review_trace[-1]["issues"] if review_trace else []
+    # После последней попытки оставляем неподтверждённое число только в журнале.
+    # Например, сумма из соседнего года может случайно совпасть с ГИР БО.
+    rejected = {tuple(i["slot"]) for i in last_issues if i["code"].startswith("UNGROUNDED_VALUE:") and i["slot"]}
+    if rejected:
+        blocked.update(dict.fromkeys(rejected, "UNGROUNDED_VALUE"))
+        reconciliation, risks, memo_md = build_outputs()
+        review_status = "unresolved"
     for i in last_issues:
         if i["action"] == "escalate":
             escalations.append({"code": i["code"], "detail": i["detail"]})
-    if any(cf.review_required for cf in court_facts):
+    if table_issues or any(cf.review_required for cf in court_facts):
         review_status = "unresolved"
     elif escalations and review_status == "accepted":
         review_status = "accepted_with_escalations"
@@ -486,7 +500,9 @@ def run_dossier_pipeline(
             target_inn, profile, source_statuses, doc_facts, reg_facts, reconciliation, court_facts, risks,
             verification_trace, review_trace, escalations, history,
         )
-    if doc_path is not None and not doc_facts:
+    if unknown_unit:
+        scope = "Единица измерения не подтверждена. Суммы документа не использованы."
+    elif doc_path is not None and not doc_facts:
         scope = "Показатели документа не извлечены. Документальная сверка не выполнена."
     elif registry_document:
         scope = "Проверка согласованности PDF и JSON ГИР БО. Оба представления из одного источника."
@@ -497,7 +513,7 @@ def run_dossier_pipeline(
     elif any(f.identity_status == "mismatch" for f in doc_facts):
         scope = "Чужой ИНН. Сверка заблокирована."
     elif any(f.identity_status == "unverified" for f in doc_facts):
-        scope = "Предварительная сверка. Принадлежность документа не подтверждена."
+        scope = "Принадлежность документа не подтверждена. Сверка заблокирована."
     else:
         scope = "Сверка предоставленного документа с ГИР БО."
     counts = {
@@ -510,6 +526,11 @@ def run_dossier_pipeline(
     notes = [scope]
     if meta.get("is_synthetic"):
         notes.insert(0, "Синтетическое демонстрационное досье.")
+    if meta.get("dossier_id") == "d09_copy":
+        notes.insert(1, "Изменённая копия учебного отчёта. Сверка с учебной выгрузкой без сети.")
+    if any(cf.extraction_mode == "legacy" for cf in court_facts):
+        notes.append("Архивный ответ по делу не содержал цитат. Фрагменты нашёл локальный парсер. "
+                     "Сумма иска показана только при отдельном подтверждении.")
     if tel.cache_errors:
         notes.append("Ответ модели отсутствует в кэше или повреждён. Сетевой запрос не выполнялся.")
     if any(c.error for c in tel.llm_calls):
@@ -534,6 +555,7 @@ def run_dossier_pipeline(
         "notes": notes,
         **({"pages": doc_digest["relevant_pages"]} if doc_digest and meta.get("dossier_id") == "custom_upload" else {}),
         "counts": counts,
+        "registry_document": registry_document,
         "target_year": target_year,
         "dossier_id": meta.get("dossier_id") or dossier_dir.name,
         "target_inn": target_inn,

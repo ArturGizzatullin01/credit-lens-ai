@@ -48,6 +48,17 @@ class CourtRunTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Эксперимент изменён"):
             frozen(RUN, items)
 
+    def test_diagnostic_rules_are_separate_from_frozen_comparison(self):
+        diag = self.result["diagnostic"]["held_out"]
+        self.assertEqual((diag["cases"], diag["defendants"], diag["unverified"]), (20, 20, 19))
+        self.assertEqual(len(diag["rules_correct"]), 14)
+        self.assertEqual(len(self.result["diagnostic"]["development"]["rules_correct"]), 6)
+        self.assertEqual(self.result["summary"]["parser"]["held_out"]["metrics"]["outcome_and_amount"]["correct"], 3)
+        for row in self.rows[10:]:
+            expected = row["expected"]
+            both = all(row["rules_after_review"][k] == expected[k] for k in ("outcome", AWARD))
+            self.assertEqual(row["id"] in diag["rules_correct"], both)
+
     def test_original_metrics_and_selection(self):
         summary = self.result["summary"]
         self.assertEqual([r["id"] for r in self.rows if len(r["attempts"]) == 2], [12, 18, 24, 25, 26])

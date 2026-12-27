@@ -2,6 +2,7 @@
 from functools import lru_cache
 from html import escape
 from pathlib import Path
+from urllib.parse import urlencode
 
 from creditlens.contracts import court_paragraphs
 from creditlens.court_control import AWARD, COSTS
@@ -41,7 +42,7 @@ def _results(row):
             return money(val) if key in (AWARD, COSTS) else LABELS[val]
 
         cells = [f'<td>{title}</td><td data-label="Разметка Якова"><b>{display(row["expected"][key])}</b></td>']
-        for col,name in (("parser","Парсер"),("qwen","Qwen 27B")):
+        for col,name in (("parser","Парсер ЧП3"),("qwen","Qwen 27B")):
             if key not in row[col]["observed"]:
                 cells.append(f'<td data-label="{name}">Не извлекает</td>')
                 continue
@@ -52,7 +53,7 @@ def _results(row):
                          f'<span>{display(value)}{tag}</span></td>')
         body.append('<tr>' + ''.join(cells) + '</tr>')
     return f"""<div class="scroll"><table class="comparison"><thead><tr>
-      <th>Показатель</th><th>Разметка Якова</th><th>Парсер</th><th>Qwen 27B</th>
+      <th>Показатель</th><th>Разметка Якова</th><th>Парсер ЧП3</th><th>Qwen 27B</th>
       </tr></thead><tbody>{''.join(body)}</tbody></table></div>"""
 
 
@@ -132,7 +133,7 @@ def _paragraphs(case, act, row):
       <div class="all-lines"><h2>Текст из набора</h2>{''.join(blocks)}</div></section>"""
 
 
-def _metrics(report):
+def _metrics(report, query):
     results = report["summary"]
 
     def table(group):
@@ -144,38 +145,54 @@ def _metrics(report):
                 text = f'{stats["correct"]} из {stats["total"]}' if stats else "—"
                 cells.append(f"<td>{text}</td>")
             body.append(f"<tr><td>{title}</td>{''.join(cells)}</tr>")
-        return f"""<div class="scroll"><table><tr><th>Показатель</th><th>Парсер</th>
+        return f"""<div class="scroll"><table><tr><th>Показатель</th><th>Парсер ЧП3</th>
           <th>Qwen · первый ответ</th><th>Qwen · после проверки</th></tr>{''.join(body)}</table></div>"""
 
     retries = [r for r in report["cases"] if r["split"]=="held_out" and len(r["attempts"])>1]
     chosen = sum(r["chosen"] == 1 for r in retries)
     original = results["qwen"]["held_out"]
     updated = results["revision"]["held_out"]
+    diag = report["diagnostic"]["held_out"]
+    total = diag["cases"]
+    rules = len(diag["rules_correct"])
     return f"""<section class="card" id="scores"><h2>Совпадения с разметкой · дела 11–30</h2>
-      <p>Сравниваем парсер, первый ответ Qwen и ответ, выбранный контролёром. Прочерк означает, что парсер не извлекает поле.</p>
+      <p>Для сравнения сохранён исходный парсер ЧП3. В форме собственного акта работает новая версия.
+      Прочерк означает, что парсер не извлекает поле.</p>
       {table("held_out")}
       <p>Контролёр запросил повторный ответ в {len(retries)} делах и выбрал его в {chosen} из них.
       На ручную проверку отправлено {original['manual']} из 20 дел. Пропущенную ошибку в сумме можно увидеть
-      в <a href="?case=29">деле «Аркады»</a>.</p>
+      в <a href="?{query}case=29">деле «Аркады»</a>.</p>
       <p>После доработки на этих же данных исход и сумма совпали в {updated['metrics']['outcome_and_amount']['correct']} из 20 дел.
-      Дел для ручной проверки — {updated['manual']} из 20. Это повторная проверка на знакомом наборе.</p>
+      Это повторная проверка на знакомом наборе. Автоматически принято {total-updated['manual']} из {total} дел,
+      для остальных требуется аналитик.</p>
+      <h3>Что можно получить без модели</h3>
+      <p>После разбора ошибок мы отдельно проверили правила, которые ищут должника и сумму в резолютивной части.
+      Исход и сумма совпали в <b>{rules} из {total}</b> дел. Правила написаны после просмотра решений.
+      Их результаты не участвуют в проверке досье.</p>
+      <p>В {diag["defendants"]} из {total} дел компания выступала ответчиком, в {diag["unverified"]} из {total}
+      её ИНН не подтверждён. На этой группе сложно оценить распознавание других ролей и открытого ИНН.</p>
       <details><summary>Дела 1–10 · настройка запроса</summary>{table("development")}</details>
       <p>Группы разделены по решениям. Компании могут повторяться. Подтверждение ИНН означает наличие номера в тексте акта.</p>
       </section>"""
 
 
-def render_courts(index, brand, css):
+def render_courts(index, brand, css, *, back=None):
     _,cases,_ = _dataset()
     title = escape(cases[index-1]["case_number"])
+    context = dict(zip(("dossier", "mode"), back)) if back else {}
+    query = escape(urlencode(context))
+    home = "/?" + query if query else "/"
+    view = case_view(index, context)
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CreditLens · {title}</title><style>{css}{STYLE}</style></head>
     <body class="courts">
-    <header>{brand}<a href="/">К досье</a><a href="#scores">Результаты</a></header>
-    {case_view(index)}</body></html>"""
+    <header>{brand}<a href="{home}">К досье</a><a href="#scores">Результаты</a>
+    <a class="btn" href="/court" target="_blank" rel="noopener">Свой акт</a></header>
+    {view}</body></html>"""
 
 
-def case_view(index):
+def case_view(index, context=None):
     acts, cases, report = _dataset()
     case, row = cases[index-1], report["cases"][index-1]
     expected = case["expected"]
@@ -189,14 +206,17 @@ def case_view(index):
     if len(row["attempts"]) == 2:
         qwen += " · две попытки"
     note = f'<b>Комментарий к разметке</b><p>{escape(case["note"])}</p>' if case["note"] else ""
+    hidden = ''.join(f'<input type="hidden" name="{k}" value="{escape(v)}">' for k,v in (context or {}).items())
+    query = escape(urlencode(context)) + "&amp;" if context else ""
+    examples = ((1, "Два ответчика"), (10, "Ошибка в сумме"), (16, "Судебные расходы"),
+                (25, "Солидарное взыскание"), (26, "Отказ в ходатайстве"), (29, "База неустойки"))
+    links = ''.join(f'<a href="?{query}case={i}">{label}</a>' for i,label in examples)
     return f"""<main>
     <div class="heading"><div class="company-icon">{icon("court")}</div>
     <div><h1>Судебные решения</h1><div class="subtitle">30 дел · первая инстанция · без сети</div></div>
-    <form action="?"><select aria-label="Судебное дело" name="case">{options}</select>
+    <form action="?">{hidden}<select aria-label="Судебное дело" name="case">{options}</select>
     <button type="submit">Открыть</button></form></div>
-    <div class="examples"><a href="?case=1">Два ответчика</a><a href="?case=10">Ошибка в сумме</a>
-    <a href="?case=16">Судебные расходы</a><a href="?case=25">Солидарное взыскание</a>
-    <a href="?case=26">Отказ в ходатайстве</a><a href="?case=29">База неустойки</a></div>
+    <div class="examples">{links}</div>
     <div class="panels"><section class="card"><div class="title">
     <h2>{escape(case["target"])}</h2><span class="badge b-ok">{subtitle} · {index:02}</span></div>
     <p><a href="{escape(act['source_url'])}" target="_blank" rel="noopener">№ {escape(case['case_number'])} ↗</a>
@@ -206,5 +226,5 @@ def case_view(index):
     <p>{' · '.join(filter(None,tags))}</p></footer></section>
     <section class="card"><h2>Проверка по тексту</h2>{_checks(row)}
     <a class="btn outline" href="#quote">Показать цитату {icon('arrow')}</a></section></div>
-    {_paragraphs(case,act,row)}{_metrics(report)}
+    {_paragraphs(case,act,row)}{_metrics(report, query)}
     <p>Суммы относятся к представленному акту. Обжалование и исполнение не проверялись.</p></main>"""

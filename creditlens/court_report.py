@@ -8,10 +8,11 @@ from decimal import Decimal
 from pathlib import Path
 
 from creditlens.contracts import court_paragraphs
+from creditlens.court_baseline import decide
 from creditlens.court_control import AWARD, COSTS
 from creditlens.court_model import MODEL
 from creditlens.court_revision import revision
-from creditlens.court_run import DATA, run, save
+from creditlens.court_run import DATA, inputs, run, save
 from creditlens.courts30 import citation_status, compare, load_dataset, money, scores, summarize
 
 
@@ -98,6 +99,7 @@ def totals(attempts):
 def report():
     traces = run()
     revised = revision(traces)
+    rules = {t["case_number"]: decide(act, t["target"]) for act, t in inputs()}
     acts, cases = load_dataset()
     result = compare(acts, cases, [])
     result["model"] = MODEL
@@ -110,6 +112,8 @@ def report():
         if row["case_number"] != trace["case_number"]:
             raise ValueError("Разметка и запросы относятся к разным делам")
         row["expected"][COSTS] = case["expected"][COSTS]
+        outcome, amount = rules[row["case_number"]]
+        row["rules_after_review"] = {"outcome": outcome, AWARD: amount}
         row["review_reasons"] = case["expected"]["review_reasons"]
         row["usage"] = totals(trace["attempts"])
         row["arithmetic"] = row.pop("control")["arithmetic"]
@@ -138,6 +142,19 @@ def report():
         for group, stats in summary.items():
             subset = [r for r in rows if group == "all" or r["split"] == group]
             stats["audit"] = audit(subset, stage)
+    # Не смешиваем подобранные после эксперимента правила с исходными результатами.
+    result["diagnostic"] = {}
+    for group in ("development", "held_out"):
+        subset = [r for r in rows if r["split"] == group]
+        correct = [
+            r["id"] for r in subset
+            if all(r["rules_after_review"][k] == r["expected"][k] for k in ("outcome", AWARD))
+        ]
+        result["diagnostic"][group] = dict(
+            cases=len(subset), rules_correct=correct,
+            defendants=sum(r["expected"]["company_role"] == "defendant" for r in subset),
+            unverified=sum(r["expected"]["identity_status"] == "unverified" for r in subset),
+        )
     return acts, cases, result
 
 
@@ -214,13 +231,15 @@ def export(result, folder):
                 "Компания",
                 "Группа",
                 "Сумма по разметке",
-                "Парсер",
+                "Парсер ЧП3",
                 "Qwen · первый ответ",
                 "Qwen · выбранный ответ",
                 "После доработки (кандидат)",
                 "Исход по разметке",
-                "Исход парсера",
+                "Исход парсера ЧП3",
                 "Исход Qwen",
+                "Исход по правилам после разбора ошибок",
+                "Сумма по правилам после разбора ошибок",
                 "Роль Qwen",
                 "Статус ИНН Qwen",
                 "Расходы по разметке",
@@ -258,6 +277,8 @@ def export(result, folder):
                     expected["outcome"],
                     r["parser"]["observed"]["outcome"],
                     q["outcome"],
+                    r["rules_after_review"]["outcome"],
+                    rub(r["rules_after_review"][AWARD]),
                     q["company_role"],
                     q["identity_status"],
                     rub(expected[COSTS]),
@@ -295,4 +316,6 @@ if __name__ == "__main__":
                 "ручная проверка",
                 group.get("manual", "—"),
             )
+    for group, diag in result["diagnostic"].items():
+        print("Дополнительные правила после разбора ошибок", group, len(diag["rules_correct"]), "из", diag["cases"])
     print(result["usage"])

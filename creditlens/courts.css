@@ -49,3 +49,18 @@
 .courts #scores tr:nth-child(7) td { border-bottom:2px solid var(--edge) }
 .courts #quote { scroll-margin-top:24vh }
 .courts .total { display:block; font-size:18px; margin-bottom:8px; white-space:nowrap }
+.courts.act form { display:block; margin:0 }
+.courts.act form select { max-width:none }
+.courts.act .panels { align-items:start; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) }
+.courts.act .act-facts td { min-width:0; overflow-wrap:anywhere }
+.courts.act .act-facts td:last-child { white-space:nowrap; text-align:right }
+.courts.act .act-facts tr:last-child { background:var(--mint) }
+.courts.act .act-result:has(.b-warn) .act-facts tr:last-child { background:#fff5da }
+.courts.act #edit-act { margin:18px 0 }
+.courts.act #edit-act .panels { margin-top:14px }
+.courts.act #edit-act .card { padding:0; border:none; box-shadow:none }
+.courts.act #edit-act form { margin-right:12px }
+.courts.act .act-result .title { flex-wrap:wrap; overflow-wrap:anywhere }
+.courts.act .act-result p { overflow-wrap:anywhere }
+@media(max-width:840px) { .courts.act .panels { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:480px) { .courts.act .act-facts td { padding:9px 4px } }
