@@ -169,7 +169,9 @@ def evaluate_dataset_runs(
                         "detail": f"{exp_c['case_number']}: ожидалось {exp_c['company_role']}, получено {got_c['company_role']}",
                     }
                 )
-            if abs((got_c.get("awarded_against_target_rub") or 0.0) - exp_c["awarded_against_target_rub"]) < 1.0:
+            awarded = got_c.get("awarded_against_target_rub")
+            expected = exp_c["awarded_against_target_rub"]
+            if awarded == expected:
                 court_amount_ok += 1
             if got_c["identity_status"] == exp_c["identity_status"]:
                 court_identity_ok += 1

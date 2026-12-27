@@ -176,11 +176,17 @@ def render_credit_memo_markdown(
     lines.append("## 4. Правовые и судебные факты")
     if court_facts:
         for cf in court_facts:
+            if cf.review_required:
+                lines.append(
+                    f"- **Дело {cf.case_number}** ({cf.instance}): требуется проверка аналитиком. "
+                    f"Сумма взыскания с заёмщика не подтверждена. Источник: [{cf.source_id}]({cf.source_url})."
+                )
+                continue
             claim_s = f"{cf.claim_amount_rub:,.2f} ₽".replace(",", " ") if cf.claim_amount_rub is not None else "н/д"
-            aw_s = f"{cf.awarded_against_target_rub:,.2f} ₽".replace(",", " ") if cf.awarded_against_target_rub is not None else "0.00 ₽"
+            aw_s = f"{cf.awarded_against_target_rub:,.2f} ₽".replace(",", " ") if cf.awarded_against_target_rub is not None else "н/д"
             lines.append(
                 f"- **Дело {cf.case_number}** ({cf.instance}): роль компании — `{cf.company_role}`, "
-                f"общая сумма спора {claim_s}, **взыскано с заёмщика: {aw_s}**. "
+                f"заявлено {claim_s}, **взыскано с заёмщика: {aw_s}**. "
                 f"Исход: {cf.outcome}. Статус ИНН: `{cf.identity_status}`. Источник: [{cf.source_id}]({cf.source_url}) ({cf.locator})."
             )
     else:

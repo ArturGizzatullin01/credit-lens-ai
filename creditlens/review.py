@@ -244,6 +244,23 @@ def review_result(
     # 5. Судебные факты: роль и взыскание должны быть согласованы, статус ИНН — подтверждаться текстом
     acts_by_case = {a.get("case_number"): a for a in court_acts}
     for cf in court_facts:
+        if cf.extraction_mode == "unavailable":
+            continue  # Ошибка вызова уже передана аналитику в pipeline.
+        if cf.extraction_mode == "llm":
+            if cf.evidence_errors:
+                detail = "; ".join(cf.evidence_errors)
+                issues.append(ReviewIssue(
+                    "COURT_FACT_INCONSISTENT", "rerun" if can_rerun_llm else "escalate",
+                    f"Дело {cf.case_number}: {detail}", target_step="court_extraction",
+                    case_number=cf.case_number, feedback=f"Проверь выводы и цитаты заново. {detail}",
+                ))
+            elif cf.review_required:
+                issues.append(ReviewIssue(
+                    "COURT_NEEDS_REVIEW", "escalate",
+                    f"Дело {cf.case_number}: проверьте принадлежность акта, роль, исход и сумму взыскания.",
+                    case_number=cf.case_number,
+                ))
+            continue
         act_text = str(acts_by_case.get(cf.case_number, {}).get("text", ""))
         problems: list[str] = []
         if cf.company_role != "defendant" and (cf.awarded_against_target_rub or 0) > 0:

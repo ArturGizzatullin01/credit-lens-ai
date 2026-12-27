@@ -23,6 +23,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from creditlens.court_evidence import court_evidence_errors
 from creditlens.contracts import CourtFact, ExtractedFact, SourceStatus, strict_json
 from creditlens.girbo import girbo_history, history_findings, read_registry
 from creditlens.ingest import fetch_company_online, load_offline_sources, sha256_file, utc_now_iso
@@ -134,15 +135,30 @@ def _extract_court_fact(
 ) -> CourtFact:
     if mode == "deterministic":
         return parse_court_act_deterministic(act, target_inn, company_label)
-    return extract_court_act_llm(
+    archive = Path(__file__).resolve().parents[1] / "data" / "validation"
+    cache = llm_kwargs.get("cache_dir")
+    legacy = bool(llm_kwargs["allow_cache_only"] and cache and cache.resolve() in (
+        archive / "llm_cache", archive / "checkpoint3" / "llm_cache",
+    ))
+    fact = extract_court_act_llm(
         act,
         target_inn,
         company_label,
         verifier_feedback=feedback,
+        legacy_court_cache=legacy,
         attempt=attempt,
         trigger=trigger,
         **llm_kwargs,
     )
+
+    if fact.extraction_mode == "llm":
+        fact.evidence_errors = court_evidence_errors(fact, act, target_inn)
+        fact.review_required = bool(
+            fact.evidence_errors or fact.identity_status != "verified"
+            or fact.awarded_against_target_rub is None or fact.company_role == "unknown"
+            or fact.outcome.strip().casefold() in ("", "unknown")
+        )
+    return fact
 
 
 def run_dossier_pipeline(
@@ -282,6 +298,18 @@ def run_dossier_pipeline(
     )
     court_path = dossier_dir / "court_cases.json"
     court_acts: list[dict[str, Any]] = strict_json(court_path.read_text(encoding="utf-8")) if court_path.exists() else []
+    if not isinstance(court_acts, list):
+        raise ValueError("court_cases.json должен содержать массив судебных актов")
+    seen_cases: set[str] = set()
+    for act in court_acts:
+        if not isinstance(act, dict) or not all(
+            isinstance(act.get(k), str) and act[k].strip() for k in ("case_number", "text")
+        ):
+            raise ValueError("Для судебного акта нужны непустые строки case_number и text")
+        number = act["case_number"].strip()
+        if number in seen_cases:
+            raise ValueError(f"Допускается один акт по делу {number}")
+        seen_cases.add(number)
     court_facts: list[CourtFact] = []
     if court_acts:
         with tel.stage("court_extraction"):
@@ -289,11 +317,19 @@ def run_dossier_pipeline(
                 try:
                     court_facts.append(_extract_court_fact(mode, act, target_inn, company_label, llm_kwargs))
                 except ModelError as exc:
-                    if mode == "hybrid":
-                        tel.fallbacks.append("court_extraction")
-                        court_facts.append(parse_court_act_deterministic(act, target_inn, company_label))
-                    else:
-                        warnings.append(ReviewIssue(code="COURT_EXTRACTION_FAILED", action="escalate", detail=str(exc)))
+                    # Резервный парсер путает отказ в части и полный отказ.
+                    # Сохраняем ссылку на дело без предположений о сумме и роли.
+                    number = act["case_number"]
+                    court_facts.append(CourtFact(
+                        case_number=number, target_inn=target_inn, company_name_in_act=company_label,
+                        company_role="unknown", claim_amount_rub=None, awarded_against_target_rub=None,
+                        outcome="не установлен", instance=act.get("instance", "первая инстанция"),
+                        identity_status="unverified", source_id=act.get("source_id", f"court_{number}.txt"),
+                        source_url=act.get("source_url", f"local://court/{number}"), locator="",
+                        extraction_mode="unavailable", review_required=True, decision_date=act.get("decision_date"),
+                    ))
+                    warnings.append(ReviewIssue("COURT_EXTRACTION_FAILED", "escalate",
+                                                f"Дело {number}: {exc}", case_number=number))
 
     # Шаги 5–6. Сверка, правила риска, черновик (пересчитываются после каждого перезапуска)
     expected_pairs = [(c, yr) for c in TARGET_CODES for yr in target_periods]
@@ -338,6 +374,7 @@ def run_dossier_pipeline(
     # Шаг 7. Финальный контролёр результата (внешний цикл)
     review_status = "accepted"
     invalid_response = bool(verification_trace and "invalid_financial_response" in verification_trace[-1]["issues"])
+    retried_cases: set[str] = set()
     for review_round in range(1, max_review_rounds + 2):
         with tel.stage("review"):
             issues = review_result(
@@ -365,6 +402,9 @@ def run_dossier_pipeline(
             issues.append(ReviewIssue("PERIOD_MISMATCH", "escalate",
                                       f"Последний год в документе отличается от отчётного года {target_year}."))
         issues.extend(warnings)
+        for issue in issues:
+            if issue.target_step == "court_extraction" and issue.case_number in retried_cases:
+                issue.action = "escalate"
         actionable = [i for i in issues if i.action in ("rerun", "rerender")]
         round_entry: dict[str, Any] = {
             "round": review_round,
@@ -396,6 +436,8 @@ def run_dossier_pipeline(
             next_attempt=len(verification_trace) + review_round,
         )
         for action in round_entry["actions"]:
+            if action["step"] == "court_extraction":
+                retried_cases.add(action["case_number"])
             if "invalid_financial_response" in action:
                 invalid_response = action["invalid_financial_response"]
         doc_facts = reran["doc_facts"]
@@ -414,7 +456,9 @@ def run_dossier_pipeline(
     for i in last_issues:
         if i["action"] == "escalate":
             escalations.append({"code": i["code"], "detail": i["detail"]})
-    if escalations and review_status == "accepted":
+    if any(cf.review_required for cf in court_facts):
+        review_status = "unresolved"
+    elif escalations and review_status == "accepted":
         review_status = "accepted_with_escalations"
 
     # Итоговый черновик с полным журналом контролёра
@@ -586,7 +630,7 @@ def _apply_review_actions(
                 "old": {"role": old.company_role, "awarded": old.awarded_against_target_rub, "identity": old.identity_status},
                 "new": {"role": new_cf.company_role, "awarded": new_cf.awarded_against_target_rub, "identity": new_cf.identity_status},
             }
-            changed = changed or action["outcome"]["old"] != action["outcome"]["new"]
+            changed = changed or old != new_cf
             any_action_ran = True
         except RuntimeError as exc:
             action["skipped"] = str(exc)

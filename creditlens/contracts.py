@@ -185,6 +185,17 @@ class CompanyProfile:
         return asdict(self)
 
 
+def court_paragraphs(act_record: dict[str, Any]) -> list[str]:
+    """Номер абзаца в ответе модели равен индексу непустой строки плюс один."""
+    return [line.strip() for line in act_record["text"].splitlines() if line.strip()]
+
+
+@dataclass(frozen=True)
+class CourtCitation:
+    paragraph: int
+    quote: str
+
+
 @dataclass
 class CourtFact:
     """Структурированная запись об арбитражном деле."""
@@ -202,6 +213,11 @@ class CourtFact:
     source_url: str
     locator: str
     note: str = ""
+    decision_date: str | None = None
+    evidence: dict[str, CourtCitation] = field(default_factory=dict)
+    extraction_mode: str = "deterministic"
+    review_required: bool = False
+    evidence_errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

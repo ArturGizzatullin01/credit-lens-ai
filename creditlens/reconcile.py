@@ -279,7 +279,15 @@ def evaluate_risk_rules(
 
     # 7. Арбитражные риски (разделяем ответчика с реальным взысканием и третье лицо / скрытый ИНН)
     for cf in court_facts:
-        if cf.company_role == "defendant" and (cf.awarded_against_target_rub or 0) > 0:
+        if cf.review_required:
+            risks.append(RiskFlag(
+                risk_id=f"risk_court_review_{cf.case_number}",
+                code="COURT_NEEDS_REVIEW", severity="info",
+                title=f"Дело {cf.case_number} требует проверки",
+                description="Взыскание с заёмщика не подтверждено. Проверьте первоисточник.",
+                evidence_refs=[cf.source_url], is_critical=False,
+            ))
+        elif cf.company_role == "defendant" and cf.awarded_against_target_rub is not None and cf.awarded_against_target_rub > 0:
             risks.append(
                 RiskFlag(
                     risk_id=f"risk_court_defendant_{cf.case_number}",
