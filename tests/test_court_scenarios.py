@@ -1,14 +1,16 @@
 """Три вымышленных дела из roadmap. Ответы модели заданы вручную для проверки контролёра."""
+
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
 from creditlens.pipeline import run_dossier_pipeline
 
-
-ACTS = json.loads((Path(__file__).parent / "fixtures/court_synthetic.json").read_text(encoding="utf-8"))
+ACTS = json.loads(
+    (Path(__file__).parent / "fixtures/court_synthetic.json").read_text(encoding="utf-8")
+)
 META = {"target_inn": "7800000010", "company_name": "ООО «Пример-А»", "is_synthetic": True}
 # Требования по делу, взыскание с Пример-А, абзац решения, исход для Пример-А.
 EXPECTED = {
@@ -22,7 +24,13 @@ AWARD = "awarded_against_target_rub"
 def model_reply(act):
     claim, award, paragraph, outcome = EXPECTED[act["case_number"]]
     lines = [line for line in act["text"].splitlines() if line.strip()]
-    refs = {"company_role": 1, "identity_status": 1, "claim_amount_rub": 2, AWARD: paragraph, "outcome": paragraph}
+    refs = {
+        "company_role": 1,
+        "identity_status": 1,
+        "claim_amount_rub": 2,
+        AWARD: paragraph,
+        "outcome": paragraph,
+    }
     return {
         "company_role": "defendant",
         "identity_status": "verified",
@@ -39,12 +47,18 @@ class CourtScenariosTest(unittest.TestCase):
             path = Path(temp)
             (path / "dossier_meta.json").write_text(json.dumps(META), encoding="utf-8")
             (path / "court_cases.json").write_text(json.dumps([act]), encoding="utf-8")
-            with patch("creditlens.llm_extract.cached_llm_call", side_effect=[(r, None, None) for r in replies]) as call:
+            with patch(
+                "creditlens.llm_extract.cached_llm_call",
+                side_effect=[(r, None, None) for r in replies],
+            ) as call:
                 result = run_dossier_pipeline(path, mode="llm", max_review_rounds=3)
             self.assertEqual(call.call_count, len(replies))
             if len(replies) == 2:
-                issue, = [item for item in result["review_trace"][0]["issues"]
-                          if item["case_number"] == act["case_number"]]
+                (issue,) = [
+                    item
+                    for item in result["review_trace"][0]["issues"]
+                    if item["case_number"] == act["case_number"]
+                ]
                 self.assertEqual(issue["action"], "rerun")
                 self.assertTrue(issue["feedback"])
                 self.assertIn(issue["feedback"], call.call_args.args[3])
@@ -55,7 +69,7 @@ class CourtScenariosTest(unittest.TestCase):
             with self.subTest(case=act["case_number"]):
                 reply = model_reply(act)
                 result = self.run_case(act, reply)
-                fact, = result["court_facts"]
+                (fact,) = result["court_facts"]
                 self.assertFalse(fact["review_required"])
                 self.assertEqual(fact[AWARD], reply[AWARD])
                 self.assertEqual(fact["claim_amount_rub"], reply["claim_amount_rub"])
@@ -70,10 +84,15 @@ class CourtScenariosTest(unittest.TestCase):
                 reply[AWARD] = wrong_amount
                 if wrong_amount:
                     # Верная сумма из подлинной цитаты, но взыскана с другого ответчика.
-                    reply["evidence"][AWARD] = {"paragraph": 4, "quote": act["text"].splitlines()[3]}
+                    reply["evidence"][AWARD] = {
+                        "paragraph": 4,
+                        "quote": act["text"].splitlines()[3],
+                    }
                 result = self.run_case(act, reply, reply)
                 self.assertTrue(result["court_facts"][0]["review_required"])
-                self.assertTrue(any(act["case_number"] in e["detail"] for e in result["escalations"]))
+                self.assertTrue(
+                    any(act["case_number"] in e["detail"] for e in result["escalations"])
+                )
                 self.assertNotIn("COURT_DEFENDANT_LIABILITY", [r["code"] for r in result["risks"]])
 
     def test_corrected_citation_clears_review(self):
@@ -93,7 +112,7 @@ class CourtScenariosTest(unittest.TestCase):
         wrong[AWARD] = 270572.68
         corrected = dict(wrong, identity_status="unverified")
         result = self.run_case(act, wrong, corrected)
-        fact, = result["court_facts"]
+        (fact,) = result["court_facts"]
         self.assertTrue(fact["review_required"])
         self.assertEqual(fact[AWARD], 270572.68)
         self.assertEqual(fact["identity_status"], "unverified")
@@ -118,7 +137,9 @@ class CourtScenariosTest(unittest.TestCase):
             (path / "dossier_meta.json").write_text(json.dumps(META), encoding="utf-8")
             (path / "court_cases.json").write_text(json.dumps(ACTS), encoding="utf-8")
             for mode in ("llm", "hybrid"):
-                result = run_dossier_pipeline(path, mode=mode, cache_dir=path, allow_cache_only=True)
+                result = run_dossier_pipeline(
+                    path, mode=mode, cache_dir=path, allow_cache_only=True
+                )
                 self.assertEqual(len(result["court_facts"]), 3)
                 for fact in result["court_facts"]:
                     self.assertTrue(fact["review_required"])

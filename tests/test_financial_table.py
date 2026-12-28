@@ -1,9 +1,9 @@
 """Проверки на изменённых копиях d09. Факты в реестре не участвуют в выборе колонки."""
 
+import unittest
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from creditlens.preprocess import (
     build_document_digest,
@@ -54,7 +54,10 @@ class FinancialTableTests(unittest.TestCase):
             + "Код   2025 г.   2024 г.   2023 г.\n"
             "Запасы   1210   11   10   9\nДебиторская задолженность   1230   51   40   29\n"
         )
-        middle = "=== СТРАНИЦА 2 ===\nДенежные средства   1250   22   13   10\nБАЛАНС   1600   84   63   48\n"
+        middle = (
+            "=== СТРАНИЦА 2 ===\nДенежные средства   1250   22   13   10\nБАЛАНС   1600   84   "
+            "63   48\n"
+        )
         end = (
             "=== СТРАНИЦА 3 ===\nФорма 0710001 с.2\n"
             + dates
@@ -69,9 +72,13 @@ class FinancialTableTests(unittest.TestCase):
             {("1600", 2025, 84), ("1600", 2024, 63), ("1300", 2025, 44), ("1300", 2024, 33)},
         )
         for f in facts:
-            self.assertTrue(f.source_url.endswith("#page=2" if f.line_code == "1600" else "#page=3"))
+            self.assertTrue(
+                f.source_url.endswith("#page=2" if f.line_code == "1600" else "#page=3")
+            )
             self.assertEqual(check_fact_grounding(f, self.digest, PERIODS), "grounded")
-        self.assertEqual(slot_presence(self.digest, "1300", 2023, [2025, 2024, 2023]), ("absent", []))
+        self.assertEqual(
+            slot_presence(self.digest, "1300", 2023, [2025, 2024, 2023]), ("absent", [])
+        )
         for changed in (
             start + middle.replace("СТРАНИЦА 2", "СТРАНИЦА 4"),
             start + middle.replace("Денежные средства", "Форма 0710002\nДенежные средства"),
@@ -85,7 +92,11 @@ class FinancialTableTests(unittest.TestCase):
                 self.assertIn("FINANCIAL_COLUMN_AMBIGUOUS", {error[0] for error in self.issues})
 
     def test_one_year_resets_header_and_retains_grouped_thousands(self):
-        for amount, expected in [("50 000", 50000), ("(50 000)", -50000), ("1\xa0061\xa0635", 1061635)]:
+        for amount, expected in [
+            ("50 000", 50000),
+            ("(50 000)", -50000),
+            ("1\xa0061\xa0635", 1061635),
+        ]:
             with self.subTest(amount=amount):
                 facts = self.parse(
                     REPORT.replace(HEADER, "За 2024 г.")
@@ -95,12 +106,16 @@ class FinancialTableTests(unittest.TestCase):
                 self.assertEqual(self.issues, [])
                 self.assertEqual(list(facts), [2024])
                 self.assertEqual(facts[2024].value_rub, expected * 1000)
-                self.assertEqual(check_fact_grounding(facts[2024], self.digest, PERIODS), "grounded")
+                self.assertEqual(
+                    check_fact_grounding(facts[2024], self.digest, PERIODS), "grounded"
+                )
                 self.assertEqual(slot_presence(self.digest, "2110", 2025, PERIODS), ("absent", []))
 
     def test_reversed_columns_are_checked_in_actual_order(self):
         facts = self.parse(
-            REPORT.replace(HEADER, "За 2024 г.   За 2025 г.").replace("50 000   41 000", "41 000   50 000")
+            REPORT.replace(HEADER, "За 2024 г.   За 2025 г.").replace(
+                "50 000   41 000", "41 000   50 000"
+            )
         )
         self.assertEqual(self.issues, [])
         self.assertEqual(facts[2025].value, 50000)
@@ -126,7 +141,10 @@ class FinancialTableTests(unittest.TestCase):
 
     def test_exclude_only_conflicting_slot_and_show_both_rows(self):
         original = self.parse(REPORT)[2025]
-        for rows in ([ROW, ROW.replace("50 000", "48 000")], [ROW.replace("50 000", "48 000"), ROW]):
+        for rows in (
+            [ROW, ROW.replace("50 000", "48 000")],
+            [ROW.replace("50 000", "48 000"), ROW],
+        ):
             with self.subTest(rows=rows):
                 facts = self.parse(REPORT.replace(ROW, "\n".join(rows)))
                 self.assertEqual(list(facts), [2024])
@@ -134,8 +152,12 @@ class FinancialTableTests(unittest.TestCase):
                 self.assertEqual((code, slot), ("FINANCIAL_VALUE_CONFLICT", ("2110", 2025)))
                 for row in rows:
                     self.assertIn(row, detail)
-                self.assertNotEqual(check_fact_grounding(original, self.digest, PERIODS), "grounded")
-                self.assertEqual(check_fact_grounding(facts[2024], self.digest, PERIODS), "grounded")
+                self.assertNotEqual(
+                    check_fact_grounding(original, self.digest, PERIODS), "grounded"
+                )
+                self.assertEqual(
+                    check_fact_grounding(facts[2024], self.digest, PERIODS), "grounded"
+                )
 
     def test_missing_or_conflicting_unit_never_assumes_thousands(self):
         for unit in ("", "Единица измерения: руб.\nЕдиница измерения: тыс. руб."):

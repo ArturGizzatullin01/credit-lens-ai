@@ -2,19 +2,20 @@
 
 Не обходит CAPTCHA, 401/403/474 и антибот-защиту; фиксирует явный SourceStatus.
 """
+
 from __future__ import annotations
 
 import datetime
 import hashlib
 import http.client
 import json
-from pathlib import Path
 import re
 import time
-from typing import Any
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
+from typing import Any
 
 from creditlens.contracts import SourceError, SourceStatus, strict_json
 
@@ -29,7 +30,7 @@ def sha256_file(path: Path) -> str:
 
 
 def utc_now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return datetime.datetime.now(datetime.UTC).isoformat()
 
 
 def _remaining(deadline: float) -> float:
@@ -60,7 +61,8 @@ def _token_value(value: Any) -> str:
 def latest_girbo_year(bfo: Any) -> str:
     """Выбирает последний год в выгрузке, не опираясь на порядок записей."""
     years = [
-        row["period"] for row in _object_list(bfo)
+        row["period"]
+        for row in _object_list(bfo)
         if isinstance(row.get("period"), str) and re.fullmatch(r"[1-9][0-9]{3}", row["period"])
     ]
     if not years:
@@ -84,7 +86,9 @@ def select_girbo_report(
     if target_year is None:
         target_year = latest_girbo_year(rows)
     # Ошибка формата в одной форме не должна блокировать проверку другого года.
-    if any(type(row.get("period")) is not str and str(row.get("period")) == target_year for row in rows):
+    if any(
+        type(row.get("period")) is not str and str(row.get("period")) == target_year for row in rows
+    ):
         raise SourceError("needs_review", "unexpected_shape", "Некорректный тип периода отчётности")
     if not re.fullmatch(r"[1-9][0-9]{3}", target_year):
         raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
@@ -92,13 +96,19 @@ def select_girbo_report(
     annuals = [row for row in rows if row.get("period") == target_year]
     if not annuals:
         if any(not isinstance(row.get("period"), str) for row in rows):
-            raise SourceError("needs_review", "unexpected_shape", "Невозможно определить год одной из форм")
+            raise SourceError(
+                "needs_review", "unexpected_shape", "Невозможно определить год одной из форм"
+            )
         raise SourceError("not_found", "missing_period", f"Отчёт за {target_year} год не найден")
     if len(annuals) != 1:
-        raise SourceError("needs_review", "ambiguous_period", f"Несколько отчётов за {target_year} год")
+        raise SourceError(
+            "needs_review", "ambiguous_period", f"Несколько отчётов за {target_year} год"
+        )
     annual = annuals[0]
     if annual.get("published", True) is not True:
-        raise SourceError("needs_review", "unpublished_report", f"Отчёт за {target_year} год не опубликован")
+        raise SourceError(
+            "needs_review", "unpublished_report", f"Отчёт за {target_year} год не опубликован"
+        )
     if _object_value(annual.get("organizationInfo")).get("inn") != inn:
         raise SourceError("needs_review", "inn_mismatch", "ИНН отчётности не совпал с запросом")
 
@@ -118,9 +128,13 @@ def select_girbo_report(
             raise SourceError("needs_review", "invalid_version", "Некорректный номер публикации")
         corrections = [c for c in corrections if c.get("correctionVersion") == pub_num]
         if not corrections:
-            raise SourceError("needs_review", "unpublished_correction", "Нет опубликованной корректировки")
+            raise SourceError(
+                "needs_review", "unpublished_correction", "Нет опубликованной корректировки"
+            )
     if len(corrections) != 1:
-        raise SourceError("needs_review", "ambiguous_correction", "Неоднозначная корректировка ГИР БО")
+        raise SourceError(
+            "needs_review", "ambiguous_correction", "Неоднозначная корректировка ГИР БО"
+        )
     correction = corrections[0]
     version = correction.get("correctionVersion")
     if version is not None and (type(version) is not int or version < 0):
@@ -153,7 +167,9 @@ def http_request(url: str, data: bytes | None = None, *, deadline: float | None 
             chunks.append(chunk)
             size += len(chunk)
             if size > MAX_BYTES:
-                raise SourceError("unavailable", "response_too_large", "Ответ превышает лимит 12 МБ")
+                raise SourceError(
+                    "unavailable", "response_too_large", "Ответ превышает лимит 12 МБ"
+                )
             if header is not None and size == int(header):
                 break
         if header is not None and size != int(header):
@@ -174,7 +190,10 @@ def get_json_checked(url: str, data: bytes | None = None, *, deadline: float | N
     if isinstance(result, dict):
         if result.get("captchaRequired") is True:
             raise SourceError("needs_review", "captcha", "Сайт запросил CAPTCHA; обход запрещён")
-        if any(result.get(k) for k in ("ERROR", "ERRORS", "error", "errors")) or result.get("status") == "error":
+        if (
+            any(result.get(k) for k in ("ERROR", "ERRORS", "error", "errors"))
+            or result.get("status") == "error"
+        ):
             raise SourceError("needs_review", "provider_error", "Источник сообщил об ошибке")
     return result
 
@@ -187,7 +206,9 @@ def save_pdf_checked(path: Path, url: str, *, deadline: float | None = None) -> 
     return hashlib.sha256(content).hexdigest()
 
 
-def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None, *, download_pdf: bool = True) -> list[SourceStatus]:
+def fetch_company_online(
+    inn: str, out_dir: Path, target_year: str | None = None, *, download_pdf: bool = True
+) -> list[SourceStatus]:
     """Скачивает карточку/JSON/PDF ГИР БО и PDF выписки ЕГРЮЛ по ИНН."""
     if not re.fullmatch(r"\d{10}", inn):
         raise ValueError(f"Ожидался 10-значный ИНН юрлица, получено: {inn!r}")
@@ -199,7 +220,11 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
     try:
         deadline = time.monotonic() + SOURCE_SECONDS
         q = urllib.parse.urlencode({"query": inn, "page": 0})
-        search = _object_value(get_json_checked(f"{GIRBO_BASE}/advanced-search/organizations/search?{q}", deadline=deadline))
+        search = _object_value(
+            get_json_checked(
+                f"{GIRBO_BASE}/advanced-search/organizations/search?{q}", deadline=deadline
+            )
+        )
         rows = _object_list(search.get("content") or [])
         if not rows and search.get("totalElements") == 0:
             raise SourceError("not_found", "company_not_found", "Поиск ГИР БО завершён: 0 записей")
@@ -211,22 +236,32 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
                 if norm == inn:
                     matches.append(row)
         if not matches:
-            raise SourceError("needs_review", "no_exact_match", "Точное совпадение ИНН не найдено в выдаче")
+            raise SourceError(
+                "needs_review", "no_exact_match", "Точное совпадение ИНН не найдено в выдаче"
+            )
         if len(matches) > 1:
-            raise SourceError("needs_review", "ambiguous_company", "Найдено несколько карточек с этим ИНН")
+            raise SourceError(
+                "needs_review", "ambiguous_company", "Найдено несколько карточек с этим ИНН"
+            )
         org_id = matches[0].get("id")
         if type(org_id) is not int or org_id <= 0:
             raise SourceError("needs_review", "invalid_id", "Некорректный ID карточки ГИР БО")
 
-        card = _object_value(get_json_checked(f"{GIRBO_BASE}/nbo/organizations/{org_id}", deadline=deadline))
+        card = _object_value(
+            get_json_checked(f"{GIRBO_BASE}/nbo/organizations/{org_id}", deadline=deadline)
+        )
         bfo = get_json_checked(f"{GIRBO_BASE}/nbo/organizations/{org_id}/bfo/", deadline=deadline)
         if card.get("inn") != inn or card.get("id") != org_id:
-            raise SourceError("needs_review", "card_mismatch", "Карточка ГИР БО не совпала с запросом")
+            raise SourceError(
+                "needs_review", "card_mismatch", "Карточка ГИР БО не совпала с запросом"
+            )
         period = target_year or latest_girbo_year(bfo)
         if not re.fullmatch(r"[1-9][0-9]{3}", period):
             raise SourceError("needs_review", "invalid_period", "Ожидался четырёхзначный год")
 
-        (out_dir / "girbo_card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8")
+        (out_dir / "girbo_card.json").write_text(
+            json.dumps(card, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         bfo_path = out_dir / "girbo_bfo.json"
         bfo_path.write_text(json.dumps(bfo, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -242,7 +277,7 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
             )
         )
         # Отказ одного PDF не отменяет выгрузку JSON и проверку второго года.
-        for year in ((period, str(int(period) - 1)) if download_pdf else ()):
+        for year in (period, str(int(period) - 1)) if download_pdf else ():
             label = f"ГИР БО ФНС PDF {year}"
             try:
                 _, corr, _ = select_girbo_report(card, bfo, inn, year)
@@ -250,12 +285,18 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
                 pdf_url = f"{GIRBO_BASE}/download/bfo/pdf/{corr['id']}"
                 pdf_sha = save_pdf_checked(pdf_path, pdf_url, deadline=deadline)
                 details = {
-                    "period": year, "correction_id": corr["id"],
+                    "period": year,
+                    "correction_id": corr["id"],
                     "correction_version": corr.get("correctionVersion"),
-                    "pdf_file": pdf_path.name, "pdf_sha256": pdf_sha, "pdf_url": pdf_url,
+                    "pdf_file": pdf_path.name,
+                    "pdf_sha256": pdf_sha,
+                    "pdf_url": pdf_url,
                 }
-                statuses.append(SourceStatus(label, "found", checked_at, pdf_path.name, pdf_sha, pdf_url,
-                                             details=details))
+                statuses.append(
+                    SourceStatus(
+                        label, "found", checked_at, pdf_path.name, pdf_sha, pdf_url, details=details
+                    )
+                )
                 if year == period:
                     statuses[0].details.update(details)
             except Exception as exc:
@@ -267,12 +308,16 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
     checked_at = utc_now_iso()
     try:
         deadline = time.monotonic() + SOURCE_SECONDS
-        body = urllib.parse.urlencode({"query": inn, "region": "", "PreventChromeAutocomplete": ""}).encode()
+        body = urllib.parse.urlencode(
+            {"query": inn, "region": "", "PreventChromeAutocomplete": ""}
+        ).encode()
         search = _object_value(get_json_checked(f"{EGRUL_BASE}/", body, deadline=deadline))
         search_token = _token_value(search.get("t"))
         rows_egrul = None
         for attempt in range(8):
-            res = _object_value(get_json_checked(f"{EGRUL_BASE}/search-result/{search_token}", deadline=deadline))
+            res = _object_value(
+                get_json_checked(f"{EGRUL_BASE}/search-result/{search_token}", deadline=deadline)
+            )
             st = res.get("status")
             if st in ("wait", "pending"):
                 if attempt < 7:
@@ -281,29 +326,45 @@ def fetch_company_online(inn: str, out_dir: Path, target_year: str | None = None
             if "rows" in res:
                 rows_egrul = _object_list(res["rows"])
                 break
-            raise SourceError("needs_review", "unexpected_status", f"Неизвестный статус поиска ЕГРЮЛ: {st!r}")
+            raise SourceError(
+                "needs_review", "unexpected_status", f"Неизвестный статус поиска ЕГРЮЛ: {st!r}"
+            )
         if rows_egrul is None:
-            raise SourceError("unavailable", "poll_exhausted", "Поиск ЕГРЮЛ не завершился за 8 попыток")
+            raise SourceError(
+                "unavailable", "poll_exhausted", "Поиск ЕГРЮЛ не завершился за 8 попыток"
+            )
         if not rows_egrul:
-            raise SourceError("not_found", "company_not_found", "Поиск ЕГРЮЛ завершён без совпадений")
+            raise SourceError(
+                "not_found", "company_not_found", "Поиск ЕГРЮЛ завершён без совпадений"
+            )
         exact = [r for r in rows_egrul if r.get("i") == inn]
         if len(exact) != 1:
-            raise SourceError("needs_review", "ambiguous_company", "Неоднозначное совпадение ИНН в ЕГРЮЛ")
+            raise SourceError(
+                "needs_review", "ambiguous_company", "Неоднозначное совпадение ИНН в ЕГРЮЛ"
+            )
         vyp_token = _token_value(exact[0].get("t"))
         _object_value(get_json_checked(f"{EGRUL_BASE}/vyp-request/{vyp_token}", deadline=deadline))
         saved_sha = None
         egrul_pdf = out_dir / f"egrul_{inn}.pdf"
         for attempt in range(8):
-            st_obj = _object_value(get_json_checked(f"{EGRUL_BASE}/vyp-status/{vyp_token}", deadline=deadline))
+            st_obj = _object_value(
+                get_json_checked(f"{EGRUL_BASE}/vyp-status/{vyp_token}", deadline=deadline)
+            )
             if st_obj.get("status") == "ready":
-                saved_sha = save_pdf_checked(egrul_pdf, f"{EGRUL_BASE}/vyp-download/{vyp_token}", deadline=deadline)
+                saved_sha = save_pdf_checked(
+                    egrul_pdf, f"{EGRUL_BASE}/vyp-download/{vyp_token}", deadline=deadline
+                )
                 break
             if st_obj.get("status") not in ("wait", "pending"):
-                raise SourceError("needs_review", "unexpected_status", "Неизвестный статус выписки ЕГРЮЛ")
+                raise SourceError(
+                    "needs_review", "unexpected_status", "Неизвестный статус выписки ЕГРЮЛ"
+                )
             if attempt < 7:
                 time.sleep(min(1.0, _remaining(deadline)))
         if saved_sha is None:
-            raise SourceError("unavailable", "poll_exhausted", "Выписка ЕГРЮЛ не подготовлена за 8 попыток")
+            raise SourceError(
+                "unavailable", "poll_exhausted", "Выписка ЕГРЮЛ не подготовлена за 8 попыток"
+            )
         statuses.append(
             SourceStatus(
                 source="ЕГРЮЛ ФНС",

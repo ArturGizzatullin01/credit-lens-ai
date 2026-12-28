@@ -1,20 +1,21 @@
 """Приём одного пользовательского досье. Валидационные данные здесь не используются."""
+
 from __future__ import annotations
 
-from datetime import date
-from email import policy
-from email.parser import BytesParser
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from datetime import date
+from email import policy
+from email.parser import BytesParser
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qsl
 
+from creditlens.contracts import court_paragraphs
 from creditlens.pipeline import run_dossier_pipeline
 from creditlens.preprocess import build_document_digest, extract_pdf_pages
-from creditlens.contracts import court_paragraphs
 
 MAX_FILE = 12_000_000
 MAX_BODY = MAX_FILE + 64_000
@@ -37,7 +38,9 @@ def recheck_example(text: str) -> dict:
         for name in ("girbo_bfo.json", "girbo_card.json"):
             shutil.copyfile(EXAMPLE / name, directory / name)
         meta = json.loads((EXAMPLE / "dossier_meta.json").read_bytes())
-        meta.update(dossier_id="d09_copy", borrower_document_url="local://d09_copy/borrower_report.txt")
+        meta.update(
+            dossier_id="d09_copy", borrower_document_url="local://d09_copy/borrower_report.txt"
+        )
         (directory / "dossier_meta.json").write_text(json.dumps(meta), encoding="utf-8")
         doc = directory / "borrower_report.txt"
         doc.write_text(text, encoding="utf-8")
@@ -71,11 +74,15 @@ def _act_file(suffix: str, data: bytes) -> str:
             try:
                 pages = extract_pdf_pages(path, max_pages=101)
             except (subprocess.SubprocessError, OSError, RuntimeError) as exc:
-                raise InputError("Не удалось прочитать PDF. Проверьте pdftotext или вставьте текст.") from exc
+                raise InputError(
+                    "Не удалось прочитать PDF. Проверьте pdftotext или вставьте текст."
+                ) from exc
         if len(pages) > 100:
             raise InputError("В PDF более 100 страниц. Загрузите один акт в TXT.")
         if any(not page.strip() for page in pages):
-            raise InputError("В PDF есть страницы без текста. Проверьте полноту акта и загрузите TXT.")
+            raise InputError(
+                "В PDF есть страницы без текста. Проверьте полноту акта и загрузите TXT."
+            )
         text = "\n".join(pages).strip()
     else:
         raise InputError("Для решения нужен текстовый PDF или TXT в UTF-8.")
@@ -156,14 +163,23 @@ def _court_input(fields, court_only):
     try:
         lines = court_paragraphs({"text": text})
     except ValueError as exc:
-        raise InputError("Проверьте нумерацию абзацев решения или уберите номера в квадратных скобках.") from exc
+        raise InputError(
+            "Проверьте нумерацию абзацев решения или уберите номера в квадратных скобках."
+        ) from exc
     if not lines or not re.search(r"суд|иск|ответчик|взыск|решил|требован", text, re.I):
         raise InputError("Не найден текст судебного решения. Проверьте файл.")
-    return {"case_number": number, "text": text, "instance": "Предоставленный акт",
-            "source_id": "decision.txt", "source_url": "local://upload/decision.txt"}
+    return {
+        "case_number": number,
+        "text": text,
+        "instance": "Предоставленный акт",
+        "source_id": "decision.txt",
+        "source_url": "local://upload/decision.txt",
+    }
 
 
-def run_custom(fields: dict[str, str], suffix: str, data: bytes, *, court_only: bool = False) -> dict:
+def run_custom(
+    fields: dict[str, str], suffix: str, data: bytes, *, court_only: bool = False
+) -> dict:
     inn = fields.get("inn", "")
     year = fields.get("year", "")
     mode = fields.get("mode", "deterministic" if court_only else "hybrid")
@@ -195,17 +211,24 @@ def run_custom(fields: dict[str, str], suffix: str, data: bytes, *, court_only: 
         meta = {"dossier_id": "custom_upload", "target_inn": inn}
         if act:
             meta["company_name"] = fields["company"].strip()
-            (directory / "court_cases.json").write_text(json.dumps([act], ensure_ascii=False), encoding="utf-8")
+            (directory / "court_cases.json").write_text(
+                json.dumps([act], ensure_ascii=False), encoding="utf-8"
+            )
         if year:
             meta["target_year"] = year
         if suffix:
             filename = "borrower_custom" + suffix
             (directory / filename).write_bytes(data)
-            meta.update(borrower_document=filename, borrower_document_url=f"local://upload/{filename}")
+            meta.update(
+                borrower_document=filename, borrower_document_url=f"local://upload/{filename}"
+            )
         (directory / "dossier_meta.json").write_text(json.dumps(meta), encoding="utf-8")
         result = run_dossier_pipeline(
-            directory, mode=mode if suffix or check_pdf or act else "deterministic",
-            online_inn=None if court_only else inn, check_registry_pdf=check_pdf, cache_dir=None,
+            directory,
+            mode=mode if suffix or check_pdf or act else "deterministic",
+            online_inn=None if court_only else inn,
+            check_registry_pdf=check_pdf,
+            cache_dir=None,
         )
         if act:
             result["uploaded_acts"] = {act["case_number"]: act["text"]}

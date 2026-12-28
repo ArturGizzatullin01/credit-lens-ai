@@ -1,8 +1,9 @@
 """Проверка ссылок на оригиналы от ввода TXT до заключения и метрик."""
+
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from creditlens.llm_extract import extract_financial_facts_llm
@@ -19,11 +20,17 @@ class PageEvidenceTest(unittest.TestCase):
     def test_sparse_txt_original_pages_end_to_end(self) -> None:
         gt = json.loads((DATA / "validation/ground_truth.json").read_text(encoding="utf-8"))
         case = next(g for g in gt if g["dossier_id"] == D09.name)
-        expected = {(e["line_code"], e["period"]): e["expected_page"] for e in case["expected_document_facts"]}
+        expected = {
+            (e["line_code"], e["period"]): e["expected_page"]
+            for e in case["expected_document_facts"]
+        }
         for mode in ("deterministic", "llm", "hybrid"):
             with self.subTest(mode=mode):
                 result = run_dossier_pipeline(
-                    D09, mode=mode, allow_cache_only=True, cache_dir=DATA / "validation/llm_cache",
+                    D09,
+                    mode=mode,
+                    allow_cache_only=True,
+                    cache_dir=DATA / "validation/llm_cache",
                 )
                 facts = result["document_facts"]
                 self.assertEqual(len(facts), 8)
@@ -63,10 +70,15 @@ class PageEvidenceTest(unittest.TestCase):
         def reply(page: int) -> tuple[dict, str, dict]:
             return {"facts": [{**item, "page": page}]}, "", {}
 
-        with tempfile.TemporaryDirectory() as folder, patch("creditlens.llm_extract._append_usage_trace"):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("creditlens.llm_extract._append_usage_trace"),
+        ):
             cache = Path(folder)
             legacy = dict(digest, page_numbers=[1, 2, 3])
-            legacy["relevant_pages"] = [dict(p, page=i) for i, p in enumerate(digest["relevant_pages"], 1)]
+            legacy["relevant_pages"] = [
+                dict(p, page=i) for i, p in enumerate(digest["relevant_pages"], 1)
+            ]
             with patch("creditlens.llm_extract.call_llm_json", return_value=reply(3)):
                 extract_financial_facts_llm(legacy, *args[1:], cache_dir=cache)
             facts, meta = extract_financial_facts_llm(*args, cache_dir=cache, allow_cache_only=True)
@@ -83,8 +95,12 @@ class PageEvidenceTest(unittest.TestCase):
         digest = build_document_digest(D09 / "borrower_report.txt")
         item = {"line_code": "2110", "period": 2025, "value": 50000}
         items = [dict(item, page=p) for p in (True, None, 3, 4)]
-        with patch("creditlens.llm_extract._append_usage_trace"), patch(
-            "creditlens.llm_extract.call_llm_json", return_value=({"facts": items}, "", {}),
+        with (
+            patch("creditlens.llm_extract._append_usage_trace"),
+            patch(
+                "creditlens.llm_extract.call_llm_json",
+                return_value=({"facts": items}, "", {}),
+            ),
         ):
             facts, meta = extract_financial_facts_llm(digest, "7700000009", [2025, 2024])
         self.assertEqual(meta["dropped_items"], {"invalid_page": 3})
@@ -98,15 +114,24 @@ class PageEvidenceTest(unittest.TestCase):
         self.assertIn("FOREIGN_INN_DOCUMENT", [r["code"] for r in res["risks"]])
         digest = build_document_digest(D11 / "borrower_wrong_company.txt")
         prior = parse_bfo_document_deterministic(digest, res["target_inn"], target_periods=[2024])
-        self.assertEqual({(f.line_code, f.period, f.value) for f in prior}, {
-            ("2110", 2024, 850000), ("2400", 2024, 95000),
-        })
+        self.assertEqual(
+            {(f.line_code, f.period, f.value) for f in prior},
+            {
+                ("2110", 2024, 850000),
+                ("2400", 2024, 95000),
+            },
+        )
 
     def test_blank_pdf_pages_keep_their_physical_numbers(self) -> None:
         text = "\fИНН 7700000009\f\fКод За 2025 г.  За 2024 г.\nВыручка 2110  50 000   41 000\f"
-        with tempfile.TemporaryDirectory() as folder, patch(
-            "creditlens.preprocess.shutil.which", return_value="pdftotext",
-        ), patch("creditlens.preprocess.subprocess.run") as run:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch(
+                "creditlens.preprocess.shutil.which",
+                return_value="pdftotext",
+            ),
+            patch("creditlens.preprocess.subprocess.run") as run,
+        ):
             path = Path(folder) / "report.pdf"
             path.write_bytes(b"%PDF")
             run.return_value.stdout = text.encode("utf-8")
@@ -119,7 +144,9 @@ class PageEvidenceTest(unittest.TestCase):
         gt = json.loads((DATA / "validation/ground_truth.json").read_text(encoding="utf-8"))
         case = next(g for g in gt if g["dossier_id"] == D09.name)
         result = run_dossier_pipeline(D09, mode="deterministic")
-        fact = next(f for f in result["document_facts"] if f["line_code"] == "2110" and f["period"] == 2025)
+        fact = next(
+            f for f in result["document_facts"] if f["line_code"] == "2110" and f["period"] == 2025
+        )
         for changes in (
             {"source_url": "local://unrelated.txt#page=4"},
             {"source_url": fact["source_url"].replace("#page=4", "#page=3")},

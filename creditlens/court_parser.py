@@ -76,6 +76,25 @@ def _third_party(
         fact.locator = f"Абзац {ref.paragraph}"
 
 
+def ambiguous_awards(act: dict, company: str) -> bool:
+    """Не подтверждаем частичный итог при нескольких или неразобранных взысканиях."""
+    lines = court_paragraphs(act)
+    start = max((i for i, line in enumerate(lines) if _HEADER.match(line)), default=0)
+    count = 0
+    target = _words(company)
+    for line in lines[start:]:
+        if re.search(r"\b(?:просит|просил[аи]?|просят|требует)\b", line, re.I):
+            continue
+        verbs = re.findall(r"\bвзыскать\b", line, re.I)
+        if not verbs:
+            continue
+        pairs = list(_debtors(line, target))
+        if len(verbs) > 1 or not pairs:
+            return True
+        count += sum(ours for ours, _ in pairs)
+    return count > 1
+
+
 def _decision(fact: CourtFact, lines: list[CourtCitation], target: str) -> None:
     awards = []
     refusal = partial = None
@@ -83,7 +102,9 @@ def _decision(fact: CourtFact, lines: list[CourtCitation], target: str) -> None:
         line = _HEADER.sub("", ref.quote).casefold()
         if re.search(r"\b(?:просит|просил[аи]?|просят|требует)\b", line):
             continue
-        if re.search(r"\b(?:иск\w*|требован\w*)\b", line) and not re.search(r"ходатайств|расход", line):
+        if re.search(r"\b(?:иск\w*|требован\w*)\b", line) and not re.search(
+            r"ходатайств|расход", line
+        ):
             if re.search(r"остальн\w* част|частично|в части\b", line):
                 partial = ref
             elif denied := _DENIED.fullmatch(_words(line)):
@@ -153,7 +174,9 @@ def parse_court_act(act: dict, target_inn: str, company_label: str) -> CourtFact
     if len(claims) == 1:
         amount, fact.evidence["claim_amount_rub"] = claims[0]
         fact.claim_amount_rub = float(amount)
-    if fact.company_role == "defendant":
+    if ambiguous_awards(act, company_label):
+        fact.outcome = "unknown"
+    elif fact.company_role == "defendant":
         _decision(fact, lines[start:], target)
     elif fact.company_role == "third_party" and start is not None:
         _third_party(fact, lines[:start], lines[start:], target)

@@ -1,0 +1,10 @@
+{
+  "d01_cek": {"pages": [6, 6, 3, 4], "risks": ["COURT_IDENTITY_UNVERIFIED", "NET_LOSS"], "critical": ["NET_LOSS"]},
+  "d02_audit_garant": {"pages": [3, 3, 2, 2], "risks": [], "critical": []},
+  "d03_nk_eng": {"pages": [5, 5, 3, 3], "risks": [], "critical": []},
+  "d04_rt_logistics": {"pages": [10, 11, 6, 7], "risks": [], "critical": []},
+  "d05_elektroset": {"pages": [9, 10, 5, 6], "risks": ["NEGATIVE_EQUITY", "NET_LOSS", "ZERO_REVENUE"], "critical": ["NEGATIVE_EQUITY", "NET_LOSS", "ZERO_REVENUE"]},
+  "d06_stroyproekt": {"pages": [3, 3, 2, 2], "risks": ["REVENUE_DROP"], "critical": []},
+  "d07_agroprom": {"pages": [9, 10, 5, 6], "risks": [], "critical": []},
+  "d08_farma_2024": {"pages": [3, 3, 2, 2], "risks": [], "critical": []}
+}

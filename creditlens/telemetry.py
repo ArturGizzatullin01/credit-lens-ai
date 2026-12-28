@@ -11,14 +11,16 @@
   `scripts/recount_cached_tokens.py` токенизатором того же семейства моделей;
 - `estimated` — нет ни записи, ни пересчёта; грубая оценка по символам (см. `estimate_tokens`).
 """
+
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import asdict, dataclass
 import re
 import statistics
 import time
-from typing import Any, Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from typing import Any
 
 TOKEN_SOURCES = ("measured", "cached_measured", "recounted", "estimated", "unknown")
 
@@ -61,7 +63,8 @@ class LLMCall:
     tokens_source: str
     prompt_tokens: int | None
     completion_tokens: int | None
-    # Время генерации у модели: при живом вызове — измерено сейчас, из кэша — записано при исходном вызове
+    # Время генерации у модели: при живом вызове — измерено сейчас, из кэша — записано при исходном
+    # вызове
     llm_seconds: float | None
     # Фактическое время этого вызова в текущем прогоне (из кэша — доли секунды)
     wall_seconds: float

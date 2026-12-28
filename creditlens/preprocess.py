@@ -8,14 +8,15 @@
    включая фильтр ИНН аудитора на титульном листе, числа с пробелами-разделителями тысяч
    и отрицательные суммы в круглых скобках.
 """
+
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
 import hashlib
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 
 from creditlens.contracts import (
@@ -90,7 +91,9 @@ def parse_egrul_pdf(
         plain_ogrn = re.search(r"\bОГРН\s+(\d{13})\b", full_text)
         found_ogrn = plain_ogrn.group(1) if plain_ogrn else None
 
-    identity_status = "verified" if found_inn == expected_inn else ("mismatch" if found_inn else "unverified")
+    identity_status = (
+        "verified" if found_inn == expected_inn else ("mismatch" if found_inn else "unverified")
+    )
 
     reg_date_match = re.search(r"Дата регистрации\s+(\d{2}\.\d{2}\.\d{4})", full_text)
     reg_date = reg_date_match.group(1) if reg_date_match else None
@@ -202,12 +205,19 @@ def parse_girbo_correction(
                 continue
             try:
                 amount = Decimal(str(raw_val))
-                if not amount.is_finite() or amount.adjusted() > 30 or amount != amount.to_integral_value():
+                if (
+                    not amount.is_finite()
+                    or amount.adjusted() > 30
+                    or amount != amount.to_integral_value()
+                ):
                     raise InvalidOperation
                 val_int = int(amount)
             except InvalidOperation as exc:
-                raise SourceError("needs_review", "invalid_amount",
-                                  f"Некорректная сумма в поле {prefix}{code} за {period_str} год") from exc
+                raise SourceError(
+                    "needs_review",
+                    "invalid_amount",
+                    f"Некорректная сумма в поле {prefix}{code} за {period_str} год",
+                ) from exc
             facts.append(
                 ExtractedFact(
                     fact_id=f"reg_{corr_id}_{code}_{yr}",
@@ -222,7 +232,10 @@ def parse_girbo_correction(
                     source_id=f"{filename}:bfo_id={corr_id}",
                     source_kind="registry_girbo_json",
                     source_url=url,
-                    locator=f"period={period_str}, correctionVersion={corr.get('correctionVersion')}, {prefix}{code}",
+                    locator=(
+                        f"period={period_str}, correctionVersion={corr.get('correctionVersion')}, "
+                        f"{prefix}{code}"
+                    ),
                     retrieved_at=now,
                     sha256=sha,
                     identity_status="verified",
@@ -253,7 +266,9 @@ def extract_company_inn_from_pages(pages: list[str]) -> tuple[str | None, list[s
 
 
 def financial_table_issues(
-    digest: dict[str, Any], target_codes: tuple[str, ...], target_periods: list[int] | None,
+    digest: dict[str, Any],
+    target_codes: tuple[str, ...],
+    target_periods: list[int] | None,
 ) -> list[Issue]:
     return financial_cells(digest, target_codes, target_periods)[1]
 
@@ -274,12 +289,14 @@ def _numbered_text_pages(raw: str) -> list[tuple[int, str]]:
     for idx, marker in enumerate(markers):
         number = int(marker.group(1) or marker.group(2))
         if number <= 0 or number in seen:
-            raise ValueError(f"Исправьте номер страницы {number}. Нужны уникальные положительные номера.")
+            raise ValueError(
+                f"Исправьте номер страницы {number}. Нужны уникальные положительные номера."
+            )
         seen.add(number)
         end = markers[idx + 1].start() if idx + 1 < len(markers) else len(raw)
-        pages.append((number, raw[marker.end():end]))
+        pages.append((number, raw[marker.end() : end]))
     # Вставка из UI может начинаться с ИНН и единиц до первого маркера.
-    prefix = raw[:markers[0].start()]
+    prefix = raw[: markers[0].start()]
     if prefix.strip():
         if 1 in seen:
             first = next(i for i, (n, _) in enumerate(pages) if n == 1)
@@ -314,7 +331,9 @@ def build_document_digest(
         {"тыс": "тыс. руб.", "млн": "млн руб.", "": "руб."}[scale.casefold()]
         for scale in re.findall(
             r"Единица\s+измерения\s*[:\-]?\s*(?:в\s+)?(?:(тыс|млн)\.?\s*)?"
-            r"(?:руб(?:ль|ля|лей|лях)?\b\.?|₽)", full_text, flags=re.I
+            r"(?:руб(?:ль|ля|лей|лях)?\b\.?|₽)",
+            full_text,
+            flags=re.I,
         )
     }
     unit = next(iter(units)) if len(units) == 1 else None
@@ -322,7 +341,9 @@ def build_document_digest(
     url = source_url or f"local://{doc_path.name}"
     relevant_pages: list[dict[str, Any]] = []
     for number, ptext in numbered:
-        has_codes = bool(re.search(r"\b(?:1100|1200|1300|1400|1500|1600|2110|2120|2200|2300|2400)\b", ptext))
+        has_codes = bool(
+            re.search(r"\b(?:1100|1200|1300|1400|1500|1600|2110|2120|2200|2300|2400)\b", ptext)
+        )
         if (not relevant_pages and ptext.strip()) or has_codes:
             relevant_pages.append({"page": number, "text": ptext})
 
@@ -346,7 +367,8 @@ def parse_bfo_document_deterministic(
     target_codes: tuple[str, ...] = ("2110", "2400", "1600", "1300"),
     target_periods: list[int] | None = None,
 ) -> list[ExtractedFact]:
-    """Детерминированно разбирает формы 0710001 (Баланс) и 0710002 (ОФР) по страничному дайджесту."""
+    """Детерминированно разбирает формы 0710001 (Баланс) и 0710002 (ОФР) по страничному
+    дайджесту."""
     if digest.get("is_scan_without_text"):
         return []
 

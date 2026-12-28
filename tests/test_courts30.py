@@ -1,8 +1,9 @@
 """Приёмка двух командных архивов без доступа к модели, ФНС и СудАкт."""
+
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
 from creditlens.contracts import court_paragraphs
@@ -21,14 +22,19 @@ class CourtDatasetTest(unittest.TestCase):
         cls.report = compare(cls.acts, cls.cases, cls.demo)
 
     def test_parser_reproduces_both_splits(self):
-        for split, expected in (("development", [7, 4, 6, 10, 4, 2]), ("held_out", [12, 3, 4, 20, 3, 1])):
+        for split, expected in (
+            ("development", [7, 4, 6, 10, 4, 2]),
+            ("held_out", [12, 3, 4, 20, 3, 1]),
+        ):
             result = self.report["summary"]["parser"][split]
             self.assertEqual([x["correct"] for x in result["metrics"].values()], expected)
             self.assertEqual(result["cases"], 10 if split == "development" else 20)
         held = self.report["cases"][10:]
         positive = [r for r in held if r["expected"]["awarded_against_target_rub"] > 0]
         self.assertEqual(len(positive), 17)
-        self.assertEqual(sum(r["parser"]["observed"]["awarded_against_target_rub"] == 0 for r in positive), 15)
+        self.assertEqual(
+            sum(r["parser"]["observed"]["awarded_against_target_rub"] == 0 for r in positive), 15
+        )
 
     def test_one_saved_answer_not_thirty(self):
         summary = self.report["summary"]["qwen"]
@@ -42,7 +48,12 @@ class CourtDatasetTest(unittest.TestCase):
         self.assertEqual(first["qwen"]["citation_status"], "verbatim_in_disposition")
         self.assertTrue(first["control"]["review_required"])
         self.assertTrue(any("нет ИНН" in item for item in first["control"]["prediction_errors"]))
-        self.assertFalse(any("awarded_against_target_rub" in item for item in first["control"]["prediction_errors"]))
+        self.assertFalse(
+            any(
+                "awarded_against_target_rub" in item
+                for item in first["control"]["prediction_errors"]
+            )
+        )
 
     def test_duplicate_and_unknown_predictions_rejected(self):
         with self.assertRaises(ValueError):
@@ -63,11 +74,13 @@ class CourtDatasetTest(unittest.TestCase):
 
     def test_arithmetic_without_gold_or_case_number(self):
         text = self.acts[self.cases[9]["case_number"]]["text"]
-        check, = court_arithmetic({"text": text})
+        (check,) = court_arithmetic({"text": text})
         self.assertEqual(check["paragraph"], 41)
         self.assertEqual(check["difference_rub"], 327000)
         self.assertEqual(check["components_total_rub"], 6069106.62)
-        corrected = text.replace("5 742 106 (пять миллионов семьсот сорок две тысячи сто шесть)", "6 069 106")
+        corrected = text.replace(
+            "5 742 106 (пять миллионов семьсот сорок две тысячи сто шесть)", "6 069 106"
+        )
         self.assertEqual(court_arithmetic({"text": corrected})[0]["difference_rub"], 0)
         checks = [check for row in self.report["cases"] for check in row["control"]["arithmetic"]]
         self.assertEqual(sum(c["difference_rub"] != 0 for c in checks), 1)
@@ -78,9 +91,18 @@ class CourtDatasetTest(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
             (folder / "court_cases.json").write_text(json.dumps([self.acts[label["case_number"]]]))
-            (folder / "dossier_meta.json").write_text(json.dumps(
-                {"target_inn": label["target_inn"], "company_name": label["target"], "target_year": 2023}))
-            with patch("creditlens.llm_extract.cached_llm_call", return_value=({}, "", None)) as call:
+            (folder / "dossier_meta.json").write_text(
+                json.dumps(
+                    {
+                        "target_inn": label["target_inn"],
+                        "company_name": label["target"],
+                        "target_year": 2023,
+                    }
+                )
+            )
+            with patch(
+                "creditlens.llm_extract.cached_llm_call", return_value=({}, "", None)
+            ) as call:
                 result = run_dossier_pipeline(folder, mode="llm")
             call.assert_called_once()
             self.assertEqual(result["review_status"], "unresolved")
@@ -96,7 +118,7 @@ class CourtDatasetTest(unittest.TestCase):
     def test_demo_cases(self):
         first = render_courts(1, "", "")
         self.assertIn("ИНН &lt;***&gt;", first)
-        self.assertIn('<mark>Взыскать', first)
+        self.assertIn("<mark>Взыскать", first)
         self.assertIn('href="#p76"', first)
         self.assertIn('id="p76"', first)
         conflict = render_courts(10, "", "")

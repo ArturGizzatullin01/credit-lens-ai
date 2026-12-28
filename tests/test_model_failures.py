@@ -11,8 +11,12 @@ CASE = Path(__file__).resolve().parents[1] / "data/dossiers/d09_synth_discrepanc
 class ModelFailureTest(unittest.TestCase):
     def test_timeout_without_network_retry(self):
         for mode in ("hybrid", "llm"):
-            with self.subTest(mode=mode), patch("creditlens.llm_extract.call_llm_json",
-                                               side_effect=TimeoutError("secret")) as call:
+            with (
+                self.subTest(mode=mode),
+                patch(
+                    "creditlens.llm_extract.call_llm_json", side_effect=TimeoutError("secret")
+                ) as call,
+            ):
                 with self.assertLogs("creditlens.llm_extract") as logs:
                     r = run_dossier_pipeline(CASE, mode=mode)
                 call.assert_called_once()
@@ -38,7 +42,9 @@ class ModelFailureTest(unittest.TestCase):
     @patch("creditlens.llm_extract.call_llm_json")
     def test_cache_miss_is_not_network_failure(self, call):
         with tempfile.TemporaryDirectory() as tmp:
-            r = run_dossier_pipeline(CASE, mode="hybrid", cache_dir=Path(tmp), allow_cache_only=True)
+            r = run_dossier_pipeline(
+                CASE, mode="hybrid", cache_dir=Path(tmp), allow_cache_only=True
+            )
         call.assert_not_called()
         self.assertEqual(r["telemetry"]["llm_calls"], 0)
         self.assertEqual(r["telemetry"]["cache_errors"], ["cache_miss"])

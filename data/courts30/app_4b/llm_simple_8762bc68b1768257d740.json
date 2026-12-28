@@ -1,0 +1,20 @@
+{
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "created_at": "2026-12-28T10:44:20.952234+00:00",
+  "parsed": {
+    "outcome": "partially_granted",
+    "awarded_against_target_rub": 24589.41
+  },
+  "usage": {
+    "prompt_tokens": 2392,
+    "completion_tokens": 934,
+    "llm_seconds": 88.837,
+    "wall_seconds": 88.84,
+    "load_seconds": 0.092,
+    "thinking_chars": 2405,
+    "context_limit": 16384,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

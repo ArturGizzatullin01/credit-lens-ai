@@ -1,0 +1,45 @@
+{
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "created_at": "2026-12-28T10:47:36.146401+00:00",
+  "parsed": {
+    "company_role": "defendant",
+    "claim_amount_rub": 1935162.97,
+    "awarded_against_target_rub": 2075724.4,
+    "identity_status": "unverified",
+    "outcome": "awarded",
+    "evidence": {
+      "company_role": {
+        "paragraph": 13,
+        "quote": "ООО \"НЕРУД ЦЕНТР\" (ИНН <***>, ОГРН <***>)"
+      },
+      "claim_amount_rub": {
+        "paragraph": 14,
+        "quote": "о взыскании 1 935 162,97 рублей"
+      },
+      "awarded_against_target_rub": {
+        "paragraph": 41,
+        "quote": "Взыскать с ООО \"НЕРУД ЦЕНТР\" в пользу ООО \"МОСОБЛСПЕЦСТРОЙ. ПМК-495\" 1 857 162,16 рублей задолженности, 185 716,22 рублей неустойки, 83 055 рублей государственной пошлины."
+      },
+      "identity_status": {
+        "paragraph": 13,
+        "quote": "ООО \"НЕРУД ЦЕНТР\" (ИНН <***>, ОГРН <***>)"
+      },
+      "outcome": {
+        "paragraph": 41,
+        "quote": "Взыскать с ООО \"НЕРУД ЦЕНТР\" в пользу ООО \"МОСОБЛСПЕЦСТРОЙ. ПМК-495\" 1 857 162,16 рублей задолженности, 185 716,22 рублей неустойки, 83 055 рублей государственной пошлины."
+      }
+    }
+  },
+  "usage": {
+    "prompt_tokens": 2654,
+    "completion_tokens": 444,
+    "llm_seconds": 37.86,
+    "wall_seconds": 37.862,
+    "load_seconds": 0.091,
+    "thinking_chars": 0,
+    "context_limit": 16384,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

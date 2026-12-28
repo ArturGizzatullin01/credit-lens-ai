@@ -1,8 +1,9 @@
 """Проверка ссылок на оригинал документа при оценке валидационной выборки."""
+
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from creditlens.contracts import ExtractedFact, strict_json, to_rubles
@@ -11,7 +12,9 @@ from creditlens.review import check_fact_grounding
 
 
 def document_counts(
-    directory: Path, ground_truth: dict[str, Any], prediction: dict[str, Any],
+    directory: Path,
+    ground_truth: dict[str, Any],
+    prediction: dict[str, Any],
 ) -> tuple[int, int]:
     """Перечитать исходник и проверить каждый факт по странице, строке и колонке."""
     claims = prediction.get("document_facts") or []
@@ -39,7 +42,8 @@ def document_counts(
             ref = expected[(fact.line_code, fact.period)]
             page = ref.get("expected_page")
             if (
-                type(page) is int and page > 0
+                type(page) is int
+                and page > 0
                 and fact.source_id == doc.name
                 and fact.source_url == f"{url}#page={page}"
                 and fact.locator == f"{doc.name}, стр. {page}, строка {fact.line_code}"

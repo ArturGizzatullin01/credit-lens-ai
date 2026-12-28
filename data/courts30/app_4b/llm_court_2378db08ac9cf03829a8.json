@@ -1,0 +1,45 @@
+{
+  "model": "qwen3:4b",
+  "provider": "ollama",
+  "created_at": "2026-12-28T10:42:52.094248+00:00",
+  "parsed": {
+    "company_role": "defendant",
+    "claim_amount_rub": null,
+    "awarded_against_target_rub": null,
+    "identity_status": "unverified",
+    "outcome": "unknown",
+    "evidence": {
+      "company_role": {
+        "paragraph": 11,
+        "quote": "ГБУ «Жилищник района Очаково-Матвеевское» (ОГРН <***>, ИНН <***>, место нахождения: 119361, / корп 3, дата регистрации: 22 октября 2014)"
+      },
+      "claim_amount_rub": {
+        "paragraph": 14,
+        "quote": "ООО «НК ГРУПП» обратилось в суд с требованием к ГБУ «Жилищник района Очаково-Матвеевское» о взыскании суммы основного долга в размере 50 000 руб., пени в размере 272 675 руб. и процентов за пользование чужими денежными средствами в размере 186 787, 69 руб."
+      },
+      "awarded_against_target_rub": {
+        "paragraph": 35,
+        "quote": "В удовлетворении иска отказать."
+      },
+      "identity_status": {
+        "paragraph": 11,
+        "quote": "ГБУ «Жилищник района Очаково-Матвеевское» (ОГРН <***>, ИНН <***>, место нахождения: 119361, / корп 3, дата регистрации: 22 октября 2014)"
+      },
+      "outcome": {
+        "paragraph": 35,
+        "quote": "В удовлетворении иска отказать."
+      }
+    }
+  },
+  "usage": {
+    "prompt_tokens": 2750,
+    "completion_tokens": 434,
+    "llm_seconds": 39.399,
+    "wall_seconds": 39.404,
+    "load_seconds": 0.087,
+    "thinking_chars": 0,
+    "context_limit": 16384,
+    "context_truncated": false,
+    "done_reason": "stop"
+  }
+}

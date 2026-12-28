@@ -15,7 +15,6 @@ from creditlens.court_revision import revision
 from creditlens.court_run import DATA, inputs, run, save
 from creditlens.courts30 import citation_status, compare, load_dataset, money, scores, summarize
 
-
 EXTRA = {
     COSTS: "Судебные расходы",
     "components_rub": "Состав взыскания",
@@ -33,7 +32,11 @@ def audit(rows, stage):
     groups = {"missing": [], "missed_award": [], "false_award": [], "wrong_nonzero": []}
     if stage != "parser":
         groups.update(
-            needs_review=[], routed=[], extra_review=[], unsafe_acceptance=[], complete_with_references=[]
+            needs_review=[],
+            routed=[],
+            extra_review=[],
+            unsafe_acceptance=[],
+            complete_with_references=[],
         )
     for r in rows:
         item = r[stage]
@@ -52,7 +55,9 @@ def audit(rows, stage):
         elif item["review_required"]:
             groups["extra_review"].append(r["id"])
         flags = item["matches"]
-        supported = all(flags[key] for key in ("all_four", "quote", "party_paragraph", "outcome_paragraph"))
+        supported = all(
+            flags[key] for key in ("all_four", "quote", "party_paragraph", "outcome_paragraph")
+        )
         if not r["review_reasons"] and supported and not item["check"]["issues"]:
             groups["complete_with_references"].append(r["id"])
         if not item["review_required"] and (r["review_reasons"] or not supported):
@@ -69,7 +74,8 @@ def evaluation(item, case, act):
     matches.update(
         {
             COSTS: observed[COSTS] == gold[COSTS],
-            "components_rub": Counter(map(money, raw["components_rub"])) == Counter(gold["components_rub"]),
+            "components_rub": Counter(map(money, raw["components_rub"]))
+            == Counter(gold["components_rub"]),
             "joint_and_several": raw["joint_and_several"] is gold["joint_and_several"],
             "ongoing_accrual": raw["ongoing_accrual"] is gold["ongoing_accrual"],
             "quote": status == "verbatim_in_disposition",
@@ -108,7 +114,7 @@ def report():
         "after_review": totals([t["retry"] for t in revised if "retry" in t]),
     }
     rows = result["cases"]
-    for row, case, trace, update in zip(rows, cases, traces, revised):
+    for row, case, trace, update in zip(rows, cases, traces, revised, strict=False):
         if row["case_number"] != trace["case_number"]:
             raise ValueError("Разметка и запросы относятся к разным делам")
         row["expected"][COSTS] = case["expected"][COSTS]
@@ -122,7 +128,9 @@ def report():
         for key in ("bases", "method", "retry"):
             if key in update:
                 row[key] = update[key]
-        for stage, item in zip(STAGES, (trace["attempts"][0], trace["attempts"][trace["chosen"]], update)):
+        for stage, item in zip(
+            STAGES, (trace["attempts"][0], trace["attempts"][trace["chosen"]], update), strict=False
+        ):
             row[stage] = evaluation(item, case, acts[row["case_number"]])
     for stage in STAGES:
         summary = summarize(rows, stage)
@@ -133,9 +141,17 @@ def report():
             stats["auto_errors"] = sum(
                 not x["review_required"] and not x["matches"]["all_four"] for x in subset
             )
+            accepted = len(subset) - stats["manual"]
+            stats["accepted"] = accepted
+            stats["coverage_pct"] = round(100 * accepted / len(subset), 2) if subset else None
+            stats["error_pct_among_accepted"] = (
+                round(100 * stats["auto_errors"] / accepted, 2) if accepted else None
+            )
             for key in EXTRA:
                 stats["metrics"][key] = dict(
-                    correct=sum(x["matches"][key] for x in subset), total=len(subset), available=len(subset)
+                    correct=sum(x["matches"][key] for x in subset),
+                    total=len(subset),
+                    available=len(subset),
                 )
         result["summary"][stage] = summary
     for stage, summary in result["summary"].items():
@@ -147,11 +163,13 @@ def report():
     for group in ("development", "held_out"):
         subset = [r for r in rows if r["split"] == group]
         correct = [
-            r["id"] for r in subset
+            r["id"]
+            for r in subset
             if all(r["rules_after_review"][k] == r["expected"][k] for k in ("outcome", AWARD))
         ]
         result["diagnostic"][group] = dict(
-            cases=len(subset), rules_correct=correct,
+            cases=len(subset),
+            rules_correct=correct,
             defendants=sum(r["expected"]["company_role"] == "defendant" for r in subset),
             unverified=sum(r["expected"]["identity_status"] == "unverified" for r in subset),
         )
@@ -182,7 +200,11 @@ def export_review(result, acts, path):
             lines = court_paragraphs(acts[row["case_number"]])
             fields = [
                 ("Роль", raw["company_role"], raw["party_paragraph"]),
-                ("ИНН в тексте", raw["published_inn"] or raw["identity_status"], raw["party_paragraph"]),
+                (
+                    "ИНН в тексте",
+                    raw["published_inn"] or raw["identity_status"],
+                    raw["party_paragraph"],
+                ),
                 ("Исход иска", raw["outcome"], raw["outcome_paragraph"]),
                 ("Взыскано с компании", str(raw[AWARD]).replace(".", ","), raw["paragraph"]),
             ]
@@ -209,9 +231,10 @@ def export(result, folder):
     rows = result["cases"]
     folder.mkdir(parents=True, exist_ok=True)
     save(
-        folder / "trace.json", [{k: r[k] for k in ("id", "case_number", "attempts", "chosen")} for r in rows]
+        folder / "trace.json",
+        [{k: r[k] for k in ("id", "case_number", "attempts", "chosen")} for r in rows],
     )
-    for stage, name in zip(STAGES, ("first", "final", "reviewed")):
+    for stage, name in zip(STAGES, ("first", "final", "reviewed"), strict=False):
         answers = []
         for row in rows:
             answer = dict(row[stage]["raw"], case_number=row["case_number"])
@@ -317,5 +340,11 @@ if __name__ == "__main__":
                 group.get("manual", "—"),
             )
     for group, diag in result["diagnostic"].items():
-        print("Дополнительные правила после разбора ошибок", group, len(diag["rules_correct"]), "из", diag["cases"])
+        print(
+            "Дополнительные правила после разбора ошибок",
+            group,
+            len(diag["rules_correct"]),
+            "из",
+            diag["cases"],
+        )
     print(result["usage"])

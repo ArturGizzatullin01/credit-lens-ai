@@ -1,8 +1,9 @@
 """Офлайн-проверка формата ответа модели и совместимости с кэшем ЧП3."""
+
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
 from creditlens.llm_extract import COURT_RESPONSE_SCHEMA, ModelError, extract_court_act_llm
@@ -17,11 +18,15 @@ class CourtExtractionTests(unittest.TestCase):
     @patch("creditlens.llm_extract.cached_llm_call")
     def test_numbering_and_field_evidence(self, call):
         evidence = {"awarded_against_target_rub": {"paragraph": 2, "quote": self.quote}}
-        call.return_value = ({
-            "claim_amount_rub": 500,
-            "awarded_against_target_rub": 123.45,
-            "evidence": evidence,
-        }, "", None)
+        call.return_value = (
+            {
+                "claim_amount_rub": 500,
+                "awarded_against_target_rub": 123.45,
+                "evidence": evidence,
+            },
+            "",
+            None,
+        )
         fact = extract_court_act_llm(*self.args, verifier_feedback="Проверь сумму")
         self.assertIn(f"[1] Ответчик: ООО «А».\n[2] {self.quote}", call.call_args.args[3])
         self.assertIn("Проверь сумму", call.call_args.args[3])
@@ -35,14 +40,18 @@ class CourtExtractionTests(unittest.TestCase):
     def test_invalid_or_missing_data_is_not_zero(self, call):
         for value in (None, False, -1, "0", float("inf"), float("nan"), 10**400):
             with self.subTest(value=value):
-                call.return_value = ({
-                    "awarded_against_target_rub": value,
-                    "evidence": {
-                        "identity_status": {"paragraph": True, "quote": "ИНН"},
-                        "company_role": {"paragraph": 1, "quote": "  "},
-                        "outcome": ["отказ"],
+                call.return_value = (
+                    {
+                        "awarded_against_target_rub": value,
+                        "evidence": {
+                            "identity_status": {"paragraph": True, "quote": "ИНН"},
+                            "company_role": {"paragraph": 1, "quote": "  "},
+                            "outcome": ["отказ"],
+                        },
                     },
-                }, "", None)
+                    "",
+                    None,
+                )
                 fact = extract_court_act_llm(*self.args)
                 self.assertIsNone(fact.claim_amount_rub)
                 self.assertIsNone(fact.awarded_against_target_rub)

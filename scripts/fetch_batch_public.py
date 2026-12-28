@@ -1,4 +1,5 @@
 """Скрипт разовой выгрузки реальных публичных компаний из ГИР БО и ЕГРЮЛ."""
+
 import json
 import pathlib
 import re
@@ -57,8 +58,10 @@ def main() -> int:
                 if not card.get("active") or card.get("isCb"):
                     continue
                 bfo = get_json(f"{GIRBO}/nbo/organizations/{org_id}/bfo/")
-                period = "2025" if any(x.get("period") == "2025" for x in bfo) else (
-                    "2024" if any(x.get("period") == "2024" for x in bfo) else None
+                period = (
+                    "2025"
+                    if any(x.get("period") == "2025" for x in bfo)
+                    else ("2024" if any(x.get("period") == "2024" for x in bfo) else None)
                 )
                 if not period:
                     continue

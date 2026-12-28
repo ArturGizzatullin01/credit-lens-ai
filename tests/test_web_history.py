@@ -1,6 +1,7 @@
 """Приёмка источников в интерфейсе и контроль подмены ссылок реестра."""
-from pathlib import Path
+
 import unittest
+from pathlib import Path
 
 from creditlens.evidence_checks import registry_counts
 from creditlens.pipeline import run_dossier_pipeline

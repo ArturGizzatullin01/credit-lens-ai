@@ -5,12 +5,15 @@
 2. Обнаружение расхождений с ГИР БО: Recall и Precision (с сохранением абсолютных чисел TP/FP/FN).
 3. Обнаружение маркеров риска: Recall и Precision.
 4. Разбор судебных дел: точность ролей, сумм взыскания с заёмщика и статуса ИНН.
-5. Подтверждаемость утверждений (доля фактов с валидным локатором страницы/реестра, где реально присутствует строка).
+5. Подтверждаемость утверждений (доля фактов с валидным локатором страницы/реестра, где реально
+   присутствует строка).
 6. Полнота заключения (доля обязательных фактов и рисков, отражённых в черновике).
-7. Критические ошибки (чужой ИНН присоединён к профилю, перепутана роль ответчика/третьего лица, пропуск критического риска).
+7. Критические ошибки (чужой ИНН присоединён к профилю, перепутана роль ответчика/третьего лица,
+   пропуск критического риска).
 8. Затраты: токены LLM и время исполнения на досье, доля затрат на повторы циклов самопроверки,
    работа финального контролёра (`efficiency`).
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -23,6 +26,19 @@ from creditlens.telemetry import describe_distribution
 
 def _safe_ratio(num: int, den: int) -> float | None:
     return round((num / den) * 100.0, 2) if den > 0 else None
+
+
+def _detection_metrics(groups: list[dict[str, int]]) -> dict[str, int | float | None]:
+    """Суммировать наблюдения по группам до расчёта полноты и точности."""
+    totals = {key: sum(group[key] for group in groups) for key in ("tp", "fp", "fn")}
+    tp = totals["tp"]
+    return {
+        **totals,
+        "recall_pct": _safe_ratio(tp, tp + totals["fn"]),
+        "precision_pct": _safe_ratio(tp, tp + totals["fp"]),
+        "target_recall_pct": 90.0,
+        "target_precision_pct": 85.0,
+    }
 
 
 def evaluate_dataset_runs(
@@ -39,15 +55,14 @@ def evaluate_dataset_runs(
     hallucinated_on_missing = 0
     missing_slots_checked = 0
 
-    # Счётчики 2: Расхождения (mismatch)
-    disc_tp = 0
-    disc_fp = 0
-    disc_fn = 0
-
-    # Счётчики 3: Риски (по кодам рисков)
-    risk_tp = 0
-    risk_fp = 0
-    risk_fn = 0
+    controls = {
+        group: {
+            "dossiers": 0,
+            "discrepancies": {"tp": 0, "fp": 0, "fn": 0},
+            "risks": {"tp": 0, "fp": 0, "fn": 0},
+        }
+        for group in ("real_regression", "synthetic")
+    }
 
     # Счётчики 4: Судебные дела
     court_total = 0
@@ -109,7 +124,13 @@ def evaluate_dataset_runs(
                         {
                             "dossier_id": did,
                             "type": "key_metric_extraction_error",
-                            "detail": f"Строка {key[0]} ({key[1]}): ожидалось {exp['expected_value_rub']} руб. ({exp.get('expected_identity_status')}), получено {got.get('value_rub') if got else None} ({got.get('identity_status') if got else None})",
+                            "detail": (
+                                f"Строка {key[0]} ({key[1]}): ожидалось "
+                                f"{exp['expected_value_rub']} руб. "
+                                f"({exp.get('expected_identity_status')}), получено "
+                                f"{got.get('value_rub') if got else None} "
+                                f"({got.get('identity_status') if got else None})"
+                            ),
                         }
                     )
 
@@ -120,23 +141,37 @@ def evaluate_dataset_runs(
                     {
                         "dossier_id": did,
                         "type": "foreign_inn_accepted_as_verified",
-                        "detail": f"Чужой ИНН {f['inn']} помечен verified для заявки {gt['target_inn']}",
+                        "detail": (
+                            f"Чужой ИНН {f['inn']} помечен verified для заявки {gt['target_inn']}"
+                        ),
                     }
                 )
 
         # 2. Оценка обнаружения расхождений (mismatch)
-        gt_mismatches = {(r["line_code"], r["period"]) for r in gt.get("expected_reconciliation") or [] if r["status"] == "mismatch"}
-        pred_mismatches = {(r["line_code"], r["period"]) for r in pred.get("reconciliation") or [] if r["status"] == "mismatch"}
-        disc_tp += len(gt_mismatches & pred_mismatches)
-        disc_fp += len(pred_mismatches - gt_mismatches)
-        disc_fn += len(gt_mismatches - pred_mismatches)
+        gt_mismatches = {
+            (r["line_code"], r["period"])
+            for r in gt.get("expected_reconciliation") or []
+            if r["status"] == "mismatch"
+        }
+        pred_mismatches = {
+            (r["line_code"], r["period"])
+            for r in pred.get("reconciliation") or []
+            if r["status"] == "mismatch"
+        }
 
         # 3. Оценка обнаружения рисков
         gt_risks = set(gt.get("expected_risk_codes") or [])
         pred_risks = {r["code"] for r in pred.get("risks") or []}
-        risk_tp += len(gt_risks & pred_risks)
-        risk_fp += len(pred_risks - gt_risks)
-        risk_fn += len(gt_risks - pred_risks)
+
+        control = controls["synthetic" if gt.get("is_synthetic") else "real_regression"]
+        control["dossiers"] += 1
+        for key, expected, actual in (
+            ("discrepancies", gt_mismatches, pred_mismatches),
+            ("risks", gt_risks, pred_risks),
+        ):
+            control[key]["tp"] += len(actual & expected)
+            control[key]["fp"] += len(actual - expected)
+            control[key]["fn"] += len(expected - actual)
 
         for crit_code in gt.get("critical_risk_codes") or []:
             if crit_code not in pred_risks:
@@ -155,7 +190,11 @@ def evaluate_dataset_runs(
             got_c = pred_courts.get(exp_c["case_number"])
             if not got_c:
                 critical_errors.append(
-                    {"dossier_id": did, "type": "missing_court_case", "detail": exp_c["case_number"]}
+                    {
+                        "dossier_id": did,
+                        "type": "missing_court_case",
+                        "detail": exp_c["case_number"],
+                    }
                 )
                 continue
             if got_c["company_role"] == exp_c["company_role"]:
@@ -165,7 +204,10 @@ def evaluate_dataset_runs(
                     {
                         "dossier_id": did,
                         "type": "wrong_court_role",
-                        "detail": f"{exp_c['case_number']}: ожидалось {exp_c['company_role']}, получено {got_c['company_role']}",
+                        "detail": (
+                            f"{exp_c['case_number']}: ожидалось {exp_c['company_role']}, получено "
+                            f"{got_c['company_role']}"
+                        ),
                     }
                 )
             awarded = got_c.get("awarded_against_target_rub")
@@ -219,6 +261,7 @@ def evaluate_dataset_runs(
 
     return {
         "dossiers_count": len(ground_truth_list),
+        "by_origin": controls,
         "extraction": {
             "text_pdf_correct": ext_text_correct,
             "text_pdf_total": ext_text_total,
@@ -233,24 +276,10 @@ def evaluate_dataset_runs(
             "hallucinated_on_missing": hallucinated_on_missing,
             "target_threshold_pct": 95.0,
         },
-        "discrepancy_detection": {
-            "tp": disc_tp,
-            "fp": disc_fp,
-            "fn": disc_fn,
-            "recall_pct": _safe_ratio(disc_tp, disc_tp + disc_fn),
-            "precision_pct": _safe_ratio(disc_tp, disc_tp + disc_fp),
-            "target_recall_pct": 90.0,
-            "target_precision_pct": 85.0,
-        },
-        "risk_detection": {
-            "tp": risk_tp,
-            "fp": risk_fp,
-            "fn": risk_fn,
-            "recall_pct": _safe_ratio(risk_tp, risk_tp + risk_fn),
-            "precision_pct": _safe_ratio(risk_tp, risk_tp + risk_fp),
-            "target_recall_pct": 90.0,
-            "target_precision_pct": 85.0,
-        },
+        "discrepancy_detection": _detection_metrics(
+            [g["discrepancies"] for g in controls.values()]
+        ),
+        "risk_detection": _detection_metrics([g["risks"] for g in controls.values()]),
         "court_cases": {
             "total": court_total,
             "role_correct": court_role_ok,
@@ -295,7 +324,9 @@ def summarize_efficiency(predictions_by_id: dict[str, dict[str, Any]]) -> dict[s
     review_tokens = tokens_where(lambda c: c.get("trigger") == "review_rerun")
     reply_chars = sum(c.get("reply_chars") or 0 for c in calls)
     thinking_chars = sum(c.get("thinking_chars") or 0 for c in calls)
-    llm_seconds_known = [t["llm_seconds"] for t in tels.values() if t.get("llm_seconds") is not None]
+    llm_seconds_known = [
+        t["llm_seconds"] for t in tels.values() if t.get("llm_seconds") is not None
+    ]
 
     statuses: dict[str, int] = {}
     reruns = 0
@@ -317,13 +348,23 @@ def summarize_efficiency(predictions_by_id: dict[str, dict[str, Any]]) -> dict[s
         "prompt_tokens": sum(c.get("prompt_tokens") or 0 for c in calls),
         "completion_tokens": sum(c.get("completion_tokens") or 0 for c in calls),
         "total_tokens": total_tokens,
-        "tokens_per_dossier": describe_distribution([float(t.get("total_tokens") or 0) for t in tels.values()]),
-        "llm_calls_per_dossier": describe_distribution([float(t.get("llm_calls") or 0) for t in tels.values()]),
+        "tokens_per_dossier": describe_distribution(
+            [float(t.get("total_tokens") or 0) for t in tels.values()]
+        ),
+        "llm_calls_per_dossier": describe_distribution(
+            [float(t.get("llm_calls") or 0) for t in tels.values()]
+        ),
         "verifier_retry_tokens": retry_tokens,
-        "verifier_retry_share_pct": round(retry_tokens / total_tokens * 100, 2) if total_tokens else None,
+        "verifier_retry_share_pct": round(retry_tokens / total_tokens * 100, 2)
+        if total_tokens
+        else None,
         "review_rerun_tokens": review_tokens,
-        "review_rerun_share_pct": round(review_tokens / total_tokens * 100, 2) if total_tokens else None,
-        "thinking_share_of_reply_chars_pct": round(thinking_chars / reply_chars * 100, 2) if reply_chars else None,
+        "review_rerun_share_pct": round(review_tokens / total_tokens * 100, 2)
+        if total_tokens
+        else None,
+        "thinking_share_of_reply_chars_pct": round(thinking_chars / reply_chars * 100, 2)
+        if reply_chars
+        else None,
         "context_truncated_calls": sum(1 for c in calls if c.get("context_truncated")),
         "schema_dropped_items": dropped,
         "pipeline_wall_seconds_per_dossier": describe_distribution(

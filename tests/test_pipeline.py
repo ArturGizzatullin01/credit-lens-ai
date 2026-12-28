@@ -1,11 +1,13 @@
-"""Автотесты контрактов, парсинга источников, цикла самопроверки, сверки, метрик и веб-интерфейса."""
+"""Автотесты контрактов, парсинга источников, цикла самопроверки, сверки, метрик и
+веб-интерфейса."""
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import threading
 import unittest
 import urllib.request
+from pathlib import Path
 
 from creditlens.contracts import (
     ExtractedFact,
@@ -80,7 +82,7 @@ class PreprocessAndEdgeCasesTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "inn_mismatch")
 
     def test_llm_json_block_strips_think_tags_and_fences(self) -> None:
-        raw = "<think>Рассуждение модели...</think>\n```json\n{\"ok\": true, \"items\": [1, 2]}\n```"
+        raw = '<think>Рассуждение модели...</think>\n```json\n{"ok": true, "items": [1, 2]}\n```'
         parsed = _extract_json_block(raw)
         self.assertEqual(parsed, {"ok": True, "items": [1, 2]})
 
@@ -188,8 +190,10 @@ class EndToEndDatasetAndWebUITest(unittest.TestCase):
             with self.subTest(mode=mode):
                 results = {
                     case["dossier_id"]: run_dossier_pipeline(
-                        DOSSIERS_DIR / case["dossier_id"], mode=mode,
-                        cache_dir=VAL_DIR / "llm_cache", allow_cache_only=True,
+                        DOSSIERS_DIR / case["dossier_id"],
+                        mode=mode,
+                        cache_dir=VAL_DIR / "llm_cache",
+                        allow_cache_only=True,
                     )
                     for case in gt
                 }
@@ -222,7 +226,10 @@ class EndToEndDatasetAndWebUITest(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as r:
                 health = json.loads(r.read().decode("utf-8"))
             self.assertTrue(health["ok"])
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/?dossier=d09_synth_discrepancy&mode=deterministic", timeout=10) as r2:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/?dossier=d09_synth_discrepancy&mode=deterministic",
+                timeout=10,
+            ) as r2:
                 html_page = r2.read().decode("utf-8")
             self.assertIn("CreditLens AI", html_page)
             self.assertIn("DATA_DISCREPANCY", html_page)

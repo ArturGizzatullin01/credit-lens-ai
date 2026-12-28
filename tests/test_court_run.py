@@ -53,15 +53,31 @@ class CourtRunTest(unittest.TestCase):
         self.assertEqual((diag["cases"], diag["defendants"], diag["unverified"]), (20, 20, 19))
         self.assertEqual(len(diag["rules_correct"]), 14)
         self.assertEqual(len(self.result["diagnostic"]["development"]["rules_correct"]), 6)
-        self.assertEqual(self.result["summary"]["parser"]["held_out"]["metrics"]["outcome_and_amount"]["correct"], 3)
+        self.assertEqual(
+            self.result["summary"]["parser"]["held_out"]["metrics"]["outcome_and_amount"][
+                "correct"
+            ],
+            3,
+        )
         for row in self.rows[10:]:
             expected = row["expected"]
             both = all(row["rules_after_review"][k] == expected[k] for k in ("outcome", AWARD))
             self.assertEqual(row["id"] in diag["rules_correct"], both)
 
+    def test_no_acceptances_have_no_conditional_error_rate(self):
+        summary = self.result["summary"]
+        original = summary["qwen"]["held_out"]
+        revised = summary["revision"]["held_out"]
+        self.assertEqual(original["coverage_pct"], 5)
+        self.assertEqual(original["error_pct_among_accepted"], 100)
+        self.assertEqual(revised["accepted"], 0)
+        self.assertIsNone(revised["error_pct_among_accepted"])
+
     def test_original_metrics_and_selection(self):
         summary = self.result["summary"]
-        self.assertEqual([r["id"] for r in self.rows if len(r["attempts"]) == 2], [12, 18, 24, 25, 26])
+        self.assertEqual(
+            [r["id"] for r in self.rows if len(r["attempts"]) == 2], [12, 18, 24, 25, 26]
+        )
         self.assertEqual([r["id"] for r in self.rows if r["chosen"]], [18, 24, 26])
         self.assertEqual(self.result["usage"]["protocol"]["requests"], 35)
         self.assertEqual(self.result["usage"]["after_review"]["requests"], 1)
@@ -93,7 +109,9 @@ class CourtRunTest(unittest.TestCase):
             dict(identity_status="verified", published_inn="1234567890"),
         ):
             with self.subTest(invalid=invalid):
-                self.assertTrue(inspect_prediction(dict(raw, **invalid), act, r["target"])["issues"])
+                self.assertTrue(
+                    inspect_prediction(dict(raw, **invalid), act, r["target"])["issues"]
+                )
         conflict = self.rows[9]
         self.assertTrue(conflict["qwen"]["check"]["source_conflict"])
         self.assertFalse(retry_feedback(conflict["qwen"]["check"]))
@@ -119,17 +137,25 @@ class CourtRunTest(unittest.TestCase):
         self.assertEqual(revised["audit"]["extra_review"], [29])
         self.assertTrue(
             check_prediction(
-                arc["qwen"]["raw"], self.acts[arc["case_number"]], arc["target"], self.cases[28]["target_inn"]
+                arc["qwen"]["raw"],
+                self.acts[arc["case_number"]],
+                arc["target"],
+                self.cases[28]["target_inn"],
             )
         )
 
     def test_base_is_not_a_second_debt_or_following_expense(self):
-        text = "Взыскать 1 200 руб. 75 коп. долга, пеню за каждый день на сумму долга 1 200 руб. 75 коп. до момента оплаты."
+        text = (
+            "Взыскать 1 200 руб. 75 коп. долга, пеню за каждый день на сумму долга 1 200 руб. 75 "
+            "коп. до момента оплаты."
+        )
         self.assertFalse(base_overlap(text, [1200.75]))
         self.assertEqual(base_overlap(text, [1200.75, 1200.75]), {Decimal("1200.75"): 1})
         self.assertFalse(
             base_overlap(
-                "Взыскать 1200 руб. и неустойку на сумму долга по день оплаты, а также 25 руб. пошлины.", [25]
+                "Взыскать 1200 руб. и неустойку на сумму долга по день оплаты, а также 25 руб. "
+                "пошлины.",
+                [25],
             )
         )
         matches = {r["id"]: accrual_paragraphs(self.acts[r["case_number"]]) for r in self.rows}
@@ -152,12 +178,17 @@ class CourtRunTest(unittest.TestCase):
             act["source_url"],
             "",
         )
-        with TemporaryDirectory() as tmp, patch("creditlens.pipeline._extract_court_fact", return_value=fact):
+        with (
+            TemporaryDirectory() as tmp,
+            patch("creditlens.pipeline._extract_court_fact", return_value=fact),
+        ):
             folder = Path(tmp)
             save(folder / "court_cases.json", [act])
             save(
                 folder / "dossier_meta.json",
-                dict(target_inn=label["target_inn"], company_name=label["target"], target_year=2023),
+                dict(
+                    target_inn=label["target_inn"], company_name=label["target"], target_year=2023
+                ),
             )
             result = run_dossier_pipeline(folder, mode="deterministic")
         self.assertTrue(result["court_facts"][0]["review_required"])
@@ -188,5 +219,11 @@ class CourtRunTest(unittest.TestCase):
             self.assertEqual(len(rows), 31)
             self.assertTrue(all(len(r) == len(rows[0]) for r in rows))
         arc = render_courts(29, "", "")
-        for text in ("3 300 966,51 ₽", "1 774 647,54 ₽", "1 526 318,97 ₽", "19 из 20", 'id="quote"'):
+        for text in (
+            "3 300 966,51 ₽",
+            "1 774 647,54 ₽",
+            "1 526 318,97 ₽",
+            "19 из 20",
+            'id="quote"',
+        ):
             self.assertIn(text, arc)

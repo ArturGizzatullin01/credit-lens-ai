@@ -14,7 +14,7 @@ async function smoke(browser, file) {
     await page.goto(pathToFileURL(file).href);
   } else {
     await page.goto(process.env.CREDITLENS_UI);
-    await page.getByText("Все 30 решений").click();
+    await page.goto(new URL("/courts", process.env.CREDITLENS_UI).href);
   }
   const base = page.url().split("?")[0];
   assert.equal(await page.locator("select option").count(), 30);

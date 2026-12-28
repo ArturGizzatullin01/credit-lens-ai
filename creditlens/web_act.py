@@ -30,20 +30,24 @@ _LABELS = {
 def court_fields(values=None, *, required=False):
     v = values or {}
     return f"""<label for="company">Компания как в тексте акта</label>
-      <input id="company" name="company" maxlength="180" {"required" if required else ""} value="{escape(v.get("company", ""))}" placeholder="ООО «Пример»">
+      <input id="company" name="company" maxlength="180" {"required" if required else ""}
+        value="{escape(v.get("company", ""))}" placeholder="ООО «Пример»">
       <label for="case_number">Номер дела · если известен</label>
-      <input id="case_number" name="case_number" value="{escape(v.get("case_number", ""))}" maxlength="60" placeholder="А40-12345/2025">
+      <input id="case_number" name="case_number" value="{escape(v.get("case_number", ""))}"
+        maxlength="60" placeholder="А40-12345/2025">
       <label for="court_file">Один акт · текстовый PDF или TXT</label>
       <input id="court_file" name="court_file" type="file" accept=".pdf,.txt">
       <label for="court_text">Или вставьте текст решения</label>
       <textarea id="court_text" name="court_text" rows="6" maxlength="120000"
-        placeholder="Укажите состав сторон и резолютивную часть">{escape(v.get("court_text", ""))}</textarea>"""
+        placeholder="Укажите состав сторон и резолютивную часть"
+        >{escape(v.get("court_text", ""))}</textarea>"""
 
 
 def _form(sample, values=None):
     fields = _SAMPLE if sample else (values or {})
     hint = (
-        "<strong>Вымышленное дело для проверки парсера.</strong> Измените сумму или скройте ИНН в тексте."
+        "<strong>Вымышленное дело для проверки парсера.</strong> Измените сумму или скройте ИНН "
+        "в тексте."
         if sample
         else 'Начните с файла или <a href="/court?example=1">заполните учебный пример</a>.'
     )
@@ -65,9 +69,12 @@ def _form(sample, values=None):
         <button type="submit">Разобрать решение</button>
       </form></section>
       <section class="card"><h2>Что будет проверено</h2>
-      <p>Посмотрим, кем компания выступает в деле, подтверждён ли её ИНН и какая сумма взыскана именно с неё.</p>
-      <p>Для надёжного вывода нужны участники и текст после «РЕШИЛ». Если основания неясны, сумму оставим на проверку.</p>
-      <p>Каждая непустая строка считается абзацем. Для PDF нумеруются строки извлечённого текста. Лимит загрузки — 12 МБ, 100 страниц, 120 000 символов. Сканы требуют распознавания.</p>
+      <p>Посмотрим, кем компания выступает в деле, подтверждён ли её ИНН и какая сумма взыскана
+        именно с неё.</p>
+      <p>Для надёжного вывода нужны участники и текст после «РЕШИЛ». Если основания неясны, сумму
+        оставим на проверку.</p>
+      <p>Каждая непустая строка считается абзацем. Для PDF нумеруются строки извлечённого текста.
+        Лимит загрузки — 12 МБ, 100 страниц, 120 000 символов. Сканы требуют распознавания.</p>
       <p>Запросов в ФНС и автоматического поиска дел здесь нет.</p>
       <a href="/courts">Сравнение на 30 решениях →</a></section></div>"""
 
@@ -110,11 +117,14 @@ def _result(result):
         if n in refs:
             quote = escape(refs[n])
             content = content.replace(quote, f"<mark>{quote}</mark>", 1)
-        blocks.append(f'<div class="para" id="p{n}"><a href="#p{n}">{n}</a><div>{content}</div></div>')
+        blocks.append(
+            f'<div class="para" id="p{n}"><a href="#p{n}">{n}</a><div>{content}</div></div>'
+        )
     warnings = []
     if fact["extraction_mode"] == "unavailable":
         warnings.append(
-            "Сервер модели не вернул результат. Проверьте подключение или выберите локальный парсер."
+            "Сервер модели не вернул результат. Проверьте подключение или выберите локальный "
+            "парсер."
         )
     if fact["identity_status"] != "verified":
         warnings.append("ИНН компании не подтверждён. Связь с заёмщиком требует проверки.")
@@ -134,6 +144,11 @@ def _result(result):
         case_number=number if number != "Без номера" else "",
         court_text=result["uploaded_acts"][number],
     )
+    explanation = (
+        f'<div class="warning">{detail}</div>'
+        if detail
+        else "<p>Сумма и роль компании подтверждены фрагментами ниже.</p>"
+    )
     return f"""<div class="panels act-result"><section class="card">
        <div class="title"><h2>{escape(result["company_name"])}</h2>
        <span class="badge {"b-warn" if manual else "b-ok"}">{status}</span></div>
@@ -143,7 +158,7 @@ def _result(result):
        <p>Исход по одному акту. Обжалование и исполнение не проверялись.</p>
        <a class="btn" href="/court">Другой акт</a>
        </section><section class="card"><h2>Проверка оснований</h2>
-       {f'<div class="warning">{detail}</div>' if detail else "<p>Сумма и роль компании подтверждены фрагментами ниже.</p>"}
+       {explanation}
        <p>Ссылки в таблице ведут к дословным выдержкам. Проверьте, кому присуждена каждая сумма.</p>
        <a class="btn" href="#decision">Читать решение {icon("arrow")}</a></section></div>
        <details class="card" id="edit-act"><summary>Изменить данные и проверить ещё раз</summary>
@@ -158,6 +173,7 @@ def render_act(brand, css, *, result=None, error="", sample=False, values=None):
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CreditLens · {title}</title><style>{css}</style></head>
-    <body class="courts act"><header>{brand}<a href="/">К досье</a><a href="/courts">Все 30 решений</a></header>
+    <body class="courts act"><header>{brand}<a href="/">К досье</a>
+      <a href="/courts">Все 30 решений</a></header>
     <main><div class="heading"><div class="company-icon">{icon("court")}</div><h1>{title}</h1></div>
     {alert}{body}</main></body></html>"""

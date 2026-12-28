@@ -1,8 +1,8 @@
 """Проверка печатного заключения без запросов к модели или внешним реестрам."""
 
+import unittest
 from html.parser import HTMLParser
 from pathlib import Path
-import unittest
 
 from creditlens.memo_view import render_memo
 from creditlens.pipeline import run_dossier_pipeline
@@ -62,7 +62,9 @@ class MemoTests(unittest.TestCase):
         self.assertNotIn("img", parser.tags)
         self.assertNotIn("script", parser.tags)
         self.assertIn("&lt;img", report)
-        self.assertEqual(parser.links, [{"href": safe, "target": "_blank", "rel": "noopener noreferrer"}])
+        self.assertEqual(
+            parser.links, [{"href": safe, "target": "_blank", "rel": "noopener noreferrer"}]
+        )
 
     def test_uncertain_award_is_not_reported_as_debt(self):
         fact = {
@@ -71,7 +73,9 @@ class MemoTests(unittest.TestCase):
             "identity_status": "verified",
             "awarded_against_target_rub": 270572.68,
             "claim_amount_rub": 500000,
-            "evidence": {"awarded_against_target_rub": {"paragraph": 4, "quote": "Взыскать <b>…</b>"}},
+            "evidence": {
+                "awarded_against_target_rub": {"paragraph": 4, "quote": "Взыскать <b>…</b>"}
+            },
         }
         for change in (
             {"identity_status": "unverified"},

@@ -23,9 +23,10 @@ async function smoke(engine) {
     }
     for (const mode of ["deterministic", "llm", "hybrid"]) {
       for (const id of dossiers) {
+        await page.click('[data-dialog="metrics"]');
         await page.locator("#dossier").selectOption(id);
         await page.locator("#mode").selectOption(mode);
-        await submit("Запустить демо");
+        await submit("Открыть пример");
         const body = await history.innerText();
         async function capture(locator) {
           if (process.env.SCREEN_DIR && mode === "llm")
@@ -56,7 +57,7 @@ async function smoke(engine) {
       console.log(engine.name(), mode, "12/12");
     }
     await page.setViewportSize({width: 390, height: 844});
-    await page.goto(process.env.CREDITLENS_UI || "http://127.0.0.1:8765");
+    await page.goto((process.env.CREDITLENS_UI || "http://127.0.0.1:8765") + "/?dossier=d01_cek&mode=hybrid");
     assert(await page.locator(".compact").isVisible());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.locator("#menu").click();
@@ -65,7 +66,7 @@ async function smoke(engine) {
     assert((await page.locator("#court ol").innerText()).includes("РЕШИЛ"));
     await page.locator('[data-dialog="profile"]').click();
     await page.locator('#profile [data-close]').click();
-    await page.locator('[data-dialog="custom"]').click();
+    await page.locator(".new-check").click();
     assert(await page.locator("#inn").isVisible());
     assert.deepEqual(errors, []);
     if (!process.env.CREDITLENS_LIVE_FNS) return;
@@ -79,7 +80,7 @@ async function smoke(engine) {
     await page.locator("#custom-mode").selectOption("deterministic");
     await submit("Проверить компанию");
     assert.equal(await page.locator('#reconciliation a[href="#page=17"]').count(), 4);
-    await page.locator('[data-dialog="custom"]').click();
+    await page.locator(".new-check").click();
     await page.locator("#inn").fill("7714426397");
     await page.locator("#year").fill("2024");
     await page.locator("#text").fill(text.replaceAll("7700000009", "7714426397")
@@ -88,7 +89,7 @@ async function smoke(engine) {
     await submit("Проверить компанию");
     assert((await history.innerText()).includes("2023 и 2024"));
     assert.equal(await page.locator('#reconciliation a[href="#page=4"]').count(), 4);
-    await page.locator('[data-dialog="custom"]').click();
+    await page.locator(".new-check").click();
     await page.locator("#inn").fill("7714426397");
     await page.locator("#text").fill("   ");
     await Promise.all([page.waitForEvent("load"), page.getByText("Проверить компанию").click()]);

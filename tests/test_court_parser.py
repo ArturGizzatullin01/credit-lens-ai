@@ -1,8 +1,8 @@
 """Детерминированный разбор решений в досье. Только локальные примеры."""
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from creditlens.court_parser import parse_court_act
 
@@ -28,8 +28,14 @@ class TestCourtParser(unittest.TestCase):
         original = act["text"]
         for text, partial in (
             (original, False),
-            (original + "\nВ удовлетворении ходатайства о привлечении третьего лица отказать.", False),
-            (original.replace("полностью", "частично") + "\nВ остальной части иска отказать.", True),
+            (
+                original + "\nВ удовлетворении ходатайства о привлечении третьего лица отказать.",
+                False,
+            ),
+            (
+                original.replace("полностью", "частично") + "\nВ остальной части иска отказать.",
+                True,
+            ),
         ):
             with self.subTest(text=text):
                 fact = parse_court_act(dict(act, text=text), INN, meta["company_name"])
@@ -38,7 +44,9 @@ class TestCourtParser(unittest.TestCase):
                 self.assertFalse(fact.review_required)
                 self.assertIsNone(fact.claim_amount_rub)
                 self.assertEqual(fact.evidence[AWARD].paragraph, 4)
-        hidden = parse_court_act(dict(act, text=original.replace(INN, "***")), INN, meta["company_name"])
+        hidden = parse_court_act(
+            dict(act, text=original.replace(INN, "***")), INN, meta["company_name"]
+        )
         self.assertEqual(hidden.identity_status, "unverified")
         self.assertEqual(hidden.awarded_against_target_rub, 6_450_000)
         self.assertTrue(hidden.review_required)
@@ -83,8 +91,27 @@ class TestCourtParser(unittest.TestCase):
                 self.assertIsNone(fact.awarded_against_target_rub)
                 self.assertTrue(fact.review_required)
 
+    def test_extra_award_never_confirms_incomplete_total(self):
+        from creditlens.court_policy import check_model_fact
+        from creditlens.dossier import run_custom
+        from creditlens.web_act import _SAMPLE
+
+        for joiner in ("\nДополнительно ", " Также ", "\n2. Кроме того, "):
+            with self.subTest(joiner=joiner):
+                text = _SAMPLE["court_text"] + joiner + f"взыскать с {NAME} 500 000 руб. процентов."
+                result = run_custom(dict(_SAMPLE, court_text=text), "", b"", court_only=True)
+                self.assertIsNone(result["court_facts"][0][AWARD])
+                self.assertEqual([r["code"] for r in result["risks"]], ["COURT_NEEDS_REVIEW"])
+                candidate = parse(_SAMPLE["court_text"])
+                candidate.extraction_mode = "llm"
+                check_model_fact(candidate, dict(text=text, case_number="Тест"), INN, NAME)
+                self.assertTrue(candidate.review_required)
+                self.assertTrue(any("все взыскания" in e for e in candidate.evidence_errors))
+
     def test_denial_of_claim(self):
-        fact = parse(f"Ответчик: {NAME} (ИНН {INN}).\nВ удовлетворении исковых требований отказать.")
+        fact = parse(
+            f"Ответчик: {NAME} (ИНН {INN}).\nВ удовлетворении исковых требований отказать."
+        )
         self.assertEqual(fact.awarded_against_target_rub, 0)
         self.assertFalse(fact.review_required)
 
@@ -97,7 +124,9 @@ class TestCourtParser(unittest.TestCase):
                 )
                 self.assertNotEqual(fact.identity_status, "verified")
                 self.assertTrue(fact.review_required)
-        conflict = parse(f"Ответчик: {NAME} (ИНН {INN}).\nРЕШИЛ: Взыскать с {NAME} (ИНН 7800000020) 500 руб.")
+        conflict = parse(
+            f"Ответчик: {NAME} (ИНН {INN}).\nРЕШИЛ: Взыскать с {NAME} (ИНН 7800000020) 500 руб."
+        )
         self.assertTrue(conflict.review_required)
 
     def test_third_party_is_not_automatically_cleared(self):

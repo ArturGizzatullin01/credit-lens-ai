@@ -21,7 +21,9 @@ def standalone():
     <script>
       const index = new URLSearchParams(location.search).get("case");
       const page = document.getElementById("case" + index);
-      if (page instanceof HTMLTemplateElement) document.querySelector("main").replaceWith(page.content.cloneNode(true));
+      if (page instanceof HTMLTemplateElement) {{
+        document.querySelector("main").replaceWith(page.content.cloneNode(true));
+      }}
     </script></body></html>"""
 
 

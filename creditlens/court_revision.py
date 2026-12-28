@@ -8,8 +8,8 @@ from collections import Counter
 from decimal import Decimal
 
 from creditlens.contracts import court_paragraphs, strict_json
-from creditlens.court_control import AWARD, inspect_prediction
 from creditlens.court_accrual import base_overlap
+from creditlens.court_control import AWARD, inspect_prediction
 from creditlens.court_evidence import _words
 from creditlens.court_model import excerpts, payload, request
 from creditlens.court_run import DATA, RUN, inputs, run, save
@@ -41,7 +41,11 @@ def repair_links(act, name, trace):
             candidate = dict(original, outcome_paragraph=other["outcome_paragraph"])
             result = inspect_prediction(candidate, act, name)
             if not result["issues"]:
-                return candidate, result, ["Ссылка на исход взята из другой попытки с теми же фактами."]
+                return (
+                    candidate,
+                    result,
+                    ["Ссылка на исход взята из другой попытки с теми же фактами."],
+                )
     if original["company_role"] == "defendant" and not original["published_inn"]:
         pattern = r"\bс иском к (?:(?:ооо|ао|пао) )?" + re.escape(_words(name)) + r"\b"
         for n, line in excerpts(act, name).items():
@@ -49,14 +53,20 @@ def repair_links(act, name, trace):
                 candidate = dict(original, party_paragraph=n)
                 result = inspect_prediction(candidate, act, name)
                 if not result["issues"]:
-                    return candidate, result, ["Роль уточнена по формулировке «с иском к» в тексте."]
+                    return (
+                        candidate,
+                        result,
+                        ["Роль уточнена по формулировке «с иском к» в тексте."],
+                    )
     return original, check, []
 
 
 def revise(act, target, trace, *, live=False, folder=RUN):
     name = target["target"]
     raw, check, changes = repair_links(act, name, trace)
-    item = dict(id=target["id"], case_number=act["case_number"], raw=raw, check=check, changes=changes)
+    item = dict(
+        id=target["id"], case_number=act["case_number"], raw=raw, check=check, changes=changes
+    )
     if check["issues"] or check.get("source_conflict"):
         return item
     line = court_paragraphs(act)[raw["paragraph"] - 1]
@@ -79,7 +89,9 @@ def revise(act, target, trace, *, live=False, folder=RUN):
         check=result,
     )
     # Не принимаем незапрошенные изменения остальных полей или замену сумм.
-    stable = all(raw[k] == candidate.get(k) for k in raw if k not in ("quote", AWARD, "components_rub"))
+    stable = all(
+        raw[k] == candidate.get(k) for k in raw if k not in ("quote", AWARD, "components_rub")
+    )
     expected = Counter(Decimal(str(v)) for v in raw["components_rub"]) - overlap
     if (
         not result["issues"]
@@ -109,12 +121,17 @@ def revision(traces, *, live=False, folder=RUN):
     pairs = inputs()
     if [t["case_number"] for t in traces] != [act["case_number"] for act, _ in pairs]:
         raise ValueError("Для повторной проверки требуется весь исходный прогон в порядке набора")
-    return [revise(act, target, t, live=live, folder=folder) for (act, target), t in zip(pairs, traces)]
+    return [
+        revise(act, target, t, live=live, folder=folder)
+        for (act, target), t in zip(pairs, traces, strict=False)
+    ]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Разрешить платные запросы при отсутствии кэша")
+    parser.add_argument(
+        "--live", action="store_true", help="Разрешить платные запросы при отсутствии кэша"
+    )
     args = parser.parse_args()
     items = revision(run(), live=args.live)
     save(DATA / "replay" / "qwen27" / "revision.json", items)

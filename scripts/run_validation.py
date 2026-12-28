@@ -4,19 +4,25 @@
 <run> — имя режима (`llm`, `hybrid`, `deterministic`) плюс суффикс `--suffix`, если он задан.
 Отчёт содержит метрики качества и блок `efficiency` — токены LLM и время исполнения.
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from creditlens.contracts import strict_json  # noqa: E402
-from creditlens.llm_extract import CP3_MODELS, DEFAULT_LLM_MODEL, DEFAULT_OLLAMA_URL, DEFAULT_PROVIDER  # noqa: E402
+from creditlens.llm_extract import (  # noqa: E402
+    CP3_MODELS,
+    DEFAULT_LLM_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_PROVIDER,
+)
 from creditlens.metrics import evaluate_dataset_runs  # noqa: E402
 from creditlens.pipeline import run_dossier_pipeline  # noqa: E402
 
@@ -71,7 +77,9 @@ def run_benchmark(
                 max_review_rounds=max_review_rounds,
             )
             preds[did] = res
-            (mode_dir / f"{did}.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+            (mode_dir / f"{did}.json").write_text(
+                json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
             (mode_dir / f"{did}_memo.md").write_text(res["credit_memo_markdown"], encoding="utf-8")
             t = res["telemetry"]
             print(
@@ -89,7 +97,9 @@ def run_benchmark(
         report["elapsed_seconds"] = elapsed
         report["fresh"] = fresh
         report["thinking_chars"] = sum(d["telemetry"]["thinking_chars"] for d in preds.values())
-        report["context_truncated_calls"] = sum(d["telemetry"]["context_truncated_calls"] for d in preds.values())
+        report["context_truncated_calls"] = sum(
+            d["telemetry"]["context_truncated_calls"] for d in preds.values()
+        )
         out_path = output_dir / f"metrics_report_{run_name}.json"
         out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         ext = report["extraction"]
@@ -97,7 +107,9 @@ def run_benchmark(
         rk = report["risk_detection"]
         eff = report["efficiency"]
         print(
-            f"[{run_name}] {elapsed}s | Text PDF: {ext['text_pdf_correct']}/{ext['text_pdf_total']} ({ext['text_pdf_accuracy_pct']}%) | "
+            f"[{run_name}] {elapsed}s | Text PDF: "
+            f"{ext['text_pdf_correct']}/{ext['text_pdf_total']} ({ext['text_pdf_accuracy_pct']}%) "
+            "| "
             f"Scan: {ext['scan_pdf_correct']}/{ext['scan_pdf_total']} | "
             f"Discrepancy R={disc['recall_pct']}% P={disc['precision_pct']}% | "
             f"Risk R={rk['recall_pct']}% P={rk['precision_pct']}% | "
@@ -107,23 +119,29 @@ def run_benchmark(
             flush=True,
         )
         print(
-            f"[{run_name}] затраты: {eff['llm_calls']} вызовов LLM (живых {eff['llm_calls_live']}), "
+            f"[{run_name}] затраты: {eff['llm_calls']} вызовов LLM (живых "
+            f"{eff['llm_calls_live']}), "
             f"{eff['total_tokens']} токенов ({', '.join(eff['tokens_sources']) or '—'}), "
             f"медиана {eff['tokens_per_dossier']['median']} токенов/досье, "
-            f"повторы verifier {eff['verifier_retry_share_pct']}%, перезапуски контролёра {eff['review_rerun_share_pct']}%, "
+            f"повторы verifier {eff['verifier_retry_share_pct']}%, перезапуски контролёра "
+            f"{eff['review_rerun_share_pct']}%, "
             f"время LLM медиана {eff['llm_seconds_per_dossier']['median']} с/досье",
             flush=True,
         )
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--modes", nargs="+", default=["deterministic", "llm", "hybrid"])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--fresh", action="store_true", help="Не читать и не записывать кэш LLM")
     parser.add_argument("--output-dir", type=Path, default=None, help="Каталог результатов прогона")
     group.add_argument("--cp3", action="store_true", help="Офлайн по отдельному кэшу ЧП3")
-    group.add_argument("--cache-only", action="store_true", help="Только сохранённые ответы LLM, без сети")
+    group.add_argument(
+        "--cache-only", action="store_true", help="Только сохранённые ответы LLM, без сети"
+    )
     parser.add_argument("--model", default=DEFAULT_LLM_MODEL)
     parser.add_argument("--llm-url", default=DEFAULT_OLLAMA_URL)
     parser.add_argument("--provider", choices=("ollama", "openai"), default=DEFAULT_PROVIDER)

@@ -4,6 +4,7 @@
 (согласно главе 3 Артура и главе 4 Якова: 50 000 тыс. ₽ в документе vs 48 млн ₽ в реестре ->
 извлечено 50 млн ₽, расхождение +2 млн ₽).
 """
+
 from __future__ import annotations
 
 from creditlens.contracts import (
@@ -14,10 +15,11 @@ from creditlens.contracts import (
     RiskFlag,
     SourceStatus,
 )
-from creditlens.preprocess import METRIC_NAMES
 from creditlens.court_policy import needs_review
+from creditlens.preprocess import METRIC_NAMES
 
-# Допуск на округление при переводе млн руб. <-> тыс. руб. (до 500 тыс. руб., если одна из единиц — млн руб., иначе 1 тыс. руб.)
+# Допуск на округление при переводе млн руб. <-> тыс. руб. (до 500 тыс. руб., если одна из единиц —
+# млн руб., иначе 1 тыс. руб.)
 ROUNDING_TOLERANCE_RUB = 1_000
 
 
@@ -58,7 +60,9 @@ def reconcile_facts(
                     delta_pct=None,
                     document_ref=df.source_url,
                     registry_ref=rf.source_url if rf else None,
-                    reason="foreign_inn_document" if df.identity_status == "mismatch" else "unverified_inn",
+                    reason="foreign_inn_document"
+                    if df.identity_status == "mismatch"
+                    else "unverified_inn",
                 )
             )
             continue
@@ -150,7 +154,11 @@ def evaluate_risk_rules(
     foreign_header = header_inn and header_inn != target_inn
     if foreign_header or foreign_docs:
         foreign_inn = header_inn if foreign_header else foreign_docs[0].inn
-        refs = [header_ref] if foreign_header and header_ref else [f.source_url for f in foreign_docs[:1]]
+        refs = (
+            [header_ref]
+            if foreign_header and header_ref
+            else [f.source_url for f in foreign_docs[:1]]
+        )
         risks.append(
             RiskFlag(
                 risk_id="risk_foreign_inn",
@@ -158,7 +166,8 @@ def evaluate_risk_rules(
                 severity="high",
                 title="ИНН в документе заёмщика не совпадает с ИНН заявки",
                 description=(
-                    f"В загруженном документе обнаружен ИНН {foreign_inn} вместо целевого {target_inn}. "
+                    f"В загруженном документе обнаружен ИНН {foreign_inn} вместо целевого "
+                    f"{target_inn}. "
                     "Показатели документа заблокированы для присоединения к профилю заёмщика."
                 ),
                 evidence_refs=refs,
@@ -174,7 +183,10 @@ def evaluate_risk_rules(
                 code="OCR_REQUIRED",
                 severity="medium",
                 title="Документ без текстового слоя (требуется OCR / ручная сверка)",
-                description="Загруженный файл не содержит машиночитаемого текста; автоматическое извлечение остановлено.",
+                description=(
+                    "Загруженный файл не содержит машиночитаемого текста; автоматическое "
+                    "извлечение остановлено."
+                ),
                 evidence_refs=[],
                 is_critical=False,
             )
@@ -182,7 +194,11 @@ def evaluate_risk_rules(
 
     # 3. Расхождения между документом компании и ГИР БО ФНС
     unverified = {(f.line_code, f.period) for f in doc_facts if f.identity_status != "verified"}
-    mismatches = [r for r in reconciliation if r.status == "mismatch" and (r.line_code, r.period) not in unverified]
+    mismatches = [
+        r
+        for r in reconciliation
+        if r.status == "mismatch" and (r.line_code, r.period) not in unverified
+    ]
     for mm in mismatches:
         delta_mln = (mm.delta_rub or 0) / 1_000_000
         refs = [x for x in (mm.document_ref, mm.registry_ref) if x]
@@ -193,8 +209,8 @@ def evaluate_risk_rules(
                 severity="high",
                 title=f"Расхождение с ГИР БО: {mm.metric} за {mm.period} г.",
                 description=(
-                    f"В документе компании {(mm.document_value_rub or 0)/1_000_000:,.3f} млн ₽, "
-                    f"в ГИР БО {(mm.registry_value_rub or 0)/1_000_000:,.3f} млн ₽ "
+                    f"В документе компании {(mm.document_value_rub or 0) / 1_000_000:,.3f} млн ₽, "
+                    f"в ГИР БО {(mm.registry_value_rub or 0) / 1_000_000:,.3f} млн ₽ "
                     f"(разница {delta_mln:+,.3f} млн ₽)."
                 ).replace(",", " "),
                 evidence_refs=refs,
@@ -205,7 +221,9 @@ def evaluate_risk_rules(
     # Используем реестровые факты как опорные (или документные с подтверждённым ИНН)
     trusted = {
         (f.line_code, f.period): f
-        for f in (reg_facts if reg_facts else [x for x in doc_facts if x.identity_status == "verified"])
+        for f in (
+            reg_facts if reg_facts else [x for x in doc_facts if x.identity_status == "verified"]
+        )
     }
     years = sorted({yr for (_, yr) in trusted}, reverse=True)
     if years:
@@ -222,7 +240,9 @@ def evaluate_risk_rules(
                     code="NET_LOSS",
                     severity="high",
                     title=f"Чистый убыток за {latest_yr} г.",
-                    description=f"По строке 2400 зафиксирован чистый убыток {loss_mln:,.3f} млн ₽.".replace(",", " "),
+                    description=(
+                        f"По строке 2400 зафиксирован чистый убыток {loss_mln:,.3f} млн ₽."
+                    ).replace(",", " "),
                     evidence_refs=[net_latest.source_url],
                     is_critical=True,
                 )
@@ -238,7 +258,9 @@ def evaluate_risk_rules(
                     code="NEGATIVE_EQUITY",
                     severity="high",
                     title=f"Недостаточный собственный капитал ({latest_yr} г.)",
-                    description=f"Капитал и резервы (строка 1300) составляют {eq_mln:,.3f} млн ₽.".replace(",", " "),
+                    description=(
+                        f"Капитал и резервы (строка 1300) составляют {eq_mln:,.3f} млн ₽."
+                    ).replace(",", " "),
                     evidence_refs=[eq_latest.source_url],
                     is_critical=True,
                 )
@@ -255,7 +277,9 @@ def evaluate_risk_rules(
                         code="ZERO_REVENUE",
                         severity="high",
                         title=f"Нулевая выручка за {latest_yr} г.",
-                        description="По строке 2110 выручка за последний отчётный период равна 0 ₽.",
+                        description=(
+                            "По строке 2110 выручка за последний отчётный период равна 0 ₽."
+                        ),
                         evidence_refs=[rev_cur.source_url],
                         is_critical=True,
                     )
@@ -270,8 +294,9 @@ def evaluate_risk_rules(
                             severity="medium",
                             title=f"Существенное снижение выручки ({drop_pct:.1f}% г/г)",
                             description=(
-                                f"Выручка снизилась с {rev_prev.value_rub/1_000_000:,.3f} млн ₽ ({prev_yr}) "
-                                f"до {rev_cur.value_rub/1_000_000:,.3f} млн ₽ ({latest_yr})."
+                                f"Выручка снизилась с {rev_prev.value_rub / 1_000_000:,.3f} млн ₽ "
+                                f"({prev_yr}) "
+                                f"до {rev_cur.value_rub / 1_000_000:,.3f} млн ₽ ({latest_yr})."
                             ).replace(",", " "),
                             evidence_refs=[rev_cur.source_url, rev_prev.source_url],
                             is_critical=False,
@@ -281,24 +306,39 @@ def evaluate_risk_rules(
     # 7. Арбитражные риски (разделяем ответчика с реальным взысканием и третье лицо / скрытый ИНН)
     for cf in court_facts:
         if cf.identity_status != "verified":
-            risks.append(RiskFlag(
-                risk_id=f"risk_court_unverified_{cf.case_number}",
-                code="COURT_IDENTITY_UNVERIFIED", severity="info",
-                title=f"Дело {cf.case_number}. Принадлежность компании не подтверждена",
-                description=("ИНН в акте отличается от ИНН заёмщика." if cf.identity_status == "mismatch"
-                             else "ИНН заёмщика не подтверждён в публикации.") +
-                            " Сверьте участников по первоисточнику. Сумма не отнесена к заёмщику.",
-                evidence_refs=[cf.source_url], is_critical=False,
-            ))
+            risks.append(
+                RiskFlag(
+                    risk_id=f"risk_court_unverified_{cf.case_number}",
+                    code="COURT_IDENTITY_UNVERIFIED",
+                    severity="info",
+                    title=f"Дело {cf.case_number}. Принадлежность компании не подтверждена",
+                    description=(
+                        "ИНН в акте отличается от ИНН заёмщика."
+                        if cf.identity_status == "mismatch"
+                        else "ИНН заёмщика не подтверждён в публикации."
+                    )
+                    + " Сверьте участников по первоисточнику. Сумма не отнесена к заёмщику.",
+                    evidence_refs=[cf.source_url],
+                    is_critical=False,
+                )
+            )
         elif needs_review(cf):
-            risks.append(RiskFlag(
-                risk_id=f"risk_court_review_{cf.case_number}",
-                code="COURT_NEEDS_REVIEW", severity="info",
-                title=f"Дело {cf.case_number} требует проверки",
-                description="Взыскание с заёмщика не подтверждено. Проверьте первоисточник.",
-                evidence_refs=[cf.source_url], is_critical=False,
-            ))
-        elif cf.company_role == "defendant" and cf.awarded_against_target_rub is not None and cf.awarded_against_target_rub > 0:
+            risks.append(
+                RiskFlag(
+                    risk_id=f"risk_court_review_{cf.case_number}",
+                    code="COURT_NEEDS_REVIEW",
+                    severity="info",
+                    title=f"Дело {cf.case_number} требует проверки",
+                    description="Взыскание с заёмщика не подтверждено. Проверьте первоисточник.",
+                    evidence_refs=[cf.source_url],
+                    is_critical=False,
+                )
+            )
+        elif (
+            cf.company_role == "defendant"
+            and cf.awarded_against_target_rub is not None
+            and cf.awarded_against_target_rub > 0
+        ):
             risks.append(
                 RiskFlag(
                     risk_id=f"risk_court_defendant_{cf.case_number}",
@@ -306,7 +346,8 @@ def evaluate_risk_rules(
                     severity="high",
                     title=f"Взыскание с заёмщика по делу {cf.case_number}",
                     description=(
-                        f"Компания выступает ответчиком; сумма взыскания {cf.awarded_against_target_rub:,.2f} ₽ "
+                        "Компания выступает ответчиком; сумма взыскания "
+                        f"{cf.awarded_against_target_rub:,.2f} ₽ "
                         f"(статус ИНН в акте: {cf.identity_status})."
                     ).replace(",", " "),
                     evidence_refs=[cf.source_url],

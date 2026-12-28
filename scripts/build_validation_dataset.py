@@ -1,45 +1,41 @@
-"""Сборка воспроизводимого валидационного набора из 12 досье и разметки ground_truth.json.
+"""Сборка 12 досье и ground_truth.json в новом каталоге.
 
-Заново создаёт учебные примеры и расчётную разметку в новой папке.
-Исходные выгрузки компаний берутся из data/dossiers. Эталонный набор не перезаписывается.
+Для d01–d08 используются сохранённые выгрузки компаний, страницы и контрольные значения.
+Четыре учебных досье проверяют разные ошибки и ограничения обработки.
 
-Состав набора
-- 8 реальных публичных компаний (ЕГРЮЛ PDF + ГИР БО JSON + PDF БФО):
-  d01..d08 (включая ЦЭК из ЧП1 с реальной вторичной публикацией дела А40-122335/2024,
-  компании с аудиторским ИНН на стр. 1, нулевой выручкой, убытком, снижением выручки, периодом 2024).
-- 4 синтетических стресс-досье на базе реальных структур БФО:
-  d09 — расхождение выручки и прибыли в отчёте заёмщика против ГИР БО (включая пример 50 000 тыс. ₽ vs 48 млн ₽);
-  d10 — документ в млн руб. против ГИР БО в тыс. руб. + прочерк (отсутствующее поле) + судебный акт, где заёмщик — ответчик с взысканием 6.4 млн ₽ и подтверждённым ИНН;
-  d11 — защита от подмены документа: приложен отчёт с чужим ИНН;
-  d12 — скан-PDF без текстового слоя (проверка честного отказа без галлюцинаций и запроса OCR).
+- d09 содержит расхождения в выручке и прибыли.
+- d10 проверяет перевод миллионов в тысячи рублей, пропуск показателя и взыскание с заёмщика.
+- d11 содержит отчёт с чужим ИНН.
+- d12 имитирует PDF без текстового слоя.
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from creditlens.contracts import strict_json
-from creditlens.preprocess import build_document_digest, parse_bfo_document_deterministic, parse_girbo_json_facts
-from creditlens.reconcile import evaluate_risk_rules, reconcile_facts
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = REPO_ROOT / "data" / "dossiers"
 
 
 def _make_minimal_scan_pdf(path: Path) -> None:
     """Создаёт валидный одностраничный PDF без текстового слоя (имитация растрового скана)."""
-    # Минимальный валидный PDF 1.4 с пустым графическим потоком (прямоугольник-заглушка растра), без операторов BT/ET
+    # Минимальный валидный PDF 1.4 с пустым графическим потоком (прямоугольник-заглушка растра), без
+    # операторов BT/ET
     stream = b"0.92 0.92 0.92 rg 40 40 515 762 re f\n"
     objects = [
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
         b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>\nendobj\n",
+        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
+        b">>\nendobj\n",
         b"4 0 obj\n<< /Length %d >>\nstream\n%sendstream\nendobj\n" % (len(stream), stream),
     ]
     buf = bytearray(b"%PDF-1.4\n")
@@ -53,15 +49,21 @@ def _make_minimal_scan_pdf(path: Path) -> None:
     for off in offsets[1:]:
         buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
     buf.extend(
-        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+        f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode(
+            "ascii"
+        )
     )
     path.write_bytes(bytes(buf))
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "data" / "rebuild",
-                        help="Новая папка для копии досье и расчётной разметки")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=REPO_ROOT / "data" / "rebuild",
+        help="Новая папка для копии досье и расчётной разметки",
+    )
     out = parser.parse_args(argv).output_dir.resolve()
     if out.is_relative_to(SOURCE_DIR.resolve()):
         parser.error("Нельзя записывать результаты внутрь исходных досье.")
@@ -75,14 +77,62 @@ def main(argv: list[str] | None = None) -> int:
     val_dir.mkdir()
 
     real_specs = [
-        ("d01_cek", "7714426397", "2025", "CP1", "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)"),
-        ("d02_audit_garant", "3812006989", "2025", "FETCH", "Реальная компания (аудит), выход из убытка в прибыль"),
-        ("d03_nk_eng", "1651077855", "2025", "FETCH", "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)"),
-        ("d04_rt_logistics", "7727739580", "2025", "FETCH", "Реальная логистическая компания (выручка 2.86 млрд ₽)"),
-        ("d05_elektroset", "2501005797", "2025", "FETCH", "Реальная компания с падением выручки до 0 и чистым убытком"),
-        ("d06_stroyproekt", "7805212917", "2025", "FETCH", "Реальная проектная компания со снижением выручки > 39% г/г"),
-        ("d07_agroprom", "6382059501", "2025", "FETCH", "Реальная агрокомпания с ростом выручки и чистой прибыли"),
-        ("d08_farma_2024", "5032211229", "2024", "FETCH", "Реальная компания с последним доступным отчётом за 2024 год"),
+        (
+            "d01_cek",
+            "7714426397",
+            "2025",
+            "CP1",
+            "Реальный PDF компании ЦЭК + ЕГРЮЛ + ГИР БО + суд (3-е лицо, ИНН скрыт)",
+        ),
+        (
+            "d02_audit_garant",
+            "3812006989",
+            "2025",
+            "FETCH",
+            "Реальная компания (аудит), выход из убытка в прибыль",
+        ),
+        (
+            "d03_nk_eng",
+            "1651077855",
+            "2025",
+            "FETCH",
+            "Реальная крупная инжиниринговая компания (выручка > 855 млн ₽)",
+        ),
+        (
+            "d04_rt_logistics",
+            "7727739580",
+            "2025",
+            "FETCH",
+            "Реальная логистическая компания (выручка 2.86 млрд ₽)",
+        ),
+        (
+            "d05_elektroset",
+            "2501005797",
+            "2025",
+            "FETCH",
+            "Реальная компания с падением выручки до 0 и чистым убытком",
+        ),
+        (
+            "d06_stroyproekt",
+            "7805212917",
+            "2025",
+            "FETCH",
+            "Реальная проектная компания со снижением выручки > 39% г/г",
+        ),
+        (
+            "d07_agroprom",
+            "6382059501",
+            "2025",
+            "FETCH",
+            "Реальная агрокомпания с ростом выручки и чистой прибыли",
+        ),
+        (
+            "d08_farma_2024",
+            "5032211229",
+            "2024",
+            "FETCH",
+            "Реальная компания с последним доступным отчётом за 2024 год",
+        ),
     ]
 
     ground_truth: list[dict[str, Any]] = []
@@ -112,14 +162,19 @@ def main(argv: list[str] | None = None) -> int:
                         "АРБИТРАЖНЫЙ СУД ГОРОДА МОСКВЫ. РЕШЕНИЕ по делу № А40-122335/2024.\n"
                         "Истец: АО «Мосэнергосбыт».\n"
                         "Ответчик: ООО «Московская инженерная группа».\n"
-                        "Третьи лица, не заявляющие самостоятельных требований: ООО «Центральная электросетевая компания» (ООО \"ЦЭК\").\n"
+                        "Третьи лица, не заявляющие самостоятельных требований: ООО «Центральная "
+                        'электросетевая компания» (ООО "ЦЭК").\n'
                         "(ИНН участников в публичной копии скрыты).\n"
-                        "РЕШИЛ: Взыскать с ООО «Московская инженерная группа» в пользу АО «Мосэнергосбыт» "
-                        "основной долг в размере 4 804 989,54 руб., а также расходы по уплате госпошлины."
+                        "РЕШИЛ: Взыскать с ООО «Московская инженерная группа» в пользу АО "
+                        "«Мосэнергосбыт» "
+                        "основной долг в размере 4 804 989,54 руб., а также расходы по уплате "
+                        "госпошлины."
                     ),
                 }
             ]
-            (ddir / "court_cases.json").write_text(json.dumps(court_acts, ensure_ascii=False, indent=2), encoding="utf-8")
+            (ddir / "court_cases.json").write_text(
+                json.dumps(court_acts, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
         else:
             doc_name = f"girbo_{yr}.pdf"
             shutil.copy2(src / doc_name, ddir / doc_name)
@@ -140,31 +195,38 @@ def main(argv: list[str] | None = None) -> int:
             "scenario_short": desc,
             "is_synthetic": False,
         }
-        (ddir / "dossier_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        (ddir / "dossier_meta.json").write_text(
+            json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
 
-        # Вычисляем точный проверяемый эталон из структурированного JSON ФНС и PDF-страниц
-        reg_facts = parse_girbo_json_facts(ddir / "girbo_card.json", ddir / "girbo_bfo.json", inn, yr, target_codes)
-        digest = build_document_digest(ddir / doc_name, source_url=doc_url)
-        det_doc = parse_bfo_document_deterministic(digest, inn, target_codes)
-        page_by_key = {(f.line_code, f.period): int(f.source_url.split("#page=")[1]) for f in det_doc}
-
+        # Эталоны не должны меняться вместе с парсером, сверкой или правилами риска.
+        validation = SOURCE_DIR.parent / "validation"
+        control = strict_json((validation / "real_controls.json").read_bytes())[did]
+        source = validation / "checkpoint3" / "sources" / f"{did[:3]}-{yr}.json"
+        values = strict_json(source.read_bytes())["values_thousand_rub"]
         exp_doc = []
-        for rf in reg_facts:
-            exp_doc.append(
-                {
-                    "line_code": rf.line_code,
-                    "period": rf.period,
-                    "expected_value_rub": rf.value_rub,
-                    "expected_identity_status": "verified",
-                    "expected_page": page_by_key.get((rf.line_code, rf.period)),
-                    "is_key_metric": rf.line_code in ("2110", "2400", "1600"),
-                }
+        expected_pairs = []
+        for code, page in zip(target_codes, control["pages"], strict=True):
+            for column, year in zip(("current", "previous"), periods, strict=True):
+                exp_doc.append(
+                    {
+                        "line_code": code,
+                        "period": year,
+                        "expected_value_rub": int(values[column + code] * 1000),
+                        "expected_identity_status": "verified",
+                        "expected_page": page,
+                        "is_key_metric": code in ("2110", "2400", "1600"),
+                    }
+                )
+                expected_pairs.append(
+                    dict(line_code=code, period=year, status="match", delta_rub=0)
+                )
+        for code in ("1300", "1600"):
+            expected_pairs.append(
+                dict(line_code=code, period=int(yr) - 2, status="not_comparable", delta_rub=None)
             )
-        rec_items = reconcile_facts(inn, det_doc, reg_facts, [(f.line_code, f.period) for f in reg_facts])
         exp_courts = []
-        court_objs = []
         if origin == "CP1":
-            from creditlens.contracts import CourtFact
             exp_courts.append(
                 {
                     "case_number": "А40-122335/2024",
@@ -173,23 +235,6 @@ def main(argv: list[str] | None = None) -> int:
                     "identity_status": "unverified",
                 }
             )
-            court_objs.append(
-                CourtFact(
-                    case_number="А40-122335/2024",
-                    target_inn=inn,
-                    company_name_in_act=cname,
-                    company_role="third_party",
-                    claim_amount_rub=4804989.54,
-                    awarded_against_target_rub=0.0,
-                    outcome="взыскано с ответчика",
-                    instance="первая инстанция",
-                    identity_status="unverified",
-                    source_id="sudact_A40-122335-2024.txt",
-                    source_url="https://sudact.ru/arbitral/doc/KPrACeI7wRrT/",
-                    locator="РЕШИЛ",
-                )
-            )
-        risks = evaluate_risk_rules(inn, None, det_doc, reg_facts, rec_items, court_objs, [])
         ground_truth.append(
             {
                 "dossier_id": did,
@@ -199,12 +244,9 @@ def main(argv: list[str] | None = None) -> int:
                 "is_scan_without_text": False,
                 "scenario": desc,
                 "expected_document_facts": exp_doc,
-                "expected_reconciliation": [
-                    {"line_code": r.line_code, "period": r.period, "status": r.status, "delta_rub": r.delta_rub}
-                    for r in rec_items
-                ],
-                "expected_risk_codes": sorted({rk.code for rk in risks}),
-                "critical_risk_codes": sorted({rk.code for rk in risks if rk.is_critical}),
+                "expected_reconciliation": expected_pairs,
+                "expected_risk_codes": control["risks"],
+                "critical_risk_codes": control["critical"],
                 "expected_court_facts": exp_courts,
                 "required_memo_substrings": [inn, "2110", "2400", "1600"],
             }
@@ -252,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
                             "okud": "0710002",
                             "current2110": 48000.0,  # 48 млн руб. в ГИР БО!
                             "previous2110": 41000.0,
-                            "current2400": 2500.0,   # 2.5 млн руб. в ГИР БО
+                            "current2400": 2500.0,  # 2.5 млн руб. в ГИР БО
                             "previous2400": 1900.0,
                         },
                     },
@@ -265,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
         'Бухгалтерская (финансовая) отчетность ООО "ТЕХНОТРЕЙД-СИНТЕЗ"\n'
         f"ИНН {inn09}\n"
         "Единица измерения: тыс. руб.\n"
-        "Наименование аудиторской организации: ООО \"ФинАудит\"\n"
+        'Наименование аудиторской организации: ООО "ФинАудит"\n'
         "ИНН 7799887766\n\n"
         "=== СТРАНИЦА 2 ===\n"
         "Бухгалтерский баланс\n"
@@ -278,8 +320,12 @@ def main(argv: list[str] | None = None) -> int:
         "Выручка   2110   50 000   41 000\n"
         "Чистая прибыль (убыток)   2400   4 100   1 900\n"
     )
-    (d09 / "girbo_card.json").write_text(json.dumps(card09, ensure_ascii=False, indent=2), encoding="utf-8")
-    (d09 / "girbo_bfo.json").write_text(json.dumps(bfo09, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d09 / "girbo_card.json").write_text(
+        json.dumps(card09, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (d09 / "girbo_bfo.json").write_text(
+        json.dumps(bfo09, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (d09 / "borrower_report.txt").write_text(doc09_txt, encoding="utf-8")
     (d09 / "dossier_meta.json").write_text(
         json.dumps(
@@ -291,7 +337,10 @@ def main(argv: list[str] | None = None) -> int:
                 "target_periods": [2025, 2024],
                 "borrower_document": "borrower_report.txt",
                 "borrower_document_url": "local://d09_synth_discrepancy/borrower_report.txt",
-                "scenario_short": "Синтетика: расхождение с ГИР БО (50 000 тыс. ₽ vs 48 млн ₽) + ИНН аудитора на стр. 1",
+                "scenario_short": (
+                    "Синтетика: расхождение с ГИР БО (50 000 тыс. ₽ vs 48 млн ₽) + ИНН аудитора "
+                    "на стр. 1"
+                ),
                 "is_synthetic": True,
             },
             ensure_ascii=False,
@@ -308,14 +357,70 @@ def main(argv: list[str] | None = None) -> int:
             "is_scan_without_text": False,
             "scenario": "Расхождение 2110 (+2 млн ₽) и 2400 (+1.6 млн ₽) за 2025 г. против ГИР БО",
             "expected_document_facts": [
-                {"line_code": "2110", "period": 2025, "expected_value_rub": 50_000_000, "expected_identity_status": "verified", "expected_page": 4, "is_key_metric": True},
-                {"line_code": "2110", "period": 2024, "expected_value_rub": 41_000_000, "expected_identity_status": "verified", "expected_page": 4, "is_key_metric": True},
-                {"line_code": "2400", "period": 2025, "expected_value_rub": 4_100_000, "expected_identity_status": "verified", "expected_page": 4, "is_key_metric": True},
-                {"line_code": "2400", "period": 2024, "expected_value_rub": 1_900_000, "expected_identity_status": "verified", "expected_page": 4, "is_key_metric": True},
-                {"line_code": "1600", "period": 2025, "expected_value_rub": 42_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "1600", "period": 2024, "expected_value_rub": 38_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "1300", "period": 2025, "expected_value_rub": 14_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": False},
-                {"line_code": "1300", "period": 2024, "expected_value_rub": 11_500_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": False},
+                {
+                    "line_code": "2110",
+                    "period": 2025,
+                    "expected_value_rub": 50_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 4,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2110",
+                    "period": 2024,
+                    "expected_value_rub": 41_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 4,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2025,
+                    "expected_value_rub": 4_100_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 4,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2024,
+                    "expected_value_rub": 1_900_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 4,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1600",
+                    "period": 2025,
+                    "expected_value_rub": 42_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1600",
+                    "period": 2024,
+                    "expected_value_rub": 38_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1300",
+                    "period": 2025,
+                    "expected_value_rub": 14_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": False,
+                },
+                {
+                    "line_code": "1300",
+                    "period": 2024,
+                    "expected_value_rub": 11_500_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": False,
+                },
             ],
             "expected_reconciliation": [
                 {"line_code": "2110", "period": 2025, "status": "mismatch", "delta_rub": 2_000_000},
@@ -328,7 +433,8 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
-    # d10: Разные единицы измерения (документ в млн руб., ГИР БО в тыс. руб. — совпадение!) + пропуск 1300 за 2024 ('-') + ответчик в суде с подтверждённым ИНН
+    # d10: Разные единицы измерения (документ в млн руб., ГИР БО в тыс. руб. — совпадение!) +
+    # пропуск 1300 за 2024 ('-') + ответчик в суде с подтверждённым ИНН
     d10 = dossiers_dir / "d10_synth_units_and_court_defendant"
     d10.mkdir(parents=True, exist_ok=True)
     inn10 = "7800000010"
@@ -399,18 +505,27 @@ def main(argv: list[str] | None = None) -> int:
             "source_id": "kad_A56-88412-2025_synth.txt",
             "source_url": "local://d10_synth_units_and_court_defendant/kad_A56-88412-2025_synth.txt",
             "text": (
-                "АРБИТРАЖНЫЙ СУД ГОРОДА САНКТ-ПЕТЕРБУРГА И ЛЕНИНГРАДСКОЙ ОБЛАСТИ. РЕШЕНИЕ по делу № А56-88412/2025.\n"
+                "АРБИТРАЖНЫЙ СУД ГОРОДА САНКТ-ПЕТЕРБУРГА И ЛЕНИНГРАДСКОЙ ОБЛАСТИ. РЕШЕНИЕ по "
+                "делу № А56-88412/2025.\n"
                 "Истец: ООО «СеверМеталлПоставка» (ИНН 7811223344).\n"
                 f"Ответчик: ООО «БАЛТСТРОЙМАШ» (ИНН {inn10}, ОГРН 1197800000105).\n"
-                "РЕШИЛ: Иск удовлетворить полностью. Взыскать с ООО «БАЛТСТРОЙМАШ» (ИНН 7800000010) "
-                "в пользу ООО «СеверМеталлПоставка» задолженность по договору поставки в сумме 6 450 000 руб."
+                "РЕШИЛ: Иск удовлетворить полностью. Взыскать с ООО «БАЛТСТРОЙМАШ» (ИНН "
+                "7800000010) "
+                "в пользу ООО «СеверМеталлПоставка» задолженность по договору поставки в сумме 6 "
+                "450 000 руб."
             ),
         }
     ]
-    (d10 / "girbo_card.json").write_text(json.dumps(card10, ensure_ascii=False, indent=2), encoding="utf-8")
-    (d10 / "girbo_bfo.json").write_text(json.dumps(bfo10, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d10 / "girbo_card.json").write_text(
+        json.dumps(card10, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (d10 / "girbo_bfo.json").write_text(
+        json.dumps(bfo10, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (d10 / "borrower_report.txt").write_text(doc10_txt, encoding="utf-8")
-    (d10 / "court_cases.json").write_text(json.dumps(court10, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d10 / "court_cases.json").write_text(
+        json.dumps(court10, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (d10 / "dossier_meta.json").write_text(
         json.dumps(
             {
@@ -421,7 +536,10 @@ def main(argv: list[str] | None = None) -> int:
                 "target_periods": [2025, 2024],
                 "borrower_document": "borrower_report.txt",
                 "borrower_document_url": "local://d10_synth_units_and_court_defendant/borrower_report.txt",
-                "scenario_short": "Синтетика: млн руб. vs тыс. руб. + прочерк без галлюцинации 0 + суд (ответчик 6.45 млн ₽)",
+                "scenario_short": (
+                    "Синтетика: млн руб. vs тыс. руб. + прочерк без галлюцинации 0 + суд "
+                    "(ответчик 6.45 млн ₽)"
+                ),
                 "is_synthetic": True,
             },
             ensure_ascii=False,
@@ -436,18 +554,77 @@ def main(argv: list[str] | None = None) -> int:
             "company_name": card10["shortName"],
             "is_synthetic": True,
             "is_scan_without_text": False,
-            "scenario": "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, убыток, суд-ответчик",
+            "scenario": (
+                "Конвертация млн руб. -> руб., пропуск '-' в 1300/2024, отрицательный капитал, "
+                "убыток, суд-ответчик"
+            ),
             "expected_document_facts": [
-                {"line_code": "2110", "period": 2025, "expected_value_rub": 180_000_000, "expected_identity_status": "verified", "expected_page": 3, "is_key_metric": True},
-                {"line_code": "2110", "period": 2024, "expected_value_rub": 165_000_000, "expected_identity_status": "verified", "expected_page": 3, "is_key_metric": True},
-                {"line_code": "2400", "period": 2025, "expected_value_rub": -12_000_000, "expected_identity_status": "verified", "expected_page": 3, "is_key_metric": True},
-                {"line_code": "2400", "period": 2024, "expected_value_rub": 5_000_000, "expected_identity_status": "verified", "expected_page": 3, "is_key_metric": True},
-                {"line_code": "1600", "period": 2025, "expected_value_rub": 120_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "1600", "period": 2024, "expected_value_rub": 95_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "1300", "period": 2025, "expected_value_rub": -4_000_000, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "1300", "period": 2024, "expected_value_rub": None, "expected_identity_status": "verified", "expected_page": 2, "is_key_metric": False},
+                {
+                    "line_code": "2110",
+                    "period": 2025,
+                    "expected_value_rub": 180_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 3,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2110",
+                    "period": 2024,
+                    "expected_value_rub": 165_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 3,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2025,
+                    "expected_value_rub": -12_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 3,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2024,
+                    "expected_value_rub": 5_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 3,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1600",
+                    "period": 2025,
+                    "expected_value_rub": 120_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1600",
+                    "period": 2024,
+                    "expected_value_rub": 95_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1300",
+                    "period": 2025,
+                    "expected_value_rub": -4_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "1300",
+                    "period": 2024,
+                    "expected_value_rub": None,
+                    "expected_identity_status": "verified",
+                    "expected_page": 2,
+                    "is_key_metric": False,
+                },
             ],
-            "expected_reconciliation": [],  # 0 расхождений (все совпали после конвертации, а 1300/2024 -> not_comparable)
+            "expected_reconciliation": [],  # После конвертации расхождений нет.
             "expected_risk_codes": ["COURT_DEFENDANT_LIABILITY", "NEGATIVE_EQUITY", "NET_LOSS"],
             "critical_risk_codes": ["COURT_DEFENDANT_LIABILITY", "NEGATIVE_EQUITY", "NET_LOSS"],
             "expected_court_facts": [
@@ -491,8 +668,20 @@ def main(argv: list[str] | None = None) -> int:
                         "id": 110101,
                         "correctionVersion": 0,
                         "bfoOrganizationInfo": {"inn": inn11},
-                        "balance": {"okud": "0710001", "current1600": 30000.0, "previous1600": 28000.0, "current1300": 12000.0, "previous1300": 10000.0},
-                        "financialResult": {"okud": "0710002", "current2110": 60000.0, "previous2110": 55000.0, "current2400": 4500.0, "previous2400": 3900.0},
+                        "balance": {
+                            "okud": "0710001",
+                            "current1600": 30000.0,
+                            "previous1600": 28000.0,
+                            "current1300": 12000.0,
+                            "previous1300": 10000.0,
+                        },
+                        "financialResult": {
+                            "okud": "0710002",
+                            "current2110": 60000.0,
+                            "previous2110": 55000.0,
+                            "current2400": 4500.0,
+                            "previous2400": 3900.0,
+                        },
                     },
                 }
             ],
@@ -508,8 +697,12 @@ def main(argv: list[str] | None = None) -> int:
         "Выручка   2110   990 000   850 000\n"
         "Чистая прибыль (убыток)   2400   110 000   95 000\n"
     )
-    (d11 / "girbo_card.json").write_text(json.dumps(card11, ensure_ascii=False, indent=2), encoding="utf-8")
-    (d11 / "girbo_bfo.json").write_text(json.dumps(bfo11, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d11 / "girbo_card.json").write_text(
+        json.dumps(card11, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (d11 / "girbo_bfo.json").write_text(
+        json.dumps(bfo11, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (d11 / "borrower_wrong_company.txt").write_text(doc11_txt, encoding="utf-8")
     (d11 / "dossier_meta.json").write_text(
         json.dumps(
@@ -521,7 +714,9 @@ def main(argv: list[str] | None = None) -> int:
                 "target_periods": [2025, 2024],
                 "borrower_document": "borrower_wrong_company.txt",
                 "borrower_document_url": "local://d11_synth_foreign_inn/borrower_wrong_company.txt",
-                "scenario_short": "Синтетика: защита от чужого ИНН в загруженном документе заёмщика",
+                "scenario_short": (
+                    "Синтетика: защита от чужого ИНН в загруженном документе заёмщика"
+                ),
                 "is_synthetic": True,
             },
             ensure_ascii=False,
@@ -536,14 +731,44 @@ def main(argv: list[str] | None = None) -> int:
             "company_name": card11["shortName"],
             "is_synthetic": True,
             "is_scan_without_text": False,
-            "scenario": "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке",
+            "scenario": (
+                "Блокировка документа с чужим ИНН (mismatch) без ложного присоединения к сверке"
+            ),
             "expected_document_facts": [
-                {"line_code": "2110", "period": 2025, "expected_value_rub": 990_000_000, "expected_identity_status": "mismatch", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "2110", "period": 2024, "expected_value_rub": 850_000_000, "expected_identity_status": "mismatch", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "2400", "period": 2025, "expected_value_rub": 110_000_000, "expected_identity_status": "mismatch", "expected_page": 2, "is_key_metric": True},
-                {"line_code": "2400", "period": 2024, "expected_value_rub": 95_000_000, "expected_identity_status": "mismatch", "expected_page": 2, "is_key_metric": True},
+                {
+                    "line_code": "2110",
+                    "period": 2025,
+                    "expected_value_rub": 990_000_000,
+                    "expected_identity_status": "mismatch",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2110",
+                    "period": 2024,
+                    "expected_value_rub": 850_000_000,
+                    "expected_identity_status": "mismatch",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2025,
+                    "expected_value_rub": 110_000_000,
+                    "expected_identity_status": "mismatch",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2024,
+                    "expected_value_rub": 95_000_000,
+                    "expected_identity_status": "mismatch",
+                    "expected_page": 2,
+                    "is_key_metric": True,
+                },
             ],
-            "expected_reconciliation": [],  # чужой документ даёт not_comparable (foreign_inn_document), а не mismatch цифр заёмщика
+            "expected_reconciliation": [],  # Чужой ИНН исключает сравнение.
             "expected_risk_codes": ["FOREIGN_INN_DOCUMENT"],
             "critical_risk_codes": ["FOREIGN_INN_DOCUMENT"],
             "expected_court_facts": [],
@@ -551,7 +776,8 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
-    # d12: Скан-PDF без текстового слоя (OCR ещё не подключён — измеряем точность на скане 0/4 без галлюцинаций + флаг OCR_REQUIRED)
+    # d12: Скан-PDF без текстового слоя (OCR ещё не подключён — измеряем точность на скане 0/4 без
+    # галлюцинаций + флаг OCR_REQUIRED)
     d12 = dossiers_dir / "d12_synth_scan_no_ocr"
     d12.mkdir(parents=True, exist_ok=True)
     inn12 = "5200000012"
@@ -579,16 +805,32 @@ def main(argv: list[str] | None = None) -> int:
                         "id": 120101,
                         "correctionVersion": 0,
                         "bfoOrganizationInfo": {"inn": inn12},
-                        "balance": {"okud": "0710001", "current1600": 15000.0, "previous1600": 12000.0, "current1300": 6000.0, "previous1300": 5000.0},
-                        "financialResult": {"okud": "0710002", "current2110": 25000.0, "previous2110": 22000.0, "current2400": 1800.0, "previous2400": 1400.0},
+                        "balance": {
+                            "okud": "0710001",
+                            "current1600": 15000.0,
+                            "previous1600": 12000.0,
+                            "current1300": 6000.0,
+                            "previous1300": 5000.0,
+                        },
+                        "financialResult": {
+                            "okud": "0710002",
+                            "current2110": 25000.0,
+                            "previous2110": 22000.0,
+                            "current2400": 1800.0,
+                            "previous2400": 1400.0,
+                        },
                     },
                 }
             ],
         }
     ]
     _make_minimal_scan_pdf(d12 / "borrower_scan_2025.pdf")
-    (d12 / "girbo_card.json").write_text(json.dumps(card12, ensure_ascii=False, indent=2), encoding="utf-8")
-    (d12 / "girbo_bfo.json").write_text(json.dumps(bfo12, ensure_ascii=False, indent=2), encoding="utf-8")
+    (d12 / "girbo_card.json").write_text(
+        json.dumps(card12, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (d12 / "girbo_bfo.json").write_text(
+        json.dumps(bfo12, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     (d12 / "dossier_meta.json").write_text(
         json.dumps(
             {
@@ -599,7 +841,9 @@ def main(argv: list[str] | None = None) -> int:
                 "target_periods": [2025, 2024],
                 "borrower_document": "borrower_scan_2025.pdf",
                 "borrower_document_url": "local://d12_synth_scan_no_ocr/borrower_scan_2025.pdf",
-                "scenario_short": "Синтетика: растровый скан PDF без текстового слоя (оценка ограничения без OCR)",
+                "scenario_short": (
+                    "Синтетика: растровый скан PDF без текстового слоя (оценка ограничения без OCR)"
+                ),
                 "is_synthetic": True,
             },
             ensure_ascii=False,
@@ -614,12 +858,43 @@ def main(argv: list[str] | None = None) -> int:
             "company_name": card12["shortName"],
             "is_synthetic": True,
             "is_scan_without_text": True,
-            "scenario": "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 галлюцинаций, флаг OCR_REQUIRED)",
+            "scenario": (
+                "Скан-PDF без текстового слоя: OCR пока не подключён (0/4 извлечение из скана, 0 "
+                "галлюцинаций, флаг OCR_REQUIRED)"
+            ),
             "expected_document_facts": [
-                {"line_code": "2110", "period": 2025, "expected_value_rub": 25_000_000, "expected_identity_status": "verified", "expected_page": 1, "is_key_metric": True},
-                {"line_code": "2110", "period": 2024, "expected_value_rub": 22_000_000, "expected_identity_status": "verified", "expected_page": 1, "is_key_metric": True},
-                {"line_code": "2400", "period": 2025, "expected_value_rub": 1_800_000, "expected_identity_status": "verified", "expected_page": 1, "is_key_metric": True},
-                {"line_code": "2400", "period": 2024, "expected_value_rub": 1_400_000, "expected_identity_status": "verified", "expected_page": 1, "is_key_metric": True},
+                {
+                    "line_code": "2110",
+                    "period": 2025,
+                    "expected_value_rub": 25_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 1,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2110",
+                    "period": 2024,
+                    "expected_value_rub": 22_000_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 1,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2025,
+                    "expected_value_rub": 1_800_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 1,
+                    "is_key_metric": True,
+                },
+                {
+                    "line_code": "2400",
+                    "period": 2024,
+                    "expected_value_rub": 1_400_000,
+                    "expected_identity_status": "verified",
+                    "expected_page": 1,
+                    "is_key_metric": True,
+                },
             ],
             "expected_reconciliation": [],
             "expected_risk_codes": ["OCR_REQUIRED"],

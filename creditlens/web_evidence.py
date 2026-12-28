@@ -1,4 +1,5 @@
 """Представление двух годовых отчётов и исходных страниц без сетевых запросов."""
+
 from html import escape
 from typing import Any
 
@@ -22,7 +23,10 @@ def render_history(history: dict[str, Any] | None) -> str:
             if url.startswith("https://bo.nalog.gov.ru/"):
                 label = f'<a href="{escape(url)}" target="_blank" rel="noopener">{label}</a>'
             version = report.get("correction_version")
-            detail = f"корр. {version if version is not None else '—'} · ID {report.get('correction_id')}"
+            detail = (
+                f"корр. {version if version is not None else '—'} · ID "
+                f"{report.get('correction_id')}"
+            )
             if report.get("knd"):
                 detail += f" · КНД {report['knd']}"
             sources.append(f"{label} · {escape(detail)}")
@@ -39,19 +43,19 @@ def render_history(history: dict[str, Any] | None) -> str:
             for key in ("annual_value_rub", "comparative_value_rub", "delta_rub")
         )
         rows.append(
-            f'<tr><td>{escape(item["metric"])} · {escape(item["line_code"])}</td>{values}'
+            f"<tr><td>{escape(item['metric'])} · {escape(item['line_code'])}</td>{values}"
             f'<td><span class="badge {cls}">{labels[status]}</span></td></tr>'
         )
     prior, latest = int(previous["year"]), int(current["year"])
     return f"""
     <section class="card history" id="history">
       <h2>ГИР БО · Два отчёта за {prior} и {latest} годы</h2>
-      <div class="sources">{'<br>'.join(sources)}</div>
+      <div class="sources">{"<br>".join(sources)}</div>
       <p>Показатели за {prior} год в рублях. Разница показывает, как изменилась
       сумма в сравнительной колонке отчёта за {latest} год.</p>
       <div class="scroll"><table><thead><tr><th>Строка</th><th class="num">За {prior}</th>
       <th class="num">В отчёте {latest}</th><th class="num">Разница</th><th>Сверка</th></tr></thead>
-      <tbody>{''.join(rows)}</tbody></table></div>
+      <tbody>{"".join(rows)}</tbody></table></div>
       <p>Различия между версиями требуют проверки. Сверка документа заёмщика приведена отдельно.</p>
     </section>"""
 
@@ -59,7 +63,7 @@ def render_history(history: dict[str, Any] | None) -> str:
 def render_pages(pages: list[dict[str, Any]]) -> str:
     return "".join(
         f'<section class="card original" id="page={int(p["page"])}">'
-        f'<h2>Исходный текст · стр. {int(p["page"])}</h2>'
+        f"<h2>Исходный текст · стр. {int(p['page'])}</h2>"
         f'<pre class="memo">{escape(p["text"])}</pre>'
         '<a href="#reconciliation">Вернуться к сверке</a></section>'
         for p in pages

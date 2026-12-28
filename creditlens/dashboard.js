@@ -1,9 +1,9 @@
 const menu = document.querySelector('#menu');
 function toggleMenu(open) {
   document.body.classList.toggle('expanded', open);
-  menu.setAttribute('aria-expanded', String(open));
+  menu?.setAttribute('aria-expanded', String(open));
 }
-menu.onclick = () => toggleMenu(!document.body.classList.contains('expanded'));
+if (menu) menu.onclick = () => toggleMenu(!document.body.classList.contains('expanded'));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
 document.addEventListener('click', e => {
   const button = e.target.closest('[data-dialog]');
@@ -27,12 +27,26 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) document.querySelectorAll('form button').forEach(button => {
     button.disabled = false;
     button.textContent = button.closest('#custom') ? 'Проверить компанию' :
-      button.closest('.example-editor') ? 'Сверить копию' : 'Запустить демо';
+      button.closest('.example-editor') ? 'Сверить копию' : 'Открыть пример';
   });
 });
 const file = document.getElementById('file');
-file.addEventListener('change', () => {
+file?.addEventListener('change', () => {
   document.getElementById('filename').textContent = file.files[0]?.name || 'Выберите файл';
 });
 
 document.querySelector('#print-memo')?.addEventListener('click', () => window.print());
+
+const extraction = document.querySelector('#custom-mode');
+if (extraction) {
+  function showModelNotice() {
+    document.querySelector('#model-note').hidden = extraction.value === 'deterministic';
+  }
+  extraction.addEventListener('change', showModelNotice);
+  window.addEventListener('pageshow', showModelNotice);
+  showModelNotice();
+}
+
+document.querySelector('#workflow a')?.addEventListener('click', () => {
+  document.getElementById('diagnostics').open = true;
+});

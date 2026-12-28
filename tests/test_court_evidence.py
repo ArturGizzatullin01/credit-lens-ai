@@ -1,4 +1,5 @@
 """Проверки доказательств на синтетических абзацах."""
+
 import unittest
 
 from creditlens.contracts import CourtCitation, CourtFact
@@ -8,15 +9,23 @@ from creditlens.court_evidence import court_evidence_errors
 class CourtEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.inn = "7800000010"
-        self.role = 'Ответчик ООО «Альфа» (ИНН 7800000010).'
-        self.claim = 'Требования истца составили 1 млн руб.'
-        self.result = 'Взыскать с ООО «Альфа» 270 572 руб. 68 коп. В остальной части отказать.'
+        self.role = "Ответчик ООО «Альфа» (ИНН 7800000010)."
+        self.claim = "Требования истца составили 1 млн руб."
+        self.result = "Взыскать с ООО «Альфа» 270 572 руб. 68 коп. В остальной части отказать."
         self.award = "awarded_against_target_rub"
         self.fact = CourtFact(
-            case_number="test", target_inn=self.inn, company_name_in_act='ООО "Альфа"',
-            company_role="defendant", claim_amount_rub=1_000_000, awarded_against_target_rub=270572.68,
-            outcome="частично", instance="первая", identity_status="verified",
-            source_id="test", source_url="local://test", locator="3",
+            case_number="test",
+            target_inn=self.inn,
+            company_name_in_act='ООО "Альфа"',
+            company_role="defendant",
+            claim_amount_rub=1_000_000,
+            awarded_against_target_rub=270572.68,
+            outcome="частично",
+            instance="первая",
+            identity_status="verified",
+            source_id="test",
+            source_url="local://test",
+            locator="3",
             evidence={
                 "company_role": CourtCitation(1, self.role),
                 "identity_status": CourtCitation(1, self.role),
@@ -44,7 +53,13 @@ class CourtEvidenceTests(unittest.TestCase):
                 self.assertTrue(self.errors())
 
     def test_wrong_paragraph_and_fabricated_quote(self):
-        for number, quote in [(0, self.result), (1, self.result), (4, self.result), (3, "Иск отклонён"), (3, "")]:
+        for number, quote in [
+            (0, self.result),
+            (1, self.result),
+            (4, self.result),
+            (3, "Иск отклонён"),
+            (3, ""),
+        ]:
             with self.subTest(number=number, quote=quote):
                 self.fact.evidence["outcome"] = CourtCitation(number, quote)
                 self.assertTrue(self.errors())
@@ -54,18 +69,22 @@ class CourtEvidenceTests(unittest.TestCase):
     def test_hidden_or_partial_inn(self):
         for inn in ("***", self.inn + "1"):
             self.role = f"Ответчик ООО «Альфа» (ИНН {inn})."
-            self.fact.evidence["company_role"] = self.fact.evidence["identity_status"] = CourtCitation(1, self.role)
+            self.fact.evidence["company_role"] = self.fact.evidence["identity_status"] = (
+                CourtCitation(1, self.role)
+            )
             self.assertTrue(self.errors())
 
     def test_verified_needs_target_and_inn_marker(self):
         for line in (
-            'ООО «Бета» (ИНН 7800000010).',
-            'ООО «Альфа» (ОГРН 7800000010).',
-            'ООО «Альфа» и ООО «Бета» (ИНН 7800000010).',
+            "ООО «Бета» (ИНН 7800000010).",
+            "ООО «Альфа» (ОГРН 7800000010).",
+            "ООО «Альфа» и ООО «Бета» (ИНН 7800000010).",
         ):
             with self.subTest(line=line):
                 self.role = line
-                self.fact.evidence["company_role"] = self.fact.evidence["identity_status"] = CourtCitation(1, line)
+                self.fact.evidence["company_role"] = self.fact.evidence["identity_status"] = (
+                    CourtCitation(1, line)
+                )
                 self.assertTrue(self.errors())
 
     def test_other_paragraph_contradicts_zero(self):
@@ -89,7 +108,7 @@ class CourtEvidenceTests(unittest.TestCase):
         self.assertTrue(self.errors())
 
     def test_award_is_not_a_claim(self):
-        self.set_result('Взыскать с ООО «Альфа» 270 572 руб. 68 коп.')
+        self.set_result("Взыскать с ООО «Альфа» 270 572 руб. 68 коп.")
         self.fact.claim_amount_rub = self.fact.awarded_against_target_rub
         self.fact.evidence["claim_amount_rub"] = self.fact.evidence[self.award]
         self.assertTrue(self.errors())

@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from creditlens.contracts import court_paragraphs
 from creditlens.court_control import _debtor
-from creditlens.court_evidence import disposition_start, _amounts
+from creditlens.court_evidence import _amounts, disposition_start
 
 
 def decide(act, target):

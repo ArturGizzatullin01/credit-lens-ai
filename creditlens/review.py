@@ -1,23 +1,22 @@
-"""Финальный контролёр результата (Result Reviewer) — внешний цикл пайплайна.
+"""Проверка досье после извлечения и сверки.
 
-Реализует рекомендацию с защиты ЧП1: «в конце агент проверяет результат и в случае
-необходимости перезапускает пайплайн». Внутренний цикл (`verifier.verify_extraction_and_build_feedback`)
-проверяет только ответ шага извлечения. Контролёр смотрит на собранный результат целиком:
-факты, сверку с ГИР БО, судебные факты, флаги риска и черновик — и для каждой проблемы решает:
+Внутренний цикл проверяет отдельный ответ модели. Контролёр оценивает досье целиком,
+включая ссылки на источники, риски и черновик заключения.
 
-- `rerun`    — перезапустить шаг (`financial_extraction` или `court_extraction`) с замечанием;
-- `rerender` — пересобрать черновик (детерминированный шаг);
-- `escalate` — перезапуск не поможет, вопрос уходит аналитику (чужой ИНН, скан без OCR, неснятые замечания);
-- `info`     — проверка пройдена, но её стоит показать (например, расхождение подтверждено).
+- `rerun` повторяет извлечение показателей или разбор дела с замечанием.
+- `rerender` заново собирает заключение без вызова модели.
+- `escalate` передаёт вопрос аналитику, например при несовпадении ИНН.
+- `info` сохраняет пояснение, например о подтверждённом расхождении.
 
 Контролёр не показывает модели значения из ГИР БО: при перезапуске она перечитывает документ
 сама, иначе сверка перестала бы быть независимой. Правильность числа проверяется по тексту
 страницы — число должно стоять в строке с этим кодом и в колонке нужного года.
 """
+
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import re
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from creditlens.contracts import CourtFact, ExtractedFact, ReconciliationItem, RiskFlag
@@ -73,14 +72,20 @@ def check_fact_grounding(
     values = {year: c.value for (_, year), rows in cells.items() for c in rows if c.page == page}
     if not values:
         return "code_not_on_page"
-    if fact.period in target_periods and fact.value is not None and values.get(fact.period) == fact.value:
+    if (
+        fact.period in target_periods
+        and fact.value is not None
+        and values.get(fact.period) == fact.value
+    ):
         return "grounded"
     if fact.value in values.values():
         return "wrong_column"
     return "value_not_in_row"
 
 
-def slot_presence(digest: dict[str, Any], line_code: str, period: int, target_periods: list[int]) -> tuple[str, list[int]]:
+def slot_presence(
+    digest: dict[str, Any], line_code: str, period: int, target_periods: list[int]
+) -> tuple[str, list[int]]:
     """Есть ли в документе однозначное значение или явный прочерк в колонке года."""
     cells, _ = financial_cells(digest, (line_code,), target_periods)
     rows = cells.get((line_code, period))
@@ -107,14 +112,24 @@ def review_result(
     can_rerun_llm = mode in ("llm", "hybrid")
     is_scan = bool(digest and digest.get("is_scan_without_text"))
 
-    if not any(r.registry_value_rub is not None or r.document_value_rub is not None for r in reconciliation) and not any(
-        f.value_rub is not None for f in doc_facts
-    ):
-        issues.append(ReviewIssue("NO_FINANCIAL_DATA", "escalate",
-                                  "Финансовые показатели отсутствуют. Запросить отчётность и проверить источники."))
+    if not any(
+        r.registry_value_rub is not None or r.document_value_rub is not None for r in reconciliation
+    ) and not any(f.value_rub is not None for f in doc_facts):
+        issues.append(
+            ReviewIssue(
+                "NO_FINANCIAL_DATA",
+                "escalate",
+                "Финансовые показатели отсутствуют. Запросить отчётность и проверить источники.",
+            )
+        )
     if any(f.identity_status == "unverified" for f in doc_facts):
-        issues.append(ReviewIssue("UNVERIFIED_INN", "escalate",
-                                  "Принадлежность документа не подтверждена. Сверка заблокирована."))
+        issues.append(
+            ReviewIssue(
+                "UNVERIFIED_INN",
+                "escalate",
+                "Принадлежность документа не подтверждена. Сверка заблокирована.",
+            )
+        )
 
     # 1. Документ не относится к заёмщику — перезапуск не поможет.
     # ИНН берём из фактов, а если фактов нет — с титульного листа (парсер мог не прочитать таблицы)
@@ -127,7 +142,10 @@ def review_result(
             ReviewIssue(
                 code="FOREIGN_INN_DOCUMENT",
                 action="escalate",
-                detail=f"Документ принадлежит ИНН {foreign}, а не {target_inn}: запросить у заёмщика его отчётность.",
+                detail=(
+                    f"Документ принадлежит ИНН {foreign}, а не {target_inn}: запросить у заёмщика "
+                    "его отчётность."
+                ),
             )
         )
 
@@ -137,7 +155,10 @@ def review_result(
             ReviewIssue(
                 code="OCR_REQUIRED",
                 action="escalate",
-                detail="Документ без текстового слоя: запросить текстовую версию отчётности или проверить вручную.",
+                detail=(
+                    "Документ без текстового слоя: запросить текстовую версию отчётности или "
+                    "проверить вручную."
+                ),
             )
         )
 
@@ -158,8 +179,10 @@ def review_result(
                             code="DISCREPANCY_CONFIRMED",
                             action="info",
                             detail=(
-                                f"Строка {f.line_code} за {f.period}: значение {f.value} {f.unit} стоит в документе "
-                                f"на стр. {page}, расхождение с ГИР БО — свойство документа, а не ошибка чтения."
+                                f"Строка {f.line_code} за {f.period}: значение {f.value} {f.unit} "
+                                "стоит в документе "
+                                f"на стр. {page}, расхождение с ГИР БО — свойство документа, а не "
+                                "ошибка чтения."
                             ),
                             slot=(f.line_code, f.period),
                         )
@@ -171,11 +194,17 @@ def review_result(
                     action="rerun" if can_rerun_llm else "escalate",
                     target_step="financial_extraction",
                     slot=(f.line_code, f.period),
-                    detail=f"Строка {f.line_code} за {f.period}: значение {f.value} не подтверждается текстом стр. {page} ({grounding}).",
+                    detail=(
+                        f"Строка {f.line_code} за {f.period}: значение {f.value} не "
+                        f"подтверждается текстом стр. {page} ({grounding})."
+                    ),
                     feedback=(
-                        f"Для строки {f.line_code} за {f.period} год ты указал значение {f.value} на стр. {page}, "
-                        f"но в строке {f.line_code} этой страницы в колонке {f.period} года такого числа нет. "
-                        f"Перечитай строку {f.line_code} и колонку {f.period} года и укажи страницу, где стоит строка."
+                        f"Для строки {f.line_code} за {f.period} год ты указал значение {f.value} "
+                        f"на стр. {page}, "
+                        f"но в строке {f.line_code} этой страницы в колонке {f.period} года "
+                        "такого числа нет. "
+                        f"Перечитай строку {f.line_code} и колонку {f.period} года и укажи "
+                        "страницу, где стоит строка."
                     ),
                 )
             )
@@ -194,9 +223,13 @@ def review_result(
                         action="rerun" if can_rerun_llm else "escalate",
                         target_step="financial_extraction",
                         slot=slot,
-                        detail=f"Строка {rec.line_code} за {rec.period} есть в документе (стр. {sorted(set(pages))}), но не извлечена.",
+                        detail=(
+                            f"Строка {rec.line_code} за {rec.period} есть в документе (стр. "
+                            f"{sorted(set(pages))}), но не извлечена."
+                        ),
                         feedback=(
-                            f"Строка {rec.line_code} за {rec.period} год есть в таблице на стр. {sorted(set(pages))}, "
+                            f"Строка {rec.line_code} за {rec.period} год есть в таблице на стр. "
+                            f"{sorted(set(pages))}, "
                             f"но ты её не вернул. Извлеки значение из колонки {rec.period} года."
                         ),
                     )
@@ -207,59 +240,84 @@ def review_result(
                         code="EMPTY_CELL_CONFIRMED",
                         action="info",
                         slot=slot,
-                        detail=f"Строка {rec.line_code} за {rec.period}: в документе прочерк, значение не подставлено.",
+                        detail=(
+                            f"Строка {rec.line_code} за {rec.period}: в документе прочерк, "
+                            "значение не подставлено."
+                        ),
                     )
                 )
 
-    # 5. Судебные факты: роль и взыскание должны быть согласованы, статус ИНН — подтверждаться текстом
+    # 5. Судебные факты: роль и взыскание должны быть согласованы, статус ИНН — подтверждаться
+    # текстом
     acts_by_case = {a.get("case_number"): a for a in court_acts}
     for cf in court_facts:
         if cf.amount_conflicts:
             for check in cf.amount_conflicts:
-                issues.append(ReviewIssue(
-                    "COURT_AMOUNT_CONFLICT", "escalate",
-                    f"Дело {cf.case_number}, абзац {check['paragraph']}. "
-                    f"Указано {check['stated_total_rub']:.2f} ₽, сумма компонентов "
-                    f"{check['components_total_rub']:.2f} ₽. Разница {check['difference_rub']:+.2f} ₽. "
-                    "Проверьте резолюцию вручную.", case_number=cf.case_number,
-                ))
+                issues.append(
+                    ReviewIssue(
+                        "COURT_AMOUNT_CONFLICT",
+                        "escalate",
+                        f"Дело {cf.case_number}, абзац {check['paragraph']}. "
+                        f"Указано {check['stated_total_rub']:.2f} ₽, сумма компонентов "
+                        f"{check['components_total_rub']:.2f} ₽. Разница "
+                        f"{check['difference_rub']:+.2f} ₽. "
+                        "Проверьте резолюцию вручную.",
+                        case_number=cf.case_number,
+                    )
+                )
             continue  # Перезапуск модели не устраняет противоречие в источнике.
         if cf.extraction_mode == "unavailable":
             continue  # Ошибка вызова уже передана аналитику в pipeline.
         if cf.extraction_mode == "llm":
             if cf.evidence_errors:
                 detail = "; ".join(cf.evidence_errors)
-                issues.append(ReviewIssue(
-                    "COURT_FACT_INCONSISTENT", "rerun" if can_rerun_llm else "escalate",
-                    f"Дело {cf.case_number}: {detail}", target_step="court_extraction",
-                    case_number=cf.case_number, feedback=f"Проверь выводы и цитаты заново. {detail}",
-                ))
+                issues.append(
+                    ReviewIssue(
+                        "COURT_FACT_INCONSISTENT",
+                        "rerun" if can_rerun_llm else "escalate",
+                        f"Дело {cf.case_number}: {detail}",
+                        target_step="court_extraction",
+                        case_number=cf.case_number,
+                        feedback=f"Проверь выводы и цитаты заново. {detail}",
+                    )
+                )
             elif cf.review_required:
-                issues.append(ReviewIssue(
-                    "COURT_NEEDS_REVIEW", "escalate",
-                    f"Дело {cf.case_number}: проверьте принадлежность акта, роль, исход и сумму взыскания.",
-                    case_number=cf.case_number,
-                ))
+                issues.append(
+                    ReviewIssue(
+                        "COURT_NEEDS_REVIEW",
+                        "escalate",
+                        f"Дело {cf.case_number}: проверьте принадлежность акта, роль, исход и "
+                        "сумму взыскания.",
+                        case_number=cf.case_number,
+                    )
+                )
             continue
         if cf.review_required:
-            issues.append(ReviewIssue(
-                "COURT_NEEDS_REVIEW", "escalate",
-                f"Дело {cf.case_number}. Проверьте участника и основание суммы по тексту решения.",
-                case_number=cf.case_number,
-            ))
+            issues.append(
+                ReviewIssue(
+                    "COURT_NEEDS_REVIEW",
+                    "escalate",
+                    f"Дело {cf.case_number}. Проверьте участника и основание суммы по тексту "
+                    "решения.",
+                    case_number=cf.case_number,
+                )
+            )
             continue
         act_text = str(acts_by_case.get(cf.case_number, {}).get("text", ""))
         problems: list[str] = []
         if cf.company_role != "defendant" and (cf.awarded_against_target_rub or 0) > 0:
             problems.append(
-                f"роль «{cf.company_role}», но указано взыскание с заёмщика {cf.awarded_against_target_rub:.2f} ₽ — "
+                f"роль «{cf.company_role}», но указано взыскание с заёмщика "
+                f"{cf.awarded_against_target_rub:.2f} ₽ — "
                 "с истца или третьего лица взыскание с заёмщика должно быть 0"
             )
         inn_in_text = target_inn in act_text
         if cf.identity_status == "verified" and not inn_in_text:
             problems.append(f"статус ИНН verified, но ИНН {target_inn} в тексте акта отсутствует")
         if cf.identity_status != "verified" and inn_in_text:
-            problems.append(f"ИНН {target_inn} явно указан в тексте акта, а статус ИНН — {cf.identity_status}")
+            problems.append(
+                f"ИНН {target_inn} явно указан в тексте акта, а статус ИНН — {cf.identity_status}"
+            )
         if problems:
             issues.append(
                 ReviewIssue(
@@ -268,7 +326,9 @@ def review_result(
                     target_step="court_extraction",
                     case_number=cf.case_number,
                     detail=f"Дело {cf.case_number}: " + "; ".join(problems) + ".",
-                    feedback="Предыдущий ответ противоречив: " + "; ".join(problems) + ". Перечитай акт и исправь.",
+                    feedback="Предыдущий ответ противоречив: "
+                    + "; ".join(problems)
+                    + ". Перечитай акт и исправь.",
                 )
             )
 
@@ -287,7 +347,9 @@ def review_result(
     missing_bits = [h for h in MEMO_REQUIRED_HEADERS if h not in memo_markdown]
     missing_bits += [rk.code for rk in risks if rk.code not in memo_markdown]
     missing_bits += [
-        f"{r.line_code}/{r.period}" for r in reconciliation if r.status == "mismatch" and f"`{r.line_code}`" not in memo_markdown
+        f"{r.line_code}/{r.period}"
+        for r in reconciliation
+        if r.status == "mismatch" and f"`{r.line_code}`" not in memo_markdown
     ]
     if missing_bits:
         issues.append(
@@ -324,7 +386,9 @@ def merge_rerun_facts(
             continue
         grounding = check_fact_grounding(new, digest, target_periods)
         if grounding != "grounded":
-            outcomes.append({"slot": list(slot), "result": f"still_ungrounded:{grounding}", "value": new.value})
+            outcomes.append(
+                {"slot": list(slot), "result": f"still_ungrounded:{grounding}", "value": new.value}
+            )
             continue
         by_slot[slot] = new
         outcomes.append(

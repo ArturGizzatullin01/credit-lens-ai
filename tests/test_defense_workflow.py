@@ -31,7 +31,9 @@ class DefenseWorkflow(unittest.TestCase):
         self.doc.write_text(text.replace(before, after), encoding="utf-8")
 
     def scenario(self, mode="deterministic"):
-        return run_dossier_pipeline(self.directory, mode=mode, allow_cache_only=True, max_review_rounds=1)
+        return run_dossier_pipeline(
+            self.directory, mode=mode, allow_cache_only=True, max_review_rounds=1
+        )
 
     @patch("creditlens.pipeline.extract_financial_facts_llm")
     def test_no_unit_no_guess_or_model(self, extract):
@@ -44,7 +46,10 @@ class DefenseWorkflow(unittest.TestCase):
             self.assertIn("FINANCIAL_UNIT_UNVERIFIED", {x["code"] for x in result["escalations"]})
         extract.assert_not_called()
 
-    @patch("creditlens.pipeline.extract_financial_facts_llm", side_effect=ModelError("timeout", "timeout"))
+    @patch(
+        "creditlens.pipeline.extract_financial_facts_llm",
+        side_effect=ModelError("timeout", "timeout"),
+    )
     def test_conflict_blocks_only_ambiguous_value_even_after_fallback(self, extract):
         self.change(ROW, ROW.replace("50 000", "48 000") + "\n" + ROW)
         self.change("4 100", "2 500")
@@ -70,7 +75,10 @@ class DefenseWorkflow(unittest.TestCase):
 
     def test_legacy_amount_is_not_also_a_claim(self):
         directory = ROOT / "d10_synth_units_and_court_defendant"
-        for folder, model in (("llm_cache", "qwen3:30b-a3b"), ("checkpoint3/llm_cache", "qwen3.8:27b")):
+        for folder, model in (
+            ("llm_cache", "qwen3:30b-a3b"),
+            ("checkpoint3/llm_cache", "qwen3.8:27b"),
+        ):
             result = run_dossier_pipeline(
                 directory,
                 mode="llm",
@@ -118,11 +126,15 @@ class DefenseWorkflow(unittest.TestCase):
                 for f in facts
             ], {}
 
-        with patch("creditlens.pipeline.extract_financial_facts_llm", side_effect=wrong_year) as model:
+        with patch(
+            "creditlens.pipeline.extract_financial_facts_llm", side_effect=wrong_year
+        ) as model:
             result = self.scenario("llm")
         self.assertTrue(any(c.kwargs["trigger"] == "review_rerun" for c in model.call_args_list))
         self.assertEqual(result["review_status"], "unresolved")
-        (row,) = [r for r in result["reconciliation"] if r["line_code"] == "2110" and r["period"] == 2025]
+        (row,) = [
+            r for r in result["reconciliation"] if r["line_code"] == "2110" and r["period"] == 2025
+        ]
         self.assertEqual(row["reason"], "ungrounded_value")
         self.assertIsNone(row["document_value_rub"])
         self.assertEqual(result["counts"]["compared"], 7)
@@ -138,7 +150,12 @@ class DefenseWorkflow(unittest.TestCase):
         self.assertIn("COURT_IDENTITY_UNVERIFIED", {r["code"] for r in result["risks"]})
         self.assertIn("Сумма взыскания с заёмщика не подтверждена", result["credit_memo_markdown"])
         self.assertNotIn("3 000 000", result["credit_memo_markdown"])
-        for bad in ({"company": ""}, {"court_text": "abc"}, {"court_text": "суд" * 50000}, {"year": "2025"}):
+        for bad in (
+            {"company": ""},
+            {"court_text": "abc"},
+            {"court_text": "суд" * 50000},
+            {"year": "2025"},
+        ):
             with self.assertRaises(InputError):
                 run_custom({**fields, **bad}, "", b"", court_only=True)
         llm.assert_not_called()
@@ -163,7 +180,9 @@ class DefenseWorkflow(unittest.TestCase):
             outcome="иск удовлетворён частично",
             evidence={k: dict(paragraph=n, quote=lines[n - 1]) for k, n in refs.items()},
         )
-        with patch("creditlens.llm_extract.cached_llm_call", return_value=(reply, None, None)) as model:
+        with patch(
+            "creditlens.llm_extract.cached_llm_call", return_value=(reply, None, None)
+        ) as model:
             good = run_custom(fields, "", b"", court_only=True)
             self.assertFalse(good["court_facts"][0]["review_required"])
             for wrong in ("в иске отказано", "иск удовлетворён полностью"):
@@ -171,7 +190,9 @@ class DefenseWorkflow(unittest.TestCase):
                     reply["outcome"] = wrong
                     result = run_custom(fields, "", b"", court_only=True)
                     self.assertTrue(result["court_facts"][0]["review_required"])
-                    self.assertNotIn("COURT_DEFENDANT_LIABILITY", {r["code"] for r in result["risks"]})
+                    self.assertNotIn(
+                        "COURT_DEFENDANT_LIABILITY", {r["code"] for r in result["risks"]}
+                    )
             reply["outcome"] = "иск удовлетворён частично"
             reply["evidence"]["awarded_against_target_rub"]["quote"] = "Нет такой цитаты"
             bad = run_custom(fields, "", b"", court_only=True)

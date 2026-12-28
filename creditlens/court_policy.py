@@ -4,7 +4,7 @@ import re
 
 from creditlens.contracts import CourtFact
 from creditlens.court_evidence import court_evidence_errors
-from creditlens.court_parser import parse_court_act
+from creditlens.court_parser import ambiguous_awards, parse_court_act
 
 
 def _outcome(text: str) -> str:
@@ -25,7 +25,9 @@ def check_model_fact(fact: CourtFact, act: dict, inn: str, company: str) -> None
         # У архивного ответа нет цитат. Используем только те фрагменты, которые
         # парсер независимо нашёл для совпадающих значений.
         fact.evidence = {
-            key: ref for key, ref in local.evidence.items() if getattr(fact, key) == getattr(local, key)
+            key: ref
+            for key, ref in local.evidence.items()
+            if getattr(fact, key) == getattr(local, key)
         }
         if "claim_amount_rub" not in fact.evidence:
             fact.claim_amount_rub = None
@@ -44,14 +46,22 @@ def check_model_fact(fact: CourtFact, act: dict, inn: str, company: str) -> None
     amount = fact.awarded_against_target_rub
     result = _outcome(fact.outcome)
     if result == "denied" and amount is not None and amount > 0:
-        errors.append("outcome: отказ в иске противоречит положительному взысканию, проверь судебные расходы")
+        errors.append(
+            "outcome: отказ в иске противоречит положительному взысканию, проверь судебные расходы"
+        )
     if local.company_role != "unknown" and fact.company_role not in ("unknown", local.company_role):
         errors.append("company_role: проверь роль именно этой компании в составе сторон")
     if not local.review_required:
         if amount is not None and amount != local.awarded_against_target_rub:
-            errors.append("awarded_against_target_rub: сумма отличается от прямого взыскания в решении")
+            errors.append(
+                "awarded_against_target_rub: сумма отличается от прямого взыскания в решении"
+            )
         if result == "full" and _outcome(local.outcome) == "partial":
-            errors.append("outcome: проверь частичное удовлетворение иска и отказ в остальной части")
+            errors.append(
+                "outcome: проверь частичное удовлетворение иска и отказ в остальной части"
+            )
+    if ambiguous_awards(act, company):
+        errors.append("awarded_against_target_rub: проверьте все взыскания и состав итоговой суммы")
     fact.evidence_errors = errors
     fact.review_required = needs_review(fact)
 

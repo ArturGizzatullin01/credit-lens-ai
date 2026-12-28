@@ -1,11 +1,12 @@
 """Приёмка двух годовых отчётов на сохранённых ответах ФНС и изолированном HTTP."""
+
 from __future__ import annotations
 
 import copy
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from creditlens.pipeline import run_dossier_pipeline
@@ -54,15 +55,24 @@ class GirboHistoryTest(unittest.TestCase):
                 if pair["status"] == "mismatch":
                     differences[directory.name[:3], pair["line_code"]] = pair["delta_rub"]
         self.assertEqual(pairs, 32)
-        self.assertEqual(differences, {("d01", "2400"): 1000, ("d03", "1600"): -1000,
-                                       ("d05", "1600"): 1000, ("d06", "1600"): -165341000})
+        self.assertEqual(
+            differences,
+            {
+                ("d01", "2400"): 1000,
+                ("d03", "1600"): -1000,
+                ("d05", "1600"): 1000,
+                ("d06", "1600"): -165341000,
+            },
+        )
 
     def test_registry_difference_does_not_accuse_borrower(self) -> None:
         result = run_dossier_pipeline(D06, mode="deterministic")
         history = result["girbo_history"]
         self.assertEqual([r["knd"] for r in history["reports"]], ["0710096", "0710099"])
-        values = [next(f for f in facts if f["period"] == 2024 and f["line_code"] == "1600")
-                  for facts in [result["registry_facts"], history["annual_facts"]]]
+        values = [
+            next(f for f in facts if f["period"] == 2024 and f["line_code"] == "1600")
+            for facts in [result["registry_facts"], history["annual_facts"]]
+        ]
         self.assertEqual([f["value_rub"] for f in values], [131658000, 296999000])
         for key in ("source_id", "source_url", "fact_id"):
             self.assertNotEqual(values[0][key], values[1][key])
@@ -104,14 +114,22 @@ class GirboHistoryTest(unittest.TestCase):
                     self.assertEqual(prior["state"], "needs_review")
                     self.assertEqual(prior["error_code"], code)
         self.bfo.append(copy.deepcopy(self.previous))
-        self.assertEqual(self.offline()["girbo_history"]["reports"][1]["error_code"], "ambiguous_period")
+        self.assertEqual(
+            self.offline()["girbo_history"]["reports"][1]["error_code"], "ambiguous_period"
+        )
 
     def test_malformed_period_and_metadata_have_clear_diagnostics(self) -> None:
         self.bfo.append({})
         self.assertEqual(len(self.offline()["girbo_history"]["annual_facts"]), 8)
         self.bfo.remove(self.previous)
-        self.assertEqual(self.offline()["girbo_history"]["reports"][1]["error_code"], "unexpected_shape")
-        for field, value in (("target_year", "yyy"), ("target_year", 0), ("target_periods", ["2025"])):
+        self.assertEqual(
+            self.offline()["girbo_history"]["reports"][1]["error_code"], "unexpected_shape"
+        )
+        for field, value in (
+            ("target_year", "yyy"),
+            ("target_year", 0),
+            ("target_periods", ["2025"]),
+        ):
             self.write_json("dossier_meta", {"target_inn": self.inn, field: value})
             with self.assertRaisesRegex(ValueError, field):
                 self.offline()
@@ -123,7 +141,9 @@ class GirboHistoryTest(unittest.TestCase):
         self.previous["publishedCorrectionNumber"] = 2
         self.assertEqual(self.offline()["girbo_history"]["reports"][1]["correction_id"], 7)
         self.previous["typeCorrections"].append(duplicate)
-        self.assertEqual(self.offline()["girbo_history"]["reports"][1]["error_code"], "ambiguous_correction")
+        self.assertEqual(
+            self.offline()["girbo_history"]["reports"][1]["error_code"], "ambiguous_correction"
+        )
 
     def test_malformed_card_does_not_enter_profile(self) -> None:
         for raw in ("{", "[1]"):
@@ -153,8 +173,10 @@ class GirboHistoryTest(unittest.TestCase):
         result = self.online(reject="/51714263")
         self.assertTrue(result["document_facts"])
         self.assertEqual(result["girbo_history"]["reports"][1]["state"], "found")
-        self.assertEqual(next(s for s in result["source_statuses"] if s["source"].endswith("PDF 2024"))["state"],
-                         "unavailable")
+        self.assertEqual(
+            next(s for s in result["source_statuses"] if s["source"].endswith("PDF 2024"))["state"],
+            "unavailable",
+        )
         result = self.online(reject="/56334783")
         self.assertFalse(result["document_facts"])
         self.assertEqual(len(result["registry_facts"]), 8)

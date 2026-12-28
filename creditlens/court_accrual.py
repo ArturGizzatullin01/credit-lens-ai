@@ -7,7 +7,6 @@ from decimal import Decimal
 from creditlens.contracts import court_paragraphs
 from creditlens.court_evidence import _amounts, disposition_start
 
-
 # Не перескакиваем через конец формулы к сумме почтовых расходов или госпошлины.
 _BASE = re.compile(
     r"\b(?:на|от)\s+(?:сумм\w*|остат\w*)\s+(?:основн\w*\s+)?(?:долга|задолженности)"

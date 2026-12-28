@@ -1,15 +1,16 @@
 """Сводная таблица качества и затрат по отчётам metrics_report_*.json (Markdown для отчёта).
 
-    python3 scripts/cost_summary.py                       # архивные замеры ЧП2
-    python3 scripts/cost_summary.py --dir data/validation/checkpoint3/replay/30b
-    python3 scripts/cost_summary.py llm llm_qwen3-4b      # выбранные прогоны
+python3 scripts/cost_summary.py                       # архивные замеры ЧП2
+python3 scripts/cost_summary.py --dir data/validation/checkpoint3/replay/30b
+python3 scripts/cost_summary.py llm llm_qwen3-4b      # выбранные прогоны
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 VAL_DIR = Path(__file__).resolve().parent.parent / "data" / "validation"
 
@@ -22,10 +23,14 @@ def _n(v: float | int | None, digits: int = 0) -> str:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dir", type=Path, default=VAL_DIR / "checkpoint2", help="Каталог с отчётами")
+    parser.add_argument(
+        "--dir", type=Path, default=VAL_DIR / "checkpoint2", help="Каталог с отчётами"
+    )
     parser.add_argument("names", nargs="*", help="Имена прогонов без metrics_report_ и .json")
     args = parser.parse_args(argv)
-    names = args.names or sorted(p.stem.removeprefix("metrics_report_") for p in args.dir.glob("metrics_report_*.json"))
+    names = args.names or sorted(
+        p.stem.removeprefix("metrics_report_") for p in args.dir.glob("metrics_report_*.json")
+    )
     if not names:
         parser.error(f"Нет отчётов в {args.dir}")
     rows = []
@@ -46,17 +51,32 @@ def main(argv: list[str]) -> int:
                 str(rep["critical_errors"]["count"]),
                 _n(eff.get("total_tokens")),
                 f"{_n(tok.get('median'))} / {_n(tok.get('p95'))}",
-                f"{_n(eff.get('verifier_retry_share_pct'), 1)}% / {_n(eff.get('review_rerun_share_pct'), 1)}%",
-                f"{_n(llm_s.get('median'), 1)} / {_n(llm_s.get('p95'), 1)}" if llm_s.get("median") is not None else "н/д",
+                f"{_n(eff.get('verifier_retry_share_pct'), 1)}% / "
+                f"{_n(eff.get('review_rerun_share_pct'), 1)}%",
+                f"{_n(llm_s.get('median'), 1)} / {_n(llm_s.get('p95'), 1)}"
+                if llm_s.get("median") is not None
+                else "н/д",
                 _n(wall.get("sum"), 1),
-                ", ".join(f"{k}: {v}" for k, v in sorted((eff.get("review_status_counts") or {}).items())),
+                ", ".join(
+                    f"{k}: {v}" for k, v in sorted((eff.get("review_status_counts") or {}).items())
+                ),
                 ", ".join(eff.get("tokens_sources") or []) or "—",
             ]
         )
     head = [
-        "Прогон", "Модель", "Извлечение (текст)", "Риски R / P, %", "Расхождения R / P, %", "Крит. ошибки",
-        "Токенов всего", "Токенов на досье: медиана / p95", "Доля токенов: повтор verifier / перезапуск контролёра",
-        "Время LLM на досье, с: медиана / p95", "Время прогона в этом запуске, с", "Вердикты контролёра", "Источник токенов",
+        "Прогон",
+        "Модель",
+        "Извлечение (текст)",
+        "Риски R / P, %",
+        "Расхождения R / P, %",
+        "Крит. ошибки",
+        "Токенов всего",
+        "Токенов на досье: медиана / p95",
+        "Доля токенов: повтор verifier / перезапуск контролёра",
+        "Время LLM на досье, с: медиана / p95",
+        "Время прогона в этом запуске, с",
+        "Вердикты контролёра",
+        "Источник токенов",
     ]
     print("| " + " | ".join(head) + " |")
     print("|" + "|".join("---" for _ in head) + "|")

@@ -1,15 +1,13 @@
-"""Цикл самопроверки результата (Verifier Agent / Guardrail Loop) и сборка черновика заключения.
+"""Проверка извлечённых показателей и сборка черновика заключения.
 
-Реализует рекомендацию с защиты ЧП1:
-«в конце агент/контролёр проверяет результат и в случае необходимости перезапускает шаг извлечения пайплайна».
+При ошибке извлечения формируем замечание для повторного запроса к модели.
 """
+
 from __future__ import annotations
 
 import re
 from typing import Any
 
-from creditlens.girbo import render_history
-from creditlens.court_policy import needs_review
 from creditlens.contracts import (
     CompanyProfile,
     CourtFact,
@@ -18,6 +16,8 @@ from creditlens.contracts import (
     RiskFlag,
     SourceStatus,
 )
+from creditlens.court_policy import needs_review
+from creditlens.girbo import render_history
 
 
 def verify_extraction_and_build_feedback(
@@ -55,7 +55,8 @@ def verify_extraction_and_build_feedback(
                 f"тогда как отчитывающаяся организация в шапке имеет ИНН {header_company_inn}."
             )
 
-    # Проверка 2: Валидность ссылок на страницы (#page=N) и присутствие кода строки на указанной странице
+    # Проверка 2: Валидность ссылок на страницы (#page=N) и присутствие кода строки на указанной
+    # странице
     pages_by_num = {p["page"]: p["text"] for p in digest.get("relevant_pages") or []}
     for fact in doc_facts:
         m_page = re.search(r"#page=(\d+)$", fact.source_url)
@@ -67,14 +68,17 @@ def verify_extraction_and_build_feedback(
         ptext = pages_by_num.get(pnum, "")
         if fact.line_code not in ptext:
             # Найдём, на какой странице реально есть этот код
-            real_pages = [n for n, txt in pages_by_num.items() if re.search(rf"\b{fact.line_code}\b", txt)]
+            real_pages = [
+                n for n, txt in pages_by_num.items() if re.search(rf"\b{fact.line_code}\b", txt)
+            ]
             issues.append(f"wrong_page_locator:{fact.fact_id}:got={pnum}:real={real_pages}")
             feedback_parts.append(
                 f"Для строки {fact.line_code} ({fact.period}) указана стр. {pnum}, "
                 f"где нет кода {fact.line_code}. Проверь стр. {real_pages}."
             )
 
-    # Проверка 3: Пропущенные коды, которые явно присутствуют в тексте документа с числовыми значениями
+    # Проверка 3: Пропущенные коды, которые явно присутствуют в тексте документа с числовыми
+    # значениями
     extracted_keys = {(f.line_code, f.period) for f in doc_facts}
     full_doc_text = "\n".join(pages_by_num.values())
     for code in target_codes:
@@ -84,7 +88,8 @@ def verify_extraction_and_build_feedback(
             if len(missing_yrs) == len(target_periods):
                 issues.append(f"missing_present_line:{code}")
                 feedback_parts.append(
-                    f"Строка {code} присутствует в таблицах документа, но не была извлечена ни за один год ({target_periods})."
+                    f"Строка {code} присутствует в таблицах документа, но не была извлечена ни за "
+                    f"один год ({target_periods})."
                 )
 
     if not feedback_parts:
@@ -116,7 +121,10 @@ def render_credit_memo_markdown(
     title_name = profile.short_name or profile.full_name if profile else f"ИНН {target_inn}"
     lines.append(f"# Черновик кредитного заключения: {title_name} (ИНН {target_inn})")
     lines.append("")
-    lines.append("> **Дисклеймер:** Документ сформирован учебным пайплайном CreditLens AI. Все выводы содержат ссылки на первоисточники. Кредитное решение остаётся за аналитиком.")
+    lines.append(
+        "> **Дисклеймер:** Документ сформирован учебным пайплайном CreditLens AI. Все выводы "
+        "содержат ссылки на первоисточники. Кредитное решение остаётся за аналитиком."
+    )
     lines.append("")
 
     # 1. Профиль заёмщика
@@ -125,15 +133,28 @@ def render_credit_memo_markdown(
         lines.append(f"- **Полное наименование:** {profile.full_name}")
         if profile.short_name:
             lines.append(f"- **Краткое наименование:** {profile.short_name}")
-        lines.append(f"- **ИНН / ОГРН:** `{profile.inn}` / `{profile.ogrn or 'н/д'}` (тождество: `{profile.identity_status}`)")
-        lines.append(f"- **Статус:** {profile.status} (дата регистрации: {profile.registration_date or 'н/д'})")
+        lines.append(
+            f"- **ИНН / ОГРН:** `{profile.inn}` / `{profile.ogrn or 'н/д'}` (тождество: "
+            f"`{profile.identity_status}`)"
+        )
+        lines.append(
+            f"- **Статус:** {profile.status} (дата регистрации: "
+            f"{profile.registration_date or 'н/д'})"
+        )
         if profile.director_name:
-            lines.append(f"- **Единоличный исполнительный орган:** {profile.director_name} ({profile.director_title or 'руководитель'})")
+            lines.append(
+                f"- **Единоличный исполнительный орган:** {profile.director_name} "
+                f"({profile.director_title or 'руководитель'})"
+            )
         if profile.okved_code:
             lines.append(f"- **Основной ОКВЭД:** {profile.okved_code} — {profile.okved_name or ''}")
         if profile.authorized_capital_rub is not None:
-            lines.append(f"- **Уставный капитал:** {profile.authorized_capital_rub:,} ₽".replace(",", " "))
-        lines.append(f"- **Источник профиля:** `{profile.source_locator}` (`sha256:{profile.sha256[:12]}…`)")
+            lines.append(
+                f"- **Уставный капитал:** {profile.authorized_capital_rub:,} ₽".replace(",", " ")
+            )
+        lines.append(
+            f"- **Источник профиля:** `{profile.source_locator}` (`sha256:{profile.sha256[:12]}…`)"
+        )
     else:
         lines.append("- Регистрационный профиль из ЕГРЮЛ не загружен.")
     lines.append("")
@@ -154,18 +175,35 @@ def render_credit_memo_markdown(
     # 3. Финансовые показатели и сверка
     lines.append("## 3. Финансовые показатели и сверка с ГИР БО ФНС")
     if reconciliation:
-        lines.append("| Показатель (код) | Период | Документ | ГИР БО ФНС | Разница | Статус | Ссылки |")
+        lines.append(
+            "| Показатель (код) | Период | Документ | ГИР БО ФНС | Разница | Статус | Ссылки |"
+        )
         lines.append("|---|---:|---:|---:|---:|---|---|")
         for r in reconciliation:
-            doc_s = f"{r.document_value_rub/1_000_000:,.3f} млн ₽".replace(",", " ") if r.document_value_rub is not None else "н/д"
-            reg_s = f"{r.registry_value_rub/1_000_000:,.3f} млн ₽".replace(",", " ") if r.registry_value_rub is not None else "н/д"
-            del_s = f"{r.delta_rub/1_000_000:+,.3f} млн ₽".replace(",", " ") if r.delta_rub is not None else (r.reason or "—")
+            doc_s = (
+                f"{r.document_value_rub / 1_000_000:,.3f} млн ₽".replace(",", " ")
+                if r.document_value_rub is not None
+                else "н/д"
+            )
+            reg_s = (
+                f"{r.registry_value_rub / 1_000_000:,.3f} млн ₽".replace(",", " ")
+                if r.registry_value_rub is not None
+                else "н/д"
+            )
+            del_s = (
+                f"{r.delta_rub / 1_000_000:+,.3f} млн ₽".replace(",", " ")
+                if r.delta_rub is not None
+                else (r.reason or "—")
+            )
             refs = []
             if r.document_ref:
                 refs.append(f"[док]({r.document_ref})")
             if r.registry_ref:
                 refs.append(f"[реестр]({r.registry_ref})")
-            lines.append(f"| {r.metric} (`{r.line_code}`) | {r.period} | {doc_s} | {reg_s} | {del_s} | `{r.status}` | {', '.join(refs) or '—'} |")
+            lines.append(
+                f"| {r.metric} (`{r.line_code}`) | {r.period} | {doc_s} | {reg_s} | {del_s} | "
+                f"`{r.status}` | {', '.join(refs) or '—'} |"
+            )
     else:
         lines.append("- Сопоставимых финансовых показателей не получено.")
     lines.append("")
@@ -180,30 +218,58 @@ def render_credit_memo_markdown(
             if needs_review(cf):
                 lines.append(
                     f"- **Дело {cf.case_number}** ({cf.instance}): требуется проверка аналитиком. "
-                    f"Сумма взыскания с заёмщика не подтверждена. Источник: [{cf.source_id}]({cf.source_url})."
+                    "Сумма взыскания с заёмщика не подтверждена. Источник: "
+                    f"[{cf.source_id}]({cf.source_url})."
                 )
                 continue
-            claim_s = f"{cf.claim_amount_rub:,.2f} ₽".replace(",", " ") if cf.claim_amount_rub is not None else "н/д"
-            aw_s = f"{cf.awarded_against_target_rub:,.2f} ₽".replace(",", " ") if cf.awarded_against_target_rub is not None else "н/д"
+            claim_s = (
+                f"{cf.claim_amount_rub:,.2f} ₽".replace(",", " ")
+                if cf.claim_amount_rub is not None
+                else "н/д"
+            )
+            aw_s = (
+                f"{cf.awarded_against_target_rub:,.2f} ₽".replace(",", " ")
+                if cf.awarded_against_target_rub is not None
+                else "н/д"
+            )
             lines.append(
-                f"- **Дело {cf.case_number}** ({cf.instance}): роль компании — `{cf.company_role}`, "
+                f"- **Дело {cf.case_number}** ({cf.instance}): роль компании — "
+                f"`{cf.company_role}`, "
                 f"заявлено {claim_s}, **взыскано с заёмщика: {aw_s}**. "
-                f"Исход: {cf.outcome}. Статус ИНН: `{cf.identity_status}`. Источник: [{cf.source_id}]({cf.source_url}) ({cf.locator})."
+                f"Исход: {cf.outcome}. Статус ИНН: `{cf.identity_status}`. Источник: "
+                f"[{cf.source_id}]({cf.source_url}) ({cf.locator})."
             )
     else:
-        lines.append("- Загруженных судебных актов в досье нет; автоматический поиск КАД не подключён (требуется ручная проверка аналитиком).")
+        lines.append(
+            "- Загруженных судебных актов в досье нет; автоматический поиск КАД не подключён "
+            "(требуется ручная проверка аналитиком)."
+        )
     lines.append("")
 
     # 5. Выявленные риски и вопросы к заёмщику
     lines.append("## 5. Выявленные маркеры риска и вопросы к заёмщику")
     if risks:
         for rk in risks:
-            refs_s = ", ".join(f"`{u}`" for u in rk.evidence_refs) if rk.evidence_refs else "статус контура"
-            lines.append(f"- **[{rk.severity.upper()}] {rk.title}** (`{rk.code}`): {rk.description} *(Подтверждение: {refs_s})*")
+            refs_s = (
+                ", ".join(f"`{u}`" for u in rk.evidence_refs)
+                if rk.evidence_refs
+                else "статус контура"
+            )
+            lines.append(
+                f"- **[{rk.severity.upper()}] {rk.title}** (`{rk.code}`): {rk.description} "
+                f"*(Подтверждение: {refs_s})*"
+            )
     else:
-        lines.append("- По имеющимся данным правила риска не сработали. Полнота проверки зависит от источников.")
+        lines.append(
+            "- По имеющимся данным правила риска не сработали. Полнота проверки зависит от "
+            "источников."
+        )
 
-    manual = [s.source for s in source_statuses if s.state in ("unavailable", "needs_review", "not_integrated")]
+    manual = [
+        s.source
+        for s in source_statuses
+        if s.state in ("unavailable", "needs_review", "not_integrated")
+    ]
     if manual:
         lines.append(f"- **Проверить вручную:** {', '.join(manual)}.")
     lines.append("")
@@ -212,7 +278,8 @@ def render_credit_memo_markdown(
     lines.append("## 6. Журнал цикла самопроверки (Verifier Loop)")
     for step in verification_trace:
         lines.append(
-            f"- Попытка {step['attempt']} (`{step['extractor']}`): статус `{'OK' if step['passed'] else 'RETRY'}`"
+            f"- Попытка {step['attempt']} (`{step['extractor']}`): статус "
+            f"`{'OK' if step['passed'] else 'RETRY'}`"
             + (f", замечания: `{', '.join(step['issues'])}`" if step.get("issues") else "")
         )
     lines.append("")
@@ -232,14 +299,26 @@ def render_credit_memo_markdown(
                 if act.get("skipped"):
                     lines.append(f"  - Перезапуск `{act['step']}` не выполнен: {act['skipped']}")
                 elif act["step"] == "financial_extraction":
-                    res = ", ".join(f"{o['slot'][0]}/{o['slot'][1]}: {o['result']}" for o in act.get("outcomes") or [])
-                    how = "Резервный табличный парсер" if act.get("extractor") == "deterministic_fallback" else "Перезапуск извлечения показателей"
+                    res = ", ".join(
+                        f"{o['slot'][0]}/{o['slot'][1]}: {o['result']}"
+                        for o in act.get("outcomes") or []
+                    )
+                    how = (
+                        "Резервный табличный парсер"
+                        if act.get("extractor") == "deterministic_fallback"
+                        else "Перезапуск извлечения показателей"
+                    )
                     lines.append(f"  - {how}: {res or 'без изменений'}")
                 elif act["step"] == "court_extraction":
-                    lines.append(f"  - Перезапуск разбора дела {act.get('case_number')}: {act.get('outcome')}")
+                    lines.append(
+                        f"  - Перезапуск разбора дела {act.get('case_number')}: "
+                        f"{act.get('outcome')}"
+                    )
                 else:
                     lines.append(f"  - Пересборка черновика: {act.get('outcome')}")
-        infos = [i for rnd in review_trace[-1:] for i in rnd.get("issues") or [] if i["action"] == "info"]
+        infos = [
+            i for rnd in review_trace[-1:] for i in rnd.get("issues") or [] if i["action"] == "info"
+        ]
         for i in infos:
             lines.append(f"- Подтверждено: {i['detail']}")
         if escalations:

@@ -1,12 +1,13 @@
 """Локальная расшифровка растрового PDF для проверки аналитиком до загрузки в CreditLens."""
+
 from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 from creditlens.preprocess import _TEXT_PAGE
 
@@ -33,8 +34,11 @@ def _layout(tsv: str) -> str:
 
 def _read(args: list[str]) -> str:
     result = subprocess.run(
-        args, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=90, env={**os.environ, "LC_ALL": "C", "OMP_THREAD_LIMIT": "1"},
+        args,
+        check=True,
+        capture_output=True,
+        timeout=90,
+        env={**os.environ, "LC_ALL": "C", "OMP_THREAD_LIMIT": "1"},
     )
     return result.stdout.decode("utf-8")
 
@@ -50,12 +54,40 @@ def transcribe(pdf: Path) -> str:
     with tempfile.TemporaryDirectory(prefix="creditlens_ocr_") as folder:
         prefix = str(Path(folder) / "sheet")
         for number in range(1, int(match[1]) + 1):
-            _read(["pdftoppm", "-scale-to", "3000", "-f", str(number), "-l", str(number),
-                   "-singlefile", "-png", source, prefix])
-            text = _layout(_read(["tesseract", prefix + ".png", "stdout", "-l", "rus", "--psm", "6",
-                          "-c", "tessedit_create_tsv=1"]))
+            _read(
+                [
+                    "pdftoppm",
+                    "-scale-to",
+                    "3000",
+                    "-f",
+                    str(number),
+                    "-l",
+                    str(number),
+                    "-singlefile",
+                    "-png",
+                    source,
+                    prefix,
+                ]
+            )
+            text = _layout(
+                _read(
+                    [
+                        "tesseract",
+                        prefix + ".png",
+                        "stdout",
+                        "-l",
+                        "rus",
+                        "--psm",
+                        "6",
+                        "-c",
+                        "tessedit_create_tsv=1",
+                    ]
+                )
+            )
             if _TEXT_PAGE.search(text):
-                raise ValueError("Распознан внутренний маркер страницы. Проверьте нумерацию вручную.")
+                raise ValueError(
+                    "Распознан внутренний маркер страницы. Проверьте нумерацию вручную."
+                )
             pages.append(text)
     if not any(pages):
         raise ValueError("Текст не распознан. Запросите читаемый оригинал.")

@@ -13,8 +13,8 @@ a:hover,.link:hover { text-decoration:underline }
 button,input,textarea,select,.btn { font:inherit; border:1px solid #d5dfdc; border-radius:9px; color:inherit; background:white; padding:10px 12px }
 button,.btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; line-height:20px; font-weight:550; white-space:nowrap }
 button:not(.link):hover,.btn:hover { background:#f1f6f4; text-decoration:none }
-button[type=submit],header [data-dialog] { background:var(--green); border-color:transparent; color:white; padding:10px 17px }
-button[type=submit]:hover,header [data-dialog]:hover { background:#005943 }
+button[type=submit],header .new-check { background:var(--green); border-color:transparent; color:white; padding:10px 17px }
+button[type=submit]:hover,header .new-check:hover { background:#005943 }
 button:disabled { opacity:.65; cursor:wait }
 .link { background:none; border:none; padding:0 }
 aside { width:var(--rail); position:fixed; inset:0 auto 0 0; background:white; border-right:1px solid var(--edge); display:flex; flex-direction:column; z-index:5 }
@@ -26,8 +26,6 @@ nav { display:grid; gap:4px; padding-bottom:26px }
 nav a,.tools { display:flex; gap:13px; align-items:center; color:#465854; padding:12px 14px; border-radius:9px; font-weight:500; justify-content:flex-start }
 nav a:hover,.tools:hover { background:#f4f7f6; text-decoration:none }
 nav [aria-current] { color:#006b52; background:var(--mint); font-weight:650 }
-.demo { margin-top:auto; padding:20px 8px; border-block:1px solid var(--edge) }
-.tools { margin-top:10px }
 h3 { font-size:15px }
 label,small,.hint { font-size:13px; color:var(--sub) }
 label { display:block; margin:15px 0 5px }
@@ -35,10 +33,6 @@ input:not([type=checkbox]),select,textarea,form button { display:block; width:10
 select { cursor:pointer; text-overflow:ellipsis }
 textarea { resize:vertical }
 form button { margin-top:16px }
-.demo small { display:block; text-align:center; font-size:12px; margin-top:10px }
-.demo select { font-size:13px; padding:9px }
-.demo button { color:var(--green); background:#fff; border:1px solid #9ec9bb }
-.demo button:hover { color:white }
 .workspace { margin-left:var(--rail) }
 header { padding:0 var(--pad); gap:22px }
 header b { font-size:17px; margin-right:auto; letter-spacing:-.3px }
@@ -137,8 +131,6 @@ dialog .title { margin-bottom:15px }
   .side-content { padding-block:14px }
   nav { padding-bottom:14px; gap:2px }
   nav a { padding-block:9px }
-  .demo { padding-block:12px }
-  .demo label { margin-top:8px }
 }
 @media(max-width:1150px) {
   :root { --rail:218px; --pad:20px }
@@ -163,7 +155,7 @@ dialog .title { margin-bottom:15px }
   h1 { font-size:25px }
   .heading { padding:21px 0 }
   header b { font-size:14px }
-  header [data-dialog] { padding:8px 10px; font-size:13px }
+  header .new-check { padding:8px 10px; font-size:13px }
   .title { flex-wrap:wrap }
   .plot { min-width:460px }
   .meter { max-width:230px }
@@ -225,3 +217,36 @@ dialog .title { margin-bottom:15px }
 .example-editor textarea { width:100%; font:13px/1.5 ui-monospace,monospace; white-space:pre; overflow:auto }
 .example-editor button { width:auto; margin-right:14px }
 .example-editor a { display:inline-block; padding-block:8px }
+
+.side-content .tools { margin-top:auto; padding:14px 6px; border-top:1px solid var(--edge); font-size:13px }
+.context { padding-top:20px; flex-wrap:wrap }
+.context + #overview .heading { padding-top:14px }
+.start-bar .brand { display:flex; height:auto; padding:0; border:none; margin-right:auto }
+.start-bar .tools { margin:0 }
+.start { max-width:1100px }
+.start-grid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:32px; align-items:start }
+.start-grid .card { margin:0; min-width:0 }
+.start-grid .hint { margin-top:6px }
+.guide { padding:22px 10px }
+.guide article { display:flex; gap:14px; margin:24px 0 }
+.guide .icon { color:var(--green) }
+.guide p { margin-top:4px; color:var(--sub); line-height:1.55 }
+.guide .btn { white-space:normal; color:var(--green) }
+#metrics form,#metrics details { margin-top:20px }
+#metrics .btn { margin-top:16px }
+#metrics summary { cursor:pointer; font-weight:600; color:var(--green) }
+#metrics .pair > div,.start .pair > div { min-width:0 }
+@media(max-width:790px) {
+  .start-grid { grid-template-columns:minmax(0,1fr); gap:8px }
+  .start-bar .brand { font-size:18px; gap:4px }
+  .start-bar .tools { padding:4px; font-size:12px; white-space:normal; gap:4px }
+  .start-bar .tools .icon { display:none }
+  .workspace .context { display:flex; font-size:12px }
+  .side-content .tools { margin-top:0 }
+}
+
+#workflow { overflow-wrap:anywhere }
+#workflow summary { color:var(--green) }
+#workflow ol { padding-left:1.6em; line-height:1.55 }
+#workflow li { margin-bottom:8px; max-width:80ch }
+#workflow li::marker { color:var(--green); font-weight:600 }
